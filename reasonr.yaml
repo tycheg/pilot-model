@@ -1,0 +1,11 @@
+# Model project: sources and the engine it runs on (reasonr test, reasonr
+# dev) — the platform image. Product engineers have no platform sources:
+# the image comes from the registry, or pilot-platform builds it (make
+# images there).
+src: src
+platform:
+  image: taxi-engine:0.1.0
+# Modules (RFC §23): authentication through Keycloak, system Auth.
+# reasonr mod download puts it into the module cache (reasonr.lock).
+requires:
+  github.com/tycheg/reasonr-auth: v0.1.0
