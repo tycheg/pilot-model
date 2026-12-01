@@ -4,12 +4,8 @@
 # images there).
 src: src
 platform:
-  image: taxi-engine:0.2.1
+  image: taxi-engine:0.3.0
 # Modules (RFC §23): authentication through Keycloak, system Auth.
 # reasonr mod download puts it into the module cache (reasonr.lock).
 requires:
-  github.com/tycheg/reasonr-auth: v0.2.0
-# Development of reasonr-compiler plan 0025: the module in the new syntax
-# from its sibling checkout until its release (removed at the release).
-replace:
-  github.com/tycheg/reasonr-auth: ../reasonr-auth
+  github.com/tycheg/reasonr-auth: v0.3.0
