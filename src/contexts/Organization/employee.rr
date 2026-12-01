@@ -1,0 +1,231 @@
+# contexts/Organization/employee.rr
+
+enum EmployeeStatus
+  active
+  dismissed
+
+value EmployeeRow
+  employeeId Employee.Id
+  name string
+  base Base.Id?
+  status EmployeeStatus
+
+value EmployeeDetails
+  employeeId Employee.Id
+  employeeName string
+  @personal email string?
+  @personal phone string?
+  toBase Base.Id?
+  status EmployeeStatus
+  joinedAt timestamp?
+  assigned set<Role.Id>
+
+## A member of the company's staff: an identity provider user with the
+## same id, whose roles an administrator composes
+@configurable
+actor Employee
+  id uuid
+  name string
+  @personal email string?
+  @personal phone string?
+  base Base.Id?
+  status EmployeeStatus
+  joinedAt timestamp?
+  roles set<Role.Id>
+
+  machine(status, [
+    active: [dismissed],
+    dismissed: [active],
+  ])
+
+  index byStatusName(status, name)
+  index byBase(base, name)
+  index byBaseStatusName(base, status, name)
+
+  @text
+  index byWords(name)
+
+  ## Enroll a user whose id the administrator has as an employee: the API
+  ## of an identity integration and of the demo data; the office invites
+  command(admin) Enroll(employeeName string, toBase Base.Id?, withRoles set<Role.Id>)
+    join(employeeName: employeeName, toBase: toBase, withRoles: withRoles)
+
+  ## Join the staff: an accepted invitation or an enrollment
+  command join(employeeName string, toBase Base.Id?, withRoles set<Role.Id>)
+    if [id]
+      alreadyStaff()
+      return
+    if employeeName.trim() == ""
+      nameRequired()
+    checkBase(toBase: toBase)
+    checkRoles(withRoles: withRoles)
+    if hasErrors
+      return
+    joined(employeeName: employeeName.trim(), toBase: toBase, withRoles: withRoles, at: now)
+
+  ## Give the employee these roles instead of the ones they have
+  @when(active)
+  command(Employee, admin) AssignRoles(assigned set<Role.Id>)
+    if ![id]
+      notFound()
+      return
+    checkRoles(withRoles: assigned)
+    if hasErrors
+      return
+    rolesAssigned(assigned: assigned)
+
+  ## Move the employee to a base, or to none
+  @when(active)
+  command(Employee, admin) MoveToBase(toBase Base.Id?)
+    if ![id]
+      notFound()
+      return
+    checkBase(toBase: toBase)
+    if hasErrors
+      return
+    movedToBase(toBase: toBase)
+
+  ## Change the employee's name
+  command(Employee, admin) Rename(employeeName string)
+    if ![id]
+      notFound()
+      return
+    if employeeName.trim() == ""
+      nameRequired()
+      return
+    renamed(employeeName: employeeName.trim())
+
+  ## Dismiss the employee: they keep their record and lose every permission
+  @when(active)
+  command(Employee, admin) Dismiss()
+    if ![id]
+      notFound()
+      return
+    dismissed(at: now)
+
+  ## Take a dismissed employee back
+  @when(dismissed)
+  command(Employee, admin) Reinstate()
+    reinstated(at: now)
+
+  ## Change my email and phone
+  command(self) UpdateContacts(@personal newEmail string?, @personal newPhone string?)
+    if newPhone != none && !newPhone.matches("\\+[0-9]{{8,15}}")
+      badPhone()
+      return
+    contactsUpdated(newEmail: newEmail, newPhone: newPhone)
+
+  command checkBase(toBase Base.Id?)
+    if toBase != none && ![toBase]
+      unknownBase()
+
+  command checkRoles(withRoles set<Role.Id>)
+    for r in withRoles
+      if ![r]
+        unknownRole()
+        return
+
+  event joined(employeeName string, toBase Base.Id?, withRoles set<Role.Id>, at timestamp)
+    name = employeeName
+    base = toBase
+    roles = withRoles
+    joinedAt = at
+    status = active
+
+  event rolesAssigned(assigned set<Role.Id>)
+    roles = assigned
+
+  event movedToBase(toBase Base.Id?)
+    base = toBase
+
+  event renamed(employeeName string)
+    name = employeeName
+
+  event dismissed(at timestamp)
+    status = dismissed
+
+  event reinstated(at timestamp)
+    status = active
+
+  event contactsUpdated(@personal newEmail string?, @personal newPhone string?)
+    email = newEmail
+    phone = newPhone
+
+  error notFound
+  error alreadyStaff
+  error nameRequired
+  error unknownBase
+  error unknownRole
+  error badPhone
+
+  ## The staff, by name
+  query(Employee, admin) Staff(
+    search string?,
+    atBase Base.Id?,
+    withStatus EmployeeStatus?,
+    pageReq PageRequest,
+  ) page<EmployeeRow>
+    return [Employee]
+      .where(byWords.matches(search))
+      .filter(base: atBase, status: withStatus)
+      .sort(name)
+      .page(pageReq)
+      .select(EmployeeRow(employeeId: id, name: name, base: base, status: status))
+
+  ## An employee
+  query(Employee, admin) Details(employeeId Employee.Id) EmployeeDetails
+    let e = [employeeId]
+    if e == none
+      notFound()
+      return
+    return EmployeeDetails(
+      employeeId: employeeId,
+      employeeName: e.name,
+      email: e.email,
+      phone: e.phone,
+      toBase: e.base,
+      status: e.status,
+      joinedAt: e.joinedAt,
+      assigned: e.roles,
+    )
+
+  ## My record
+  query(Employee) Me() EmployeeDetails
+    let e = [me]
+    if e == none
+      notFound()
+      return
+    return EmployeeDetails(
+      employeeId: me,
+      employeeName: e.name,
+      email: e.email,
+      phone: e.phone,
+      toBase: e.base,
+      status: e.status,
+      joinedAt: e.joinedAt,
+      assigned: e.roles,
+    )
+
+  ## Employees for a picker
+  query(Employee, admin) Find(text string?) list<EmployeeRow>
+    return [Employee]
+      .where(byWords.matches(text))
+      .filter(status: EmployeeStatus.active)
+      .sort(name)
+      .limit(50)
+      .select(EmployeeRow(employeeId: id, name: name, base: base, status: status))
+
+  ## What the employee's roles give: nothing once dismissed
+  query grants(actorId Employee.Id) RoleGrants
+    let e = [actorId]
+    let permissions set<Permission> = []
+    let scopes set<Scope> = []
+    if e == none || e.status != active
+      return RoleGrants(permissions: permissions, scopes: scopes)
+    for r in e.roles
+      let g = Role.roleGrants(roleId: r)
+      for p in g.permissions
+        permissions = permissions.with(p)
+      for s in g.scopes
+        scopes = scopes.with(s)
+    return RoleGrants(permissions: permissions, scopes: scopes)

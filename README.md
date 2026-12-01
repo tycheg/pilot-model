@@ -1,6 +1,19 @@
 # Pilot: model
 
-The product engineers' part: a ReasonR module with entities, commands, queries, apps and screens on primitives, texts, acceptance tests, fakes of external systems (`*.fake.rr`) and the `acme` extension. It starts as a copy of the taxi example (`examples/taxi`); the pilot replaces it with the real model. Sources follow the project parts (RFC §23): contexts `src/contexts/Ordering/` and `src/contexts/Dispatch/` linked by ACL (`*.acl.rr`, RFC §23.2), apps `src/apps/<App>/`, the extension `src/extensions/acme/`. Rules for working with a model are in [AGENTS.md](https://github.com/tycheg/reasonr-compiler/blob/main/AGENTS.md) of the compiler and, for running it, of the [engine](https://github.com/tycheg/reasonr-engine/blob/main/AGENTS.md).
+The product engineers' part: **Fareline**, a multi-city taxi dispatch service for one taxi company per tenant, written in ReasonR. The sources follow the project parts (RFC §23): fourteen bounded contexts in `src/contexts/` linked only by ACLs (`*.acl.rr`), the apps in `src/apps/`, and the demo data of the Austin metro area. Rules for working with a model are in [AGENTS.md](https://github.com/tycheg/reasonr-compiler/blob/main/AGENTS.md) of the compiler and, for running it, of the [engine](https://github.com/tycheg/reasonr-engine/blob/main/AGENTS.md).
+
+| Context | What | Stage |
+|---|---|---|
+| `Organization` | The company's settings, bases, legal entities, the staff (employees, invitations) and the roles an administrator composes from the model's permissions | T0 |
+| `Geo` | Regions with their time zones, cities | T0 |
+| `Fleet` | Vehicle classes and their groups, makes, models, colors | T0 |
+| `Drivers`, `Dispatch`, `Booking`, `Pricing` | Drivers, units and jobs, rides and quotes, rate cards | T1–T4 |
+| `Riders`, `Corporate`, `Payments`, `Billing` | Riders, business accounts, Stripe payments, the drivers' ledger | T4, T6 |
+| `Telephony`, `Messaging`, `Reporting` | The call center, messages to drivers and agents, counters and reports | T3–T7 |
+
+Access: a signed-in user of the identity provider (the module `Auth`) acts as an employee everywhere; the roles of the employee's record give the permissions, and one without roles may do nothing. A company administrator has the role `admin`. Each context that the staff works in has its own configurable actor `Staff`, whose grants are the employee's, through the context's ACL of `Organization`. A new employee is invited: the invited person signs in and accepts the invitation by its link.
+
+The app is `Office` (stage T0: the company, the staff and the reference data). Every public command and query is covered by acceptance tests on `memory`, `api` and `web`, and `--coverage` reports no UI place no test went through.
 
 The model runs on the taxi platform image: the engine with its own adapters and the UI build with own primitives. `reasonr.yaml` sets the sources (`src`) and the image (`taxi-engine` of the needed version); `reasonr` takes it locally or from the platform registry, otherwise it says where to get it; [pilot-platform](https://github.com/tycheg/pilot-platform) builds it (`make images` there). A product engineer needs `reasonr` (the compiler) and Docker; `--driver web` also needs `reasonrd` with a browser (`make tools` installs both, the browser — `reasonrd web install`):
 
@@ -10,14 +23,14 @@ reasonr mod download                    # the auth module into the module cache 
 reasonr fmt -w                          # project sources: src from reasonr.yaml
 reasonr check                           # the base model and all extensions
 reasonr test                            # acceptance tests in memory, in the platform image
-reasonr test src/contexts/Ordering/order.test.rr:25   # one test: the one containing the line
+reasonr test src/contexts/Fleet/fleet.test.rr:25      # one test: the one containing the line
 reasonr test --driver api,web           # the same through the API and through UI places (as in the pipeline)
 reasonr dev                             # http://localhost:8080/ui/ — a real database, the platform engine and UI, fakes
 ```
 
 `reasonr dev` starts the debug environment the platform puts into the image (`docker compose`: PostgreSQL and the engine in test mode) and watches `src`: `*.rr` changes are picked up, model errors go to the log while the previous program keeps working. Data lives in the debug database and survives restarts. Fakes work only in test mode; signing into the UI is choosing the caller.
 
-Without the image — `platform: { command: reasonrd }` in `reasonr.yaml` or the standard engine directly: everything in memory, fakes instead of integrations, the standard catalog draws own primitives (`Tag`):
+Without the image — `platform: { command: reasonrd }` in `reasonr.yaml` or the standard engine directly: everything in memory, fakes instead of integrations, the standard catalog draws own primitives:
 
 ```sh
 reasonrd test src

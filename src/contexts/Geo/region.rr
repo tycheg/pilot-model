@@ -1,0 +1,104 @@
+# contexts/Geo/region.rr
+
+value RegionRow
+  regionId Region.Id
+  name string
+  country string
+  timeZone zone
+  archived bool
+
+value RegionDetails
+  regionId Region.Id
+  regionName string
+  regionCountry string
+  regionZone zone
+  archived bool
+
+value RegionState
+  exists bool
+  archived bool
+
+## A region the company serves: its country and time zone. Dispatch
+## settings join it at stage T3.
+aggregate Region(Archivable<Staff>)
+  id uuid
+  name string
+  country string                    # ISO 3166-1 alpha-2: US
+  timeZone zone
+
+  @unique(nameTaken)
+  index byName(name)
+
+  index byArchivedName(archived, name)
+
+  ## Add a region
+  @create
+  command(Staff, admin) Add(regionName string, regionCountry string, regionZone zone)
+    validate(regionName: regionName, regionCountry: regionCountry)
+    if hasErrors
+      return
+    added(regionName: regionName.trim(), regionCountry: regionCountry, regionZone: regionZone)
+
+  ## Change the region's name, country or time zone
+  command(Staff, admin) Change(regionName string, regionCountry string, regionZone zone)
+    if ![id]
+      notFound()
+      return
+    validate(regionName: regionName, regionCountry: regionCountry)
+    if hasErrors
+      return
+    changed(regionName: regionName.trim(), regionCountry: regionCountry, regionZone: regionZone)
+
+  command validate(regionName string, regionCountry string)
+    if regionName.trim() == ""
+      nameRequired()
+    if !regionCountry.matches("[A-Z]{{2}}")
+      badCountry(country: regionCountry)
+
+  event added(regionName string, regionCountry string, regionZone zone)
+    name = regionName
+    country = regionCountry
+    timeZone = regionZone
+
+  event changed(regionName string, regionCountry string, regionZone zone)
+    name = regionName
+    country = regionCountry
+    timeZone = regionZone
+
+  error nameRequired
+  error nameTaken
+  error badCountry(country string)
+
+  ## The regions, by name
+  query(Staff, admin) Regions(showArchived bool?, pageReq PageRequest) page<RegionRow>
+    return [Region]
+      .filter(archived: showArchived)
+      .sort(name)
+      .page(pageReq)
+      .select(RegionRow(regionId: id, name: name, country: country, timeZone: timeZone, archived: archived))
+
+  ## A region
+  query(Staff, admin) Details(regionId Region.Id) RegionDetails
+    let r = [regionId]
+    if r == none
+      notFound()
+      return
+    return RegionDetails(
+      regionId: regionId,
+      regionName: r.name,
+      regionCountry: r.country,
+      regionZone: r.timeZone,
+      archived: r.archived,
+    )
+
+  ## Regions for a picker: the ones in use
+  query(Staff, admin) Find(text string?) list<RegionRow>
+    return [Region]
+      .filter(archived: false)
+      .sort(name)
+      .limit(50)
+      .select(RegionRow(regionId: id, name: name, country: country, timeZone: timeZone, archived: archived))
+
+  query stateOf(regionId Region.Id) RegionState
+    let r = [regionId]
+    return RegionState(exists: r != none, archived: r?.archived ?? false)

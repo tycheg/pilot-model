@@ -1,0 +1,19 @@
+# contexts/Organization/fixtures.test.rr
+# Names the tests of every bounded context share: the company, a role,
+# employees, a region and cities of the demo metro area.
+
+let company = Company.Id("company")
+let office = new Role.Id
+let e1 = new Employee.Id
+let e2 = new Employee.Id
+let downtown = GeoPoint(lat: 30.2672, lon: -97.7431)
+let texas = new Geo.Region.Id
+let austin = new Geo.City.Id
+let roundRock = new Geo.City.Id
+let austinCenter = Geo.GeoPoint(lat: 30.2672, lon: -97.7431)
+let roundRockCenter = Geo.GeoPoint(lat: 30.5083, lon: -97.6789)
+let b1 = new Base.Id
+let b2 = new Base.Id
+let le1 = new LegalEntity.Id
+let le2 = new LegalEntity.Id
+let i1 = new Invitation.Id

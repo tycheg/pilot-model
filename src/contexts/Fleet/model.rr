@@ -1,0 +1,96 @@
+# contexts/Fleet/model.rr
+
+value ModelRow
+  modelId VehicleModel.Id
+  make VehicleMake.Id?
+  name string
+  archived bool
+
+value ModelDetails
+  modelId VehicleModel.Id
+  ofMake VehicleMake.Id?
+  modelName string
+  archived bool
+
+## A model of a make: Toyota Camry
+aggregate VehicleModel(Archivable<Staff>)
+  id uuid
+  make VehicleMake.Id?
+  name string
+
+  @unique(nameTaken)
+  index byMakeName(make, name)
+
+  index byMakeArchivedName(make, archived, name)
+  index byArchivedName(archived, name)
+
+  @text
+  index byWords(name)
+
+  ## Add a model of a make
+  @create
+  command(Staff, admin) Add(ofMake VehicleMake.Id, modelName string)
+    prepare
+      let m MakeState = VehicleMake.stateOf(makeId: ofMake)
+    if !m.exists
+      unknownMake()
+    else if m.archived
+      makeArchived()
+    if modelName.trim() == ""
+      nameRequired()
+    if hasErrors
+      return
+    added(ofMake: ofMake, modelName: modelName.trim())
+
+  ## Rename the model
+  command(Staff, admin) Rename(modelName string)
+    if ![id]
+      notFound()
+      return
+    if modelName.trim() == ""
+      nameRequired()
+      return
+    renamed(modelName: modelName.trim())
+
+  event added(ofMake VehicleMake.Id, modelName string)
+    make = ofMake
+    name = modelName
+
+  event renamed(modelName string)
+    name = modelName
+
+  error unknownMake
+  error makeArchived
+  error nameRequired
+  error nameTaken
+
+  ## The models, by make and name
+  query(Staff, admin) Models(
+    search string?,
+    ofMake VehicleMake.Id?,
+    showArchived bool?,
+    pageReq PageRequest,
+  ) page<ModelRow>
+    return [VehicleModel]
+      .where(byWords.matches(search))
+      .filter(make: ofMake, archived: showArchived)
+      .sort(name)
+      .page(pageReq)
+      .select(ModelRow(modelId: id, make: make, name: name, archived: archived))
+
+  ## A model
+  query(Staff, admin) Details(modelId VehicleModel.Id) ModelDetails
+    let m = [modelId]
+    if m == none
+      notFound()
+      return
+    return ModelDetails(modelId: modelId, ofMake: m.make, modelName: m.name, archived: m.archived)
+
+  ## Models for a picker: the ones in use
+  query(Staff, admin) Find(text string?) list<ModelRow>
+    return [VehicleModel]
+      .where(byWords.matches(text))
+      .filter(archived: false)
+      .sort(name)
+      .limit(50)
+      .select(ModelRow(modelId: id, make: make, name: name, archived: archived))

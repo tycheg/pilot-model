@@ -1,9 +1,0 @@
-# taxi/apps/Join/app.rr
-
-@title("Taxi with an account") @language(en)
-app(Auth.User) Join
-  Menu
-    JoinTaxi
-    TaxiAccount
-    Home
-    MyAccount

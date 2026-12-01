@@ -1,0 +1,3 @@
+# contexts/Payments
+# Payments as state machines over Stripe payment intents: authorize,
+# capture, cancel, refund; saved cards. Stages T4 and T6.

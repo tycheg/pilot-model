@@ -1,0 +1,84 @@
+# contexts/Fleet/color.rr
+
+value ColorRow
+  colorId VehicleColor.Id
+  name string
+  hex string
+  archived bool
+
+value ColorDetails
+  colorId VehicleColor.Id
+  colorName string
+  colorHex string
+  archived bool
+
+## A vehicle color, with the hex code the apps draw it in
+aggregate VehicleColor(Archivable<Staff>)
+  id uuid
+  name string
+  hex string                        # #1E40AF
+
+  @unique(nameTaken)
+  index byName(name)
+
+  index byArchivedName(archived, name)
+
+  ## Add a color
+  @create
+  command(Staff, admin) Add(colorName string, colorHex string)
+    validate(colorName: colorName, colorHex: colorHex)
+    if hasErrors
+      return
+    added(colorName: colorName.trim(), colorHex: colorHex.upper())
+
+  ## Change the color's name or code
+  command(Staff, admin) Change(colorName string, colorHex string)
+    if ![id]
+      notFound()
+      return
+    validate(colorName: colorName, colorHex: colorHex)
+    if hasErrors
+      return
+    changed(colorName: colorName.trim(), colorHex: colorHex.upper())
+
+  command validate(colorName string, colorHex string)
+    if colorName.trim() == ""
+      nameRequired()
+    if !colorHex.matches("#[0-9A-Fa-f]{{6}}")
+      badHex(hex: colorHex)
+
+  event added(colorName string, colorHex string)
+    name = colorName
+    hex = colorHex
+
+  event changed(colorName string, colorHex string)
+    name = colorName
+    hex = colorHex
+
+  error nameRequired
+  error nameTaken
+  error badHex(hex string)
+
+  ## The colors, by name
+  query(Staff, admin) Colors(showArchived bool?, pageReq PageRequest) page<ColorRow>
+    return [VehicleColor]
+      .filter(archived: showArchived)
+      .sort(name)
+      .page(pageReq)
+      .select(ColorRow(colorId: id, name: name, hex: hex, archived: archived))
+
+  ## A color
+  query(Staff, admin) Details(colorId VehicleColor.Id) ColorDetails
+    let c = [colorId]
+    if c == none
+      notFound()
+      return
+    return ColorDetails(colorId: colorId, colorName: c.name, colorHex: c.hex, archived: c.archived)
+
+  ## Colors for a picker: the ones in use
+  query(Staff, admin) Find(text string?) list<ColorRow>
+    return [VehicleColor]
+      .filter(archived: false)
+      .sort(name)
+      .limit(100)
+      .select(ColorRow(colorId: id, name: name, hex: hex, archived: archived))

@@ -1,0 +1,49 @@
+# contexts/Geo/office.rr
+# The Office screens of the regions and cities (apps/Office).
+
+@title("Regions")
+screen Regions
+  Toolbar
+    Edit(Region.Add, label: "Add a region")
+  Table(Region.Regions, onOpen: RegionCard)
+    Columns
+      name
+      country
+      timeZone
+      archived
+
+@title("Region")
+screen RegionCard(regionId Region.Id)
+  Card(Region.Details)
+    regionName
+    regionCountry
+    regionZone
+    archived
+    Actions
+      Edit(Region.Change, label: "Edit")
+      Button(Region.Archive, label: "Archive", visible: !archived)
+      Button(Region.Restore, label: "Restore", visible: archived)
+
+@title("Cities")
+screen Cities
+  Toolbar
+    Edit(City.Add, label: "Add a city")
+  Table(City.Cities, onOpen: CityCard)
+    Columns
+      name
+      code
+      region
+      archived
+
+@title("City")
+screen CityCard(cityId City.Id)
+  Card(City.Details)
+    cityName
+    code
+    inRegion
+    cityCenter
+    archived
+    Actions
+      Edit(City.Change, label: "Edit")
+      Button(City.Archive, label: "Archive", visible: !archived)
+      Button(City.Restore, label: "Restore", visible: archived)

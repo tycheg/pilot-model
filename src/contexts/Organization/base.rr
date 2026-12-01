@@ -1,0 +1,119 @@
+# contexts/Organization/base.rr
+
+value BaseRow
+  baseId Base.Id
+  name string
+  city string
+  address string
+  archived bool
+
+value BaseDetails
+  baseId Base.Id
+  baseName string
+  baseCity string
+  cityName string
+  baseAddress string
+  basePoint GeoPoint?
+  archived bool
+
+## A base: the branch drivers are affiliated with and work from
+aggregate Base(Archivable<Employee>)
+  id uuid
+  name string
+  city string                       # the code of the Geo city
+  address string
+  point GeoPoint?
+
+  @unique(nameTaken)
+  index byName(name)
+
+  index byArchivedName(archived, name)
+  index byCity(city, name)
+  index byCityArchivedName(city, archived, name)
+
+  @text
+  index byWords(name)
+
+  ## Open a base in a city
+  @create
+  command(Employee, admin) Open(baseName string, baseCity string, baseAddress string, basePoint GeoPoint?)
+    prepare
+      let c CityRef = cityOf(code: baseCity)
+    if baseName.trim() == ""
+      nameRequired()
+    if !c.known
+      unknownCity(code: baseCity)
+    else if c.archived
+      cityArchived(code: baseCity)
+    if hasErrors
+      return
+    opened(baseName: baseName.trim(), baseCity: baseCity, baseAddress: baseAddress, basePoint: basePoint)
+
+  ## Change the base's name, city, address or point
+  command(Employee, admin) Change(baseName string, baseCity string, baseAddress string, basePoint GeoPoint?)
+    prepare
+      let c CityRef = cityOf(code: baseCity)
+    if ![id]
+      notFound()
+      return
+    if baseName.trim() == ""
+      nameRequired()
+    if !c.known
+      unknownCity(code: baseCity)
+    else if c.archived && baseCity != city
+      cityArchived(code: baseCity)
+    if hasErrors
+      return
+    changed(baseName: baseName.trim(), baseCity: baseCity, baseAddress: baseAddress, basePoint: basePoint)
+
+  event opened(baseName string, baseCity string, baseAddress string, basePoint GeoPoint?)
+    name = baseName
+    city = baseCity
+    address = baseAddress
+    point = basePoint
+
+  event changed(baseName string, baseCity string, baseAddress string, basePoint GeoPoint?)
+    name = baseName
+    city = baseCity
+    address = baseAddress
+    point = basePoint
+
+  error nameRequired
+  error nameTaken
+  error unknownCity(code string)
+  error cityArchived(code string)
+
+  ## The bases, by name
+  query(Employee, admin) Bases(search string?, inCity string?, showArchived bool?, pageReq PageRequest) page<BaseRow>
+    return [Base]
+      .where(byWords.matches(search))
+      .filter(city: inCity, archived: showArchived)
+      .sort(name)
+      .page(pageReq)
+      .select(BaseRow(baseId: id, name: name, city: city, address: address, archived: archived))
+
+  ## A base
+  query(Employee, admin) Details(baseId Base.Id) BaseDetails
+    let b = [baseId]
+    if b == none
+      notFound()
+      return
+    let c = cityOf(code: b.city)
+    return BaseDetails(
+      baseId: baseId,
+      baseName: b.name,
+      baseCity: b.city,
+      cityName: c.name,
+      baseAddress: b.address,
+      basePoint: b.point,
+      archived: b.archived,
+    )
+
+  ## Bases for a picker: the ones in use
+  query(Employee, admin) Find(text string?) list<BaseRow>
+    return [Base]
+      .where(byWords.matches(text))
+      .filter(archived: false)
+      .sort(name)
+      .limit(50)
+      .select(BaseRow(baseId: id, name: name, city: city, address: address, archived: archived))

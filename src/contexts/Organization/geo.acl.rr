@@ -1,0 +1,8 @@
+# contexts/Organization/geo.acl.rr
+# Organization keeps a city by its code; Geo knows the city.
+
+acl Geo
+  ## The city with the code, if Geo has it
+  query cityOf(code string) CityRef
+    let c = Geo.City.byCodeOf(cityCode: code)
+    return CityRef(known: c.known, name: c.name, archived: c.archived)

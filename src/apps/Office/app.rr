@@ -1,0 +1,28 @@
+# apps/Office/app.rr
+# The office of the company: the staff's app. Stage T0 has the company,
+# its staff and the reference data; what an employee sees follows the
+# permissions of their roles.
+
+@title("Fareline Office") @language(en) @platforms(web)
+app(Auth.User, Organization.Employee, admin) Office
+  default(Organization.Base.Id, EntityPicker(search: Base.Find(text: text)))
+  default(set<Organization.Role.Id>, EntityPicker(search: Role.Find(text: text)))
+  default(Geo.Region.Id, EntityPicker(search: Region.Find(text: text)))
+  default(Fleet.VehicleMake.Id, EntityPicker(search: VehicleMake.Find(text: text)))
+  default(Fleet.ClassGroup.Id, EntityPicker(search: ClassGroup.Find(text: text)))
+  default(set<Fleet.VehicleClass.Id>, EntityPicker(search: VehicleClass.Find(text: text)))
+  Menu
+    Settings
+    Bases
+    LegalEntities
+    Employees
+    Invitations
+    Roles
+    Regions
+    Cities
+    VehicleClasses
+    ClassGroups
+    VehicleMakes
+    VehicleModels
+    VehicleColors
+    MyProfile

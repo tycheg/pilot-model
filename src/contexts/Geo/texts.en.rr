@@ -1,0 +1,18 @@
+# contexts/Geo/texts.en.rr
+
+texts en
+  Region.nameRequired "Enter the region's name"
+  Region.nameTaken "A region has this name already"
+  Region.badCountry "{country} is not a country code: write two letters, US"
+  Region.notFound "The region is not found"
+  Region.alreadyArchived "The region is archived already"
+  Region.notArchived "The region is not archived"
+  City.badCode "{code} is not a city code: lowercase letters, digits and dashes, austin"
+  City.codeTaken "A city has this code already"
+  City.nameRequired "Enter the city's name"
+  City.nameTaken "The region has a city with this name already"
+  City.unknownRegion "The region is not found"
+  City.regionArchived "The region is archived"
+  City.notFound "The city is not found"
+  City.alreadyArchived "The city is archived already"
+  City.notArchived "The city is not archived"

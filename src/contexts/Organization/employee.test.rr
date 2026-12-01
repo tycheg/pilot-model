@@ -1,0 +1,236 @@
+# contexts/Organization/employee.test.rr
+
+let hr = new Role.Id
+let viewer = new Role.Id
+let north = new Base.Id
+
+test "An administrator enrolls a user as an employee"
+  given
+    [office].Define(roleName: "Office", rolePermissions: [Employee.Me], roleScopes: []).as(admin)
+    [e1].Enroll(employeeName: " Maria Lopez ", withRoles: [office]).as(admin)
+  then
+    Employee.Details(employeeId: e1).as(admin).matches(employeeName: "Maria Lopez", status: active, assigned: [office])
+    Employee.Me().as(e1).matches(employeeName: "Maria Lopez")
+
+test "An employee is not enrolled twice"
+  given
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: []).as(admin)
+  when
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: []).as(admin)
+  then
+    error(alreadyStaff())
+
+test "An enrollment needs a name, a known base and known roles"
+  when
+    [e1].Enroll(employeeName: "", toBase: north, withRoles: [hr]).as(admin)
+  then
+    error(nameRequired())
+    error(unknownBase())
+    error(unknownRole())
+
+test "A user signs in and accepts an invitation"
+  let u1 = new Auth.User.Id
+  given
+    [office].Define(roleName: "Office", rolePermissions: [Employee.Me], roleScopes: []).as(admin)
+    [i1].Invite(personName: "James Carter", withRoles: [office]).as(admin)
+  when
+    [i1].Accept().as(u1)
+  then
+    Employee.Me().as(u1).matches(employeeName: "James Carter", status: active, assigned: [office])
+    Invitation.Offer(invitationId: i1).as(admin).matches(name: "James Carter", status: accepted)
+
+test "An invitation is accepted once"
+  let u1 = new Auth.User.Id
+  let u2 = new Auth.User.Id
+  given
+    [i1].Invite(personName: "James Carter", withRoles: []).as(admin)
+    [i1].Accept().as(u1)
+  when
+    [i1].Accept().as(u2)
+  then
+    error(wrongState(machine: "status", current: "accepted"))
+
+test "A revoked invitation is not accepted"
+  let u1 = new Auth.User.Id
+  given
+    [i1].Invite(personName: "James Carter", withRoles: []).as(admin)
+    [i1].Revoke().as(admin)
+  when
+    [i1].Accept().as(u1)
+  then
+    error(wrongState(machine: "status", current: "revoked"))
+
+test "An employee does not accept another invitation"
+  let i2 = new Invitation.Id
+  let u1 = new Auth.User.Id
+  given
+    [i1].Invite(personName: "James Carter", withRoles: []).as(admin)
+    [i2].Invite(personName: "James Carter", withRoles: []).as(admin)
+    [i1].Accept().as(u1)
+  when
+    [i2].Accept().as(u1)
+  then
+    error(alreadyStaff())
+
+test "An invitation needs a name, a known base and known roles"
+  when
+    [i1].Invite(personName: " ", toBase: north, withRoles: [hr]).as(admin)
+  then
+    error(nameRequired())
+    error(unknownBase())
+    error(unknownRole())
+
+test "An unknown invitation offers nothing"
+  let u1 = new Auth.User.Id
+  when
+    Invitation.Offer(invitationId: i1).as(u1)
+  then
+    error(notFound())
+
+test "A role's permissions let an employee manage the staff"
+  given
+    [hr].Define(
+      roleName: "HR",
+      rolePermissions: [Employee.Staff, Employee.Details, Employee.Rename, Invitation.Invite],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: [hr]).as(admin)
+    [e2].Enroll(employeeName: "James Carter", withRoles: []).as(admin)
+  when
+    [e2].Rename(employeeName: "Jim Carter").as(e1)
+  then
+    Employee.Details(employeeId: e2).as(e1).matches(employeeName: "Jim Carter")
+
+test "An employee without the permission may not rename others"
+  given
+    [viewer].Define(roleName: "Viewer", rolePermissions: [Employee.Details], roleScopes: []).as(admin)
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: [viewer]).as(admin)
+    [e2].Enroll(employeeName: "James Carter", withRoles: []).as(admin)
+  when
+    [e2].Rename(employeeName: "Jim Carter").as(e1)
+  then
+    error(forbidden())
+
+test "Assigned roles give their permissions"
+  given
+    [hr].Define(roleName: "HR", rolePermissions: [Employee.Details], roleScopes: []).as(admin)
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: []).as(admin)
+  when
+    [e1].AssignRoles(assigned: [hr]).as(admin)
+  then
+    Employee.Details(employeeId: e1).as(e1).matches(assigned: [hr])
+
+test "Unknown roles are not assigned"
+  given
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: []).as(admin)
+  when
+    [e1].AssignRoles(assigned: [hr]).as(admin)
+  then
+    error(unknownRole())
+
+test "A dismissed employee loses every permission"
+  given
+    [hr].Define(roleName: "HR", rolePermissions: [Employee.Details], roleScopes: []).as(admin)
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: [hr]).as(admin)
+    [e1].Dismiss().as(admin)
+  when
+    Employee.Details(employeeId: e1).as(e1)
+  then
+    error(forbidden())
+
+test "A reinstated employee has their roles back"
+  given
+    [hr].Define(roleName: "HR", rolePermissions: [Employee.Details], roleScopes: []).as(admin)
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: [hr]).as(admin)
+    [e1].Dismiss().as(admin)
+  when
+    [e1].Reinstate().as(admin)
+  then
+    Employee.Details(employeeId: e1).as(e1).matches(status: active)
+
+test "A dismissed employee is not dismissed again"
+  given
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: []).as(admin)
+    [e1].Dismiss().as(admin)
+  when
+    [e1].Dismiss().as(admin)
+  then
+    error(wrongState(machine: "status", current: "dismissed"))
+
+test "An employee moves to a base"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [north].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "").as(admin)
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: []).as(admin)
+  when
+    [e1].MoveToBase(toBase: north).as(admin)
+  then
+    Employee.Details(employeeId: e1).as(admin).matches(toBase: north)
+
+test "An employee does not move to an unknown base"
+  given
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: []).as(admin)
+  when
+    [e1].MoveToBase(toBase: north).as(admin)
+  then
+    error(unknownBase())
+
+test "An unknown employee is not renamed"
+  when
+    [e1].Rename(employeeName: "Maria").as(admin)
+  then
+    error(notFound())
+
+test "A rename needs a name"
+  given
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: []).as(admin)
+  when
+    [e1].Rename(employeeName: "").as(admin)
+  then
+    error(nameRequired())
+
+test "An employee updates their contacts"
+  given
+    [office].Define(
+      roleName: "Office",
+      rolePermissions: [Employee.Me, Employee.UpdateContacts],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: [office]).as(admin)
+  when
+    [e1].UpdateContacts(newEmail: "maria@fareline.test", newPhone: "+15125550123").as(e1)
+  then
+    Employee.Me().as(e1).matches(email: "maria@fareline.test", phone: "+15125550123")
+
+test "A phone is in the international format"
+  given
+    [office].Define(roleName: "Office", rolePermissions: [Employee.UpdateContacts], roleScopes: []).as(admin)
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: [office]).as(admin)
+  when
+    [e1].UpdateContacts(newPhone: "512-555-0123").as(e1)
+  then
+    error(badPhone())
+
+test "An employee's own contacts need the permission too"
+  given
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: []).as(admin)
+  when
+    [e1].UpdateContacts(newPhone: "+15125550123").as(e1)
+  then
+    error(forbidden())
+
+test "An unknown employee has no details"
+  when
+    Employee.Details(employeeId: e1).as(admin)
+  then
+    error(notFound())
+
+test "A user who is not on the staff has no record"
+  let u1 = new Auth.User.Id
+  given
+    [office].Define(roleName: "Office", rolePermissions: [Employee.Me], roleScopes: []).as(admin)
+  when
+    Employee.Me().as(u1)
+  then
+    error(forbidden())

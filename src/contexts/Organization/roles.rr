@@ -1,0 +1,51 @@
+# contexts/Organization/roles.rr
+# Who may do what. A company administrator has the role admin from the
+# identity provider; every other employee gets permissions from the roles
+# an administrator composes (plan F14).
+
+role admin
+
+## What an employee's roles give: permissions and granted scopes
+value RoleGrants
+  permissions set<Permission>
+  scopes set<Scope>
+
+value RoleRow
+  roleId Role.Id
+  name string
+
+value RoleDetails
+  roleId Role.Id
+  roleName string
+  rolePermissions set<Permission>
+  roleScopes set<Scope>
+
+## A role an administrator composes from the model's permissions
+aggregate Role(std.Role<admin>)
+  id uuid
+
+  index byName(name)
+
+  ## The roles, by name
+  query(Employee, admin) Roles(pageReq PageRequest) page<RoleRow>
+    return [Role]
+      .sort(name)
+      .page(pageReq)
+      .select(RoleRow(roleId: id, name: name))
+
+  ## A role
+  query(Employee, admin) Details(roleId Role.Id) RoleDetails
+    let r = [roleId]
+    if r == none
+      notFound()
+      return
+    return RoleDetails(roleId: roleId, roleName: r.name, rolePermissions: r.permissions, roleScopes: r.scopes)
+
+  error notFound
+
+  ## Roles for a picker
+  query(Employee, admin) Find(text string?) list<RoleRow>
+    return [Role]
+      .sort(name)
+      .limit(50)
+      .select(RoleRow(roleId: id, name: name))

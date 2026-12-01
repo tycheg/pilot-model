@@ -1,0 +1,4 @@
+# contexts/Reporting
+# Counters kept in the unit of work at O(1): rides by day and month,
+# city, base, class and vehicle group; driver and agent totals. Reports
+# read rows. Stages T3 to T6.

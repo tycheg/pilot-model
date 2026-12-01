@@ -1,0 +1,9 @@
+# contexts/Geo/types.rr
+
+## A point on the map
+value GeoPoint
+  lat float
+  lon float
+
+  check(lat >= -90 && lat <= 90)
+  check(lon >= -180 && lon <= 180)

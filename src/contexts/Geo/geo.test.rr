@@ -1,0 +1,171 @@
+# contexts/Geo/geo.test.rr
+
+let hill = new Region.Id
+let geoClerk = new Organization.Role.Id
+
+test "An administrator adds a region"
+  when
+    [texas].Add(regionName: " Central Texas ", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+  then
+    Region.Details(regionId: texas).as(admin).matches(
+      regionName: "Central Texas",
+      regionCountry: "US",
+      regionZone: zone"America/Chicago",
+      archived: false,
+    )
+
+test "A region needs a name and a country code"
+  when
+    [texas].Add(regionName: "", regionCountry: "USA", regionZone: zone"America/Chicago").as(admin)
+  then
+    error(nameRequired())
+    error(badCountry(country: "USA"))
+
+test "Two regions do not share a name"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+  when
+    [hill].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+  then
+    error(nameTaken())
+
+test "A region's time zone changes"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+  when
+    [texas].Change(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Denver").as(admin)
+  then
+    Region.Details(regionId: texas).as(admin).matches(regionZone: zone"America/Denver")
+
+test "An unknown region does not change"
+  when
+    [texas].Change(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+  then
+    error(notFound())
+
+test "An administrator adds a city of a region"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+  when
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+  then
+    City.Details(cityId: austin).as(admin).matches(code: "austin", cityName: "Austin", inRegion: texas, archived: false)
+
+test "A city needs a code, a name and a region in use"
+  when
+    [austin].Add(cityCode: "Austin TX", cityName: " ", inRegion: texas, cityCenter: austinCenter).as(admin)
+  then
+    error(badCode(code: "Austin TX"))
+    error(nameRequired())
+    error(unknownRegion())
+
+test "A city is not added to an archived region"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [texas].Archive().as(admin)
+  when
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+  then
+    error(regionArchived())
+
+test "Two cities do not share a code"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [hill].Add(regionName: "Hill Country", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+  when
+    [roundRock].Add(cityCode: "austin", cityName: "Round Rock", inRegion: hill, cityCenter: roundRockCenter).as(admin)
+  then
+    error(codeTaken())
+
+test "A region does not have two cities of one name"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+  when
+    [roundRock].Add(cityCode: "austin-2", cityName: "Austin", inRegion: texas, cityCenter: roundRockCenter).as(admin)
+  then
+    error(nameTaken())
+
+test "A city moves to another region"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [hill].Add(regionName: "Hill Country", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [roundRock].Add(
+      cityCode: "round-rock",
+      cityName: "Round Rock",
+      inRegion: texas,
+      cityCenter: roundRockCenter,
+    ).as(admin)
+  when
+    [roundRock].Change(cityName: "Round Rock", inRegion: hill, cityCenter: roundRockCenter).as(admin)
+  then
+    City.Details(cityId: roundRock).as(admin).matches(inRegion: hill)
+
+test "A city stays in its region after the region is archived"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [texas].Archive().as(admin)
+  when
+    [austin].Change(cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+  then
+    City.Details(cityId: austin).as(admin).matches(inRegion: texas)
+
+test "A city does not move to an archived region"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [hill].Add(regionName: "Hill Country", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [hill].Archive().as(admin)
+  when
+    [austin].Change(cityName: "Austin", inRegion: hill, cityCenter: austinCenter).as(admin)
+  then
+    error(regionArchived())
+
+test "An unknown city does not change"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+  when
+    [austin].Change(cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+  then
+    error(notFound())
+
+test "A staff member whose role allows it adds cities"
+  given
+    [geoClerk].Define(roleName: "Geo clerk", rolePermissions: [City.Add, City.Details], roleScopes: []).as(admin)
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: [geoClerk]).as(admin)
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+  when
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(e1)
+  then
+    City.Details(cityId: austin).as(e1).matches(cityName: "Austin")
+
+test "A staff member without the permission may not add regions"
+  given
+    [geoClerk].Define(roleName: "Geo clerk", rolePermissions: [City.Add], roleScopes: []).as(admin)
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: [geoClerk]).as(admin)
+  when
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(e1)
+  then
+    error(forbidden())
+
+test "A signed-in user who is not on the staff sees no cities"
+  let u1 = new Auth.User.Id
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+  when
+    City.Details(cityId: austin).as(u1)
+  then
+    error(forbidden())
+
+test "A signed-in user with an employee's role works as staff"
+  let u1 = new Auth.User.Id
+  given
+    [geoClerk].Define(roleName: "Geo clerk", rolePermissions: [Region.Add, Region.Details], roleScopes: []).as(admin)
+    [Organization.Employee.Id(u1)].Enroll(employeeName: "James Carter", withRoles: [geoClerk]).as(admin)
+  when
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(u1)
+  then
+    Region.Details(regionId: texas).as(u1).matches(regionName: "Central Texas")

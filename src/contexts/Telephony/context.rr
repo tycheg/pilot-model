@@ -1,0 +1,4 @@
+# contexts/Telephony
+# The call center: calls as state machines, legs, conferences,
+# recordings, agents, queues, phone lines and the IVR over the Pbx
+# system. Stage T5.

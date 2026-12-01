@@ -1,0 +1,55 @@
+# contexts/Geo/office.test.rr
+# The Office places of the regions and cities.
+
+test "The office lists the regions"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+  when
+    Region.Regions().as(admin)
+  then
+    Region.Details(regionId: texas).as(admin).matches(regionName: "Central Texas")
+
+test "A region is archived"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+  when
+    [texas].Archive().as(admin)
+  then
+    Region.Details(regionId: texas).as(admin).matches(archived: true)
+
+test "A region is restored"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [texas].Archive().as(admin)
+  when
+    [texas].Restore().as(admin)
+  then
+    Region.Details(regionId: texas).as(admin).matches(archived: false)
+
+test "The office lists the cities"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+  when
+    City.Cities().as(admin)
+  then
+    City.Details(cityId: austin).as(admin).matches(cityName: "Austin")
+
+test "A city is archived"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+  when
+    [austin].Archive().as(admin)
+  then
+    City.Details(cityId: austin).as(admin).matches(archived: true)
+
+test "A city is restored"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [austin].Archive().as(admin)
+  when
+    [austin].Restore().as(admin)
+  then
+    City.Details(cityId: austin).as(admin).matches(archived: false)

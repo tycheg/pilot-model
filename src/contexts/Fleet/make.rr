@@ -1,0 +1,85 @@
+# contexts/Fleet/make.rr
+
+value MakeRow
+  makeId VehicleMake.Id
+  name string
+  archived bool
+
+value MakeDetails
+  makeId VehicleMake.Id
+  makeName string
+  archived bool
+
+value MakeState
+  exists bool
+  archived bool
+
+## A vehicle make: Toyota, Ford
+aggregate VehicleMake(Archivable<Staff>)
+  id uuid
+  name string
+
+  @unique(nameTaken)
+  index byName(name)
+
+  index byArchivedName(archived, name)
+
+  @text
+  index byWords(name)
+
+  ## Add a make
+  @create
+  command(Staff, admin) Add(makeName string)
+    if makeName.trim() == ""
+      nameRequired()
+      return
+    added(makeName: makeName.trim())
+
+  ## Rename the make
+  command(Staff, admin) Rename(makeName string)
+    if ![id]
+      notFound()
+      return
+    if makeName.trim() == ""
+      nameRequired()
+      return
+    renamed(makeName: makeName.trim())
+
+  event added(makeName string)
+    name = makeName
+
+  event renamed(makeName string)
+    name = makeName
+
+  error nameRequired
+  error nameTaken
+
+  ## The makes, by name
+  query(Staff, admin) Makes(search string?, showArchived bool?, pageReq PageRequest) page<MakeRow>
+    return [VehicleMake]
+      .where(byWords.matches(search))
+      .filter(archived: showArchived)
+      .sort(name)
+      .page(pageReq)
+      .select(MakeRow(makeId: id, name: name, archived: archived))
+
+  ## A make
+  query(Staff, admin) Details(makeId VehicleMake.Id) MakeDetails
+    let m = [makeId]
+    if m == none
+      notFound()
+      return
+    return MakeDetails(makeId: makeId, makeName: m.name, archived: m.archived)
+
+  ## Makes for a picker: the ones in use
+  query(Staff, admin) Find(text string?) list<MakeRow>
+    return [VehicleMake]
+      .where(byWords.matches(text))
+      .filter(archived: false)
+      .sort(name)
+      .limit(50)
+      .select(MakeRow(makeId: id, name: name, archived: archived))
+
+  query stateOf(makeId VehicleMake.Id) MakeState
+    let m = [makeId]
+    return MakeState(exists: m != none, archived: m?.archived ?? false)

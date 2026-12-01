@@ -1,0 +1,113 @@
+# contexts/Fleet/office.rr
+# The Office screens of the fleet's reference data (apps/Office).
+
+@title("Vehicle classes")
+screen VehicleClasses
+  Toolbar
+    Edit(VehicleClass.Add, label: "Add a class")
+  Table(VehicleClass.Classes, onOpen: VehicleClassCard)
+    Columns
+      position
+      name
+      code
+      group
+      archived
+
+@title("Vehicle class")
+screen VehicleClassCard(classId VehicleClass.Id)
+  Card(VehicleClass.Details)
+    className
+    code
+    inGroup
+    atPosition
+    accepted
+    archived
+    Actions
+      Edit(VehicleClass.Change, label: "Edit")
+      Edit(VehicleClass.Accept, label: "Accepted classes")
+      Button(VehicleClass.Archive, label: "Archive", visible: !archived)
+      Button(VehicleClass.Restore, label: "Restore", visible: archived)
+
+@title("Class groups")
+screen ClassGroups
+  Toolbar
+    Edit(ClassGroup.Add, label: "Add a group")
+  Table(ClassGroup.Groups, onOpen: ClassGroupCard)
+    Columns
+      name
+      archived
+
+@title("Class group")
+screen ClassGroupCard(groupId ClassGroup.Id)
+  Card(ClassGroup.Details)
+    groupName
+    archived
+    Actions
+      Edit(ClassGroup.Rename, label: "Rename")
+      Button(ClassGroup.Archive, label: "Archive", visible: !archived)
+      Button(ClassGroup.Restore, label: "Restore", visible: archived)
+
+@title("Vehicle makes")
+screen VehicleMakes
+  Toolbar
+    Edit(VehicleMake.Add, label: "Add a make")
+  Table(VehicleMake.Makes, onOpen: VehicleMakeCard)
+    Columns
+      name
+      archived
+
+@title("Vehicle make")
+screen VehicleMakeCard(makeId VehicleMake.Id)
+  Card(VehicleMake.Details)
+    makeName
+    archived
+    Actions
+      Edit(VehicleMake.Rename, label: "Rename")
+      Button(VehicleMake.Archive, label: "Archive", visible: !archived)
+      Button(VehicleMake.Restore, label: "Restore", visible: archived)
+  Table(VehicleModel.Models(ofMake: makeId), onOpen: VehicleModelCard)
+    Columns
+      name
+      archived
+
+@title("Vehicle models")
+screen VehicleModels
+  Toolbar
+    Edit(VehicleModel.Add, label: "Add a model")
+  Table(VehicleModel.Models, onOpen: VehicleModelCard)
+    Columns
+      name
+      make
+      archived
+
+@title("Vehicle model")
+screen VehicleModelCard(modelId VehicleModel.Id)
+  Card(VehicleModel.Details)
+    modelName
+    ofMake
+    archived
+    Actions
+      Edit(VehicleModel.Rename, label: "Rename")
+      Button(VehicleModel.Archive, label: "Archive", visible: !archived)
+      Button(VehicleModel.Restore, label: "Restore", visible: archived)
+
+@title("Vehicle colors")
+screen VehicleColors
+  Toolbar
+    Edit(VehicleColor.Add, label: "Add a color")
+  Table(VehicleColor.Colors, onOpen: VehicleColorCard)
+    Columns
+      name
+      hex
+      archived
+
+@title("Vehicle color")
+screen VehicleColorCard(colorId VehicleColor.Id)
+  Card(VehicleColor.Details)
+    colorName
+    colorHex
+    archived
+    Actions
+      Edit(VehicleColor.Change, label: "Edit")
+      Button(VehicleColor.Archive, label: "Archive", visible: !archived)
+      Button(VehicleColor.Restore, label: "Restore", visible: archived)

@@ -1,0 +1,222 @@
+# contexts/Organization/austin.demo.rr
+# Demo data (RFC §27.5): the company in the Austin metro area at stage T0 —
+# its settings, regions and cities, bases, a legal entity, roles and staff,
+# and the fleet's reference data.
+# reasonrd demo load "Fareline in Austin" --tenant demo --config engine.yaml
+
+test "Fareline in Austin"
+  let central = new Geo.Region.Id
+  let hillCountry = new Geo.Region.Id
+  let dispatcher = new Role.Id
+  let agent = new Role.Id
+  let fleetManager = new Role.Id
+  let hrRole = new Role.Id
+  let northBase = new Base.Id
+  let southBase = new Base.Id
+  let rrBase = new Base.Id
+  let carGroup = new Fleet.ClassGroup.Id
+  let vanGroup = new Fleet.ClassGroup.Id
+  let economyClass = new Fleet.VehicleClass.Id
+  let comfortClass = new Fleet.VehicleClass.Id
+  let xlClass = new Fleet.VehicleClass.Id
+  let vanClass = new Fleet.VehicleClass.Id
+  given
+    [Company.Id("company")].Configure(
+      companyName: "Fareline Cabs",
+      companyPhone: "+15125550100",
+      companyEmail: "dispatch@fareline.test",
+      companyWebsite: "https://fareline.test",
+      companyZone: zone"America/Chicago",
+    ).as(admin)
+    [central].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [hillCountry].Add(regionName: "Hill Country", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [new Geo.City.Id].Add(
+      cityCode: "austin",
+      cityName: "Austin",
+      inRegion: central,
+      cityCenter: Geo.GeoPoint(lat: 30.2672, lon: -97.7431),
+    ).as(admin)
+    [new Geo.City.Id].Add(
+      cityCode: "round-rock",
+      cityName: "Round Rock",
+      inRegion: central,
+      cityCenter: Geo.GeoPoint(lat: 30.5083, lon: -97.6789),
+    ).as(admin)
+    [new Geo.City.Id].Add(
+      cityCode: "pflugerville",
+      cityName: "Pflugerville",
+      inRegion: central,
+      cityCenter: Geo.GeoPoint(lat: 30.4394, lon: -97.62),
+    ).as(admin)
+    [new Geo.City.Id].Add(
+      cityCode: "cedar-park",
+      cityName: "Cedar Park",
+      inRegion: central,
+      cityCenter: Geo.GeoPoint(lat: 30.5052, lon: -97.8203),
+    ).as(admin)
+    [new Geo.City.Id].Add(
+      cityCode: "georgetown",
+      cityName: "Georgetown",
+      inRegion: central,
+      cityCenter: Geo.GeoPoint(lat: 30.6333, lon: -97.6779),
+    ).as(admin)
+    [new Geo.City.Id].Add(
+      cityCode: "san-marcos",
+      cityName: "San Marcos",
+      inRegion: central,
+      cityCenter: Geo.GeoPoint(lat: 29.8833, lon: -97.9414),
+    ).as(admin)
+    [new Geo.City.Id].Add(
+      cityCode: "dripping-springs",
+      cityName: "Dripping Springs",
+      inRegion: hillCountry,
+      cityCenter: Geo.GeoPoint(lat: 30.1902, lon: -98.0867),
+    ).as(admin)
+    [northBase].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd, Austin, TX 78753",
+      basePoint: GeoPoint(lat: 30.3489, lon: -97.7123),
+    ).as(admin)
+    [southBase].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "4100 S Congress Ave, Austin, TX 78745",
+      basePoint: GeoPoint(lat: 30.2203, lon: -97.7639),
+    ).as(admin)
+    [rrBase].Open(
+      baseName: "Round Rock",
+      baseCity: "round-rock",
+      baseAddress: "100 E Main St, Round Rock, TX 78664",
+      basePoint: GeoPoint(lat: 30.5083, lon: -97.6789),
+    ).as(admin)
+    [new LegalEntity.Id].Register(
+      entityName: "Fareline Austin",
+      entityLegalName: "Fareline Austin LLC",
+      entityTaxId: "74-3012345",
+      entityPhone: "+15125550100",
+      entityAddress: "500 E 5th St, Austin, TX 78701",
+      entityMailingAddress: "PO Box 1001, Austin, TX 78767",
+    ).as(admin)
+    [new LegalEntity.Id].Register(
+      entityName: "Fareline Fleet",
+      entityLegalName: "Fareline Fleet Leasing LLC",
+      entityTaxId: "74-3054321",
+      entityPhone: "+15125550101",
+      entityAddress: "500 E 5th St, Austin, TX 78701",
+      entityMailingAddress: "PO Box 1001, Austin, TX 78767",
+    ).as(admin)
+    [dispatcher].Define(
+      roleName: "Dispatcher",
+      rolePermissions: [Base.Bases, Base.Details, Base.Find, Employee.Me, Employee.UpdateContacts, Company.Settings],
+      roleScopes: [],
+    ).as(admin)
+    [agent].Define(
+      roleName: "Call center agent",
+      rolePermissions: [Employee.Me, Employee.UpdateContacts, Company.Settings],
+      roleScopes: [],
+    ).as(admin)
+    [fleetManager].Define(
+      roleName: "Fleet manager",
+      rolePermissions: [
+        Employee.Me,
+        Employee.UpdateContacts,
+        Fleet.VehicleMake.Makes,
+        Fleet.VehicleMake.Details,
+        Fleet.VehicleMake.Add,
+        Fleet.VehicleMake.Rename,
+        Fleet.VehicleModel.Models,
+        Fleet.VehicleModel.Details,
+        Fleet.VehicleModel.Add,
+        Fleet.VehicleModel.Rename,
+        Fleet.VehicleColor.Colors,
+        Fleet.VehicleColor.Details,
+        Fleet.VehicleColor.Add,
+        Fleet.VehicleColor.Change,
+        Fleet.VehicleClass.Classes,
+        Fleet.VehicleClass.Details,
+      ],
+      roleScopes: [],
+    ).as(admin)
+    [hrRole].Define(
+      roleName: "HR",
+      rolePermissions: [
+        Employee.Me,
+        Employee.UpdateContacts,
+        Employee.Staff,
+        Employee.Details,
+        Employee.Find,
+        Employee.Rename,
+        Employee.MoveToBase,
+        Employee.AssignRoles,
+        Employee.Dismiss,
+        Employee.Reinstate,
+        Invitation.Invitations,
+        Invitation.Invite,
+        Invitation.Revoke,
+        Invitation.Offer,
+        Role.Roles,
+        Role.Find,
+        Base.Find,
+      ],
+      roleScopes: [],
+    ).as(admin)
+    for k in range(6)
+      [new Employee.Id].Enroll(
+        employeeName: faker.name(),
+        toBase: faker.pick([northBase, southBase, rrBase]),
+        withRoles: [dispatcher],
+      ).as(admin)
+    for k in range(10)
+      [new Employee.Id].Enroll(
+        employeeName: faker.name(),
+        toBase: faker.pick([northBase, southBase]),
+        withRoles: [agent],
+      ).as(admin)
+    [new Employee.Id].Enroll(employeeName: faker.name(), toBase: northBase, withRoles: [fleetManager]).as(admin)
+    [new Employee.Id].Enroll(employeeName: faker.name(), withRoles: [hrRole]).as(admin)
+    [new Invitation.Id].Invite(personName: faker.name(), toBase: southBase, withRoles: [agent]).as(admin)
+    [carGroup].Add(groupName: "Cars").as(admin)
+    [vanGroup].Add(groupName: "Vans").as(admin)
+    [economyClass].Add(classCode: "economy", className: "Economy", inGroup: carGroup, atPosition: 1).as(admin)
+    [comfortClass].Add(classCode: "comfort", className: "Comfort", inGroup: carGroup, atPosition: 2).as(admin)
+    [xlClass].Add(classCode: "xl", className: "XL", inGroup: carGroup, atPosition: 3).as(admin)
+    [vanClass].Add(classCode: "van", className: "Van", inGroup: vanGroup, atPosition: 4).as(admin)
+    [comfortClass].Accept(accepted: [economyClass]).as(admin)
+    [xlClass].Accept(accepted: [economyClass, comfortClass]).as(admin)
+    for make in ["Toyota", "Honda", "Ford", "Chevrolet", "Hyundai", "Nissan", "Kia", "Tesla", "Chrysler"]
+      let m = new Fleet.VehicleMake.Id
+      [m].Add(makeName: make).as(admin)
+      if make == "Toyota"
+        for model in ["Camry", "Corolla", "Prius", "RAV4", "Sienna", "Highlander"]
+          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+      else if make == "Honda"
+        for model in ["Accord", "Civic", "CR-V", "Odyssey"]
+          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+      else if make == "Ford"
+        for model in ["Fusion", "Explorer", "Transit Connect", "Transit"]
+          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+      else if make == "Chevrolet"
+        for model in ["Malibu", "Equinox", "Suburban"]
+          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+      else if make == "Hyundai"
+        for model in ["Sonata", "Elantra", "Ioniq 5"]
+          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+      else if make == "Nissan"
+        for model in ["Altima", "Sentra", "Rogue"]
+          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+      else if make == "Kia"
+        for model in ["K5", "Sorento", "Carnival"]
+          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+      else if make == "Tesla"
+        for model in ["Model 3", "Model Y"]
+          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+      else
+        [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: "Pacifica").as(admin)
+    [new Fleet.VehicleColor.Id].Add(colorName: "Black", colorHex: "#111111").as(admin)
+    [new Fleet.VehicleColor.Id].Add(colorName: "White", colorHex: "#F5F5F5").as(admin)
+    [new Fleet.VehicleColor.Id].Add(colorName: "Silver", colorHex: "#C0C0C0").as(admin)
+    [new Fleet.VehicleColor.Id].Add(colorName: "Gray", colorHex: "#6B7280").as(admin)
+    [new Fleet.VehicleColor.Id].Add(colorName: "Blue", colorHex: "#1E40AF").as(admin)
+    [new Fleet.VehicleColor.Id].Add(colorName: "Red", colorHex: "#B91C1C").as(admin)
+    [new Fleet.VehicleColor.Id].Add(colorName: "Green", colorHex: "#166534").as(admin)

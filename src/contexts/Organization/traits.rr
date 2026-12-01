@@ -1,0 +1,33 @@
+# contexts/Organization/traits.rr
+
+## Reference data that is archived instead of deleted: old records keep
+## pointing at it, new ones are not offered it
+trait Archivable<Who>
+  archived bool
+
+  ## Stop offering it for new records
+  command(Who, admin) Archive()
+    if ![id]
+      notFound()
+      return
+    if archived
+      alreadyArchived()
+      return
+    archivedSet(flag: true)
+
+  ## Offer it again
+  command(Who, admin) Restore()
+    if ![id]
+      notFound()
+      return
+    if !archived
+      notArchived()
+      return
+    archivedSet(flag: false)
+
+  event archivedSet(flag bool)
+    archived = flag
+
+  error notFound
+  error alreadyArchived
+  error notArchived

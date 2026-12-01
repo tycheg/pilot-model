@@ -1,0 +1,3 @@
+# contexts/Booking
+# The ride as the rider and the operator see it, with its life cycle and
+# payment as state machines, and quotes per vehicle class. Stage T1.

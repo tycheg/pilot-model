@@ -1,9 +1,0 @@
-# taxi/apps/Admin/app.rr
-
-@title("Admin") @language(en) @platforms(web)
-app(Staff, admin, support) Admin
-  default(Customer.Id, EntityPicker(search: Customer.FindByPhone(phoneNumber: text)))
-  Menu
-    AdminOrders
-    NewDriver
-    AdminProfile

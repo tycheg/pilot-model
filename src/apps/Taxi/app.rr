@@ -1,8 +1,0 @@
-# taxi/apps/Taxi/app.rr
-
-@title("Taxi") @language(en) @platforms(web, mobile)
-app(Customer) Taxi
-  Menu
-    NewOrder
-    MyOrders
-    Profile

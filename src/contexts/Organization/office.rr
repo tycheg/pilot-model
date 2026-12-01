@@ -1,0 +1,143 @@
+# contexts/Organization/office.rr
+# The Office screens of the company and its staff (apps/Office).
+
+@title("Company")
+screen Settings
+  Card(Company.Settings)
+    companyName
+    companyPhone
+    companyEmail
+    companyWebsite
+    companyZone
+    dynamicSurge
+    Actions
+      Edit(Company.Configure, label: "Edit")
+      Edit(Company.SetDynamicSurge, label: "Dynamic surge")
+
+@title("Bases")
+screen Bases
+  Toolbar
+    Edit(Base.Open, label: "Open a base")
+  Table(Base.Bases, onOpen: BaseCard)
+    Columns
+      name
+      city
+      address
+      archived
+
+@title("Base")
+screen BaseCard(baseId Base.Id)
+  Card(Base.Details)
+    baseName
+    cityName
+    baseCity
+    baseAddress
+    basePoint
+    archived
+    Actions
+      Edit(Base.Change, label: "Edit")
+      Button(Base.Archive, label: "Archive", visible: !archived)
+      Button(Base.Restore, label: "Restore", visible: archived)
+
+@title("Legal entities")
+screen LegalEntities
+  Toolbar
+    Edit(LegalEntity.Register, label: "Register")
+  Table(LegalEntity.LegalEntities, onOpen: LegalEntityCard)
+    Columns
+      name
+      legalName
+      taxId
+      archived
+
+@title("Legal entity")
+screen LegalEntityCard(legalEntityId LegalEntity.Id)
+  Card(LegalEntity.Details)
+    entityName
+    entityLegalName
+    entityTaxId
+    entityPhone
+    entityAddress
+    entityMailingAddress
+    archived
+    Actions
+      Edit(LegalEntity.Change, label: "Edit")
+      Button(LegalEntity.Archive, label: "Archive", visible: !archived)
+      Button(LegalEntity.Restore, label: "Restore", visible: archived)
+
+@title("Staff")
+screen Employees
+  Table(Employee.Staff, onOpen: EmployeeCard)
+    Columns
+      name
+      base
+      status
+
+@title("Employee")
+screen EmployeeCard(employeeId Employee.Id)
+  Card(Employee.Details)
+    employeeName
+    email
+    phone
+    toBase
+    status
+    joinedAt
+    assigned
+    Actions
+      Edit(Employee.Rename, label: "Rename")
+      Edit(Employee.MoveToBase, label: "Move to a base")
+      Edit(Employee.AssignRoles, label: "Roles")
+      Confirm(Employee.Dismiss, label: "Dismiss")
+      Confirm(Employee.Reinstate, label: "Reinstate")
+
+@title("Invitations")
+screen Invitations
+  Toolbar
+    Edit(Invitation.Invite, label: "Invite")
+  Table(Invitation.Invitations, onOpen: JoinStaff)
+    Columns
+      name
+      status
+      invitedAt
+    RowActions
+      Confirm(Invitation.Revoke, label: "Revoke")
+
+## The invitation's page: the inviter sends its link, and the invited
+## person opens it after signing in and accepts
+@title("Join the staff")
+screen JoinStaff(invitationId Invitation.Id)
+  Card(Invitation.Offer)
+    name
+    status
+    Actions
+      Button(Invitation.Accept, label: "Accept")
+
+@title("Roles")
+screen Roles
+  Toolbar
+    Edit([new Role.Id].Define, label: "New role")
+  Table(Role.Roles, onOpen: RoleCard)
+    Columns
+      name
+
+@title("Role")
+screen RoleCard(roleId Role.Id)
+  Card(Role.Details)
+    roleName
+    rolePermissions
+    roleScopes
+    Actions
+      Edit(Role.Define, label: "Edit")
+      Edit(Role.Grant, label: "Grant a permission")
+      Edit(Role.Revoke, label: "Revoke a permission")
+
+@title("My profile")
+screen MyProfile
+  Card(Employee.Me)
+    employeeName
+    email
+    phone
+    toBase
+    status
+    Actions
+      Edit(Employee.UpdateContacts(newEmail: email, newPhone: phone), label: "Contacts")
