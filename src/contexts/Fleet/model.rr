@@ -3,6 +3,7 @@
 value ModelRow
   modelId VehicleModel.Id
   make VehicleMake.Id?
+  makeName string
   name string
   archived bool
 
@@ -76,7 +77,13 @@ aggregate VehicleModel(Archivable<Staff>)
       .filter(make: ofMake, archived: showArchived)
       .sort(name)
       .page(pageReq)
-      .select(ModelRow(modelId: id, make: make, name: name, archived: archived))
+      .select(ModelRow(
+        modelId: id,
+        make: make,
+        makeName: VehicleMake.nameOf(makeId: make).name,
+        name: name,
+        archived: archived,
+      ))
 
   ## A model
   query(Staff, admin) Details(modelId VehicleModel.Id) ModelDetails
@@ -93,4 +100,10 @@ aggregate VehicleModel(Archivable<Staff>)
       .filter(archived: false)
       .sort(name)
       .limit(50)
-      .select(ModelRow(modelId: id, make: make, name: name, archived: archived))
+      .select(ModelRow(
+        modelId: id,
+        make: make,
+        makeName: VehicleMake.nameOf(makeId: make).name,
+        name: name,
+        archived: archived,
+      ))

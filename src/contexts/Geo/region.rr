@@ -102,3 +102,8 @@ aggregate Region(Archivable<Staff>)
   query stateOf(regionId Region.Id) RegionState
     let r = [regionId]
     return RegionState(exists: r != none, archived: r?.archived ?? false)
+
+  ## The region's name; none for no region
+  query nameOf(regionId Region.Id?) Label
+    let r = [regionId]
+    return Label(name: r?.name ?? "")

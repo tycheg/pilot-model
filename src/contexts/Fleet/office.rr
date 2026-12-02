@@ -10,7 +10,7 @@ screen VehicleClasses
       position
       name
       code
-      group
+      groupName
       archived
 
 @title("Vehicle class")
@@ -77,7 +77,7 @@ screen VehicleModels
   Table(VehicleModel.Models, onOpen: VehicleModelCard)
     Columns
       name
-      make
+      makeName
       archived
 
 @title("Vehicle model")

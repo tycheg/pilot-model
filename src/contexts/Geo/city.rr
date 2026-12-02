@@ -5,6 +5,7 @@ value CityRow
   code string
   name string
   region Region.Id?
+  regionName string
   archived bool
 
 value CityDetails
@@ -102,7 +103,14 @@ aggregate City(Archivable<Staff>)
       .filter(region: inRegion, archived: showArchived)
       .sort(name)
       .page(pageReq)
-      .select(CityRow(cityId: id, code: code, name: name, region: region, archived: archived))
+      .select(CityRow(
+        cityId: id,
+        code: code,
+        name: name,
+        region: region,
+        regionName: Region.nameOf(regionId: region).name,
+        archived: archived,
+      ))
 
   ## A city
   query(Staff, admin) Details(cityId City.Id) CityDetails
@@ -126,7 +134,14 @@ aggregate City(Archivable<Staff>)
       .filter(archived: false)
       .sort(name)
       .limit(50)
-      .select(CityRow(cityId: id, code: code, name: name, region: region, archived: archived))
+      .select(CityRow(
+        cityId: id,
+        code: code,
+        name: name,
+        region: region,
+        regionName: Region.nameOf(regionId: region).name,
+        archived: archived,
+      ))
 
   ## The city with a code, for other bounded contexts
   query byCodeOf(cityCode string) CityByCode

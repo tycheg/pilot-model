@@ -79,11 +79,17 @@ aggregate ClassGroup(Archivable<Staff>)
     let g = [groupId]
     return GroupState(exists: g != none, archived: g?.archived ?? false)
 
+  ## The group's name; none for no group
+  query nameOf(groupId ClassGroup.Id?) Label
+    let r = [groupId]
+    return Label(name: r?.name ?? "")
+
 value ClassRow
   classId VehicleClass.Id
   code string
   name string
   group ClassGroup.Id?
+  groupName string
   position int
   archived bool
 
@@ -192,7 +198,15 @@ aggregate VehicleClass(Archivable<Staff>)
       .filter(group: inGroup, archived: showArchived)
       .sort(position)
       .page(pageReq)
-      .select(ClassRow(classId: id, code: code, name: name, group: group, position: position, archived: archived))
+      .select(ClassRow(
+        classId: id,
+        code: code,
+        name: name,
+        group: group,
+        groupName: ClassGroup.nameOf(groupId: group).name,
+        position: position,
+        archived: archived,
+      ))
 
   ## A class
   query(Staff, admin) Details(classId VehicleClass.Id) ClassDetails
@@ -216,7 +230,15 @@ aggregate VehicleClass(Archivable<Staff>)
       .filter(archived: false)
       .sort(position)
       .limit(50)
-      .select(ClassRow(classId: id, code: code, name: name, group: group, position: position, archived: archived))
+      .select(ClassRow(
+        classId: id,
+        code: code,
+        name: name,
+        group: group,
+        groupName: ClassGroup.nameOf(groupId: group).name,
+        position: position,
+        archived: archived,
+      ))
 
   ## A group's state; no group is a valid one
   query groupStateOf(groupId ClassGroup.Id?) GroupState

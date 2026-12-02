@@ -13,3 +13,7 @@ value CityRef
   known bool
   name string
   archived bool
+
+## A record's name, for a list's column
+value Label
+  name string

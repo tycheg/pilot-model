@@ -32,7 +32,7 @@ screen Cities
     Columns
       name
       code
-      region
+      regionName
       archived
 
 @title("City")

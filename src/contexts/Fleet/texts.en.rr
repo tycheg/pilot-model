@@ -35,3 +35,5 @@ texts en
   VehicleClass.notFound "The class is not found"
   VehicleClass.alreadyArchived "The class is archived already"
   VehicleClass.notArchived "The class is not archived"
+  ClassRow.groupName "Group"
+  ModelRow.makeName "Make"

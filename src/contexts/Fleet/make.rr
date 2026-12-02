@@ -83,3 +83,8 @@ aggregate VehicleMake(Archivable<Staff>)
   query stateOf(makeId VehicleMake.Id) MakeState
     let m = [makeId]
     return MakeState(exists: m != none, archived: m?.archived ?? false)
+
+  ## The make's name; none for no make
+  query nameOf(makeId VehicleMake.Id?) Label
+    let r = [makeId]
+    return Label(name: r?.name ?? "")

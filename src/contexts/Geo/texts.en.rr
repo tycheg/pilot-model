@@ -16,3 +16,4 @@ texts en
   City.notFound "The city is not found"
   City.alreadyArchived "The city is archived already"
   City.notArchived "The city is not archived"
+  CityRow.regionName "Region"

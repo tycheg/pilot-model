@@ -8,6 +8,7 @@ value EmployeeRow
   employeeId Employee.Id
   name string
   base Base.Id?
+  baseName string
   status EmployeeStatus
 
 value EmployeeDetails
@@ -170,7 +171,13 @@ actor Employee
       .filter(base: atBase, status: withStatus)
       .sort(name)
       .page(pageReq)
-      .select(EmployeeRow(employeeId: id, name: name, base: base, status: status))
+      .select(EmployeeRow(
+        employeeId: id,
+        name: name,
+        base: base,
+        baseName: Base.nameOf(baseId: base).name,
+        status: status,
+      ))
 
   ## An employee
   query(Employee, admin) Details(employeeId Employee.Id) EmployeeDetails
@@ -213,7 +220,13 @@ actor Employee
       .filter(status: EmployeeStatus.active)
       .sort(name)
       .limit(50)
-      .select(EmployeeRow(employeeId: id, name: name, base: base, status: status))
+      .select(EmployeeRow(
+        employeeId: id,
+        name: name,
+        base: base,
+        baseName: Base.nameOf(baseId: base).name,
+        status: status,
+      ))
 
   ## What the employee's roles give: nothing once dismissed
   query grants(actorId Employee.Id) RoleGrants

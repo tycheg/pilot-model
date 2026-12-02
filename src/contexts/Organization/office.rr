@@ -21,7 +21,7 @@ screen Bases
   Table(Base.Bases, onOpen: BaseCard)
     Columns
       name
-      city
+      cityName
       address
       archived
 
@@ -70,7 +70,7 @@ screen Employees
   Table(Employee.Staff, onOpen: EmployeeCard)
     Columns
       name
-      base
+      baseName
       status
 
 @title("Employee")

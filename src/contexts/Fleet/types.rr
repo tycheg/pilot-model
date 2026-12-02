@@ -1,0 +1,5 @@
+# contexts/Fleet/types.rr
+
+## A record's name, for a list's column
+value Label
+  name string

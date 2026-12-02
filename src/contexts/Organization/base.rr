@@ -4,6 +4,7 @@ value BaseRow
   baseId Base.Id
   name string
   city string
+  cityName string
   address string
   archived bool
 
@@ -90,7 +91,14 @@ aggregate Base(Archivable<Employee>)
       .filter(city: inCity, archived: showArchived)
       .sort(name)
       .page(pageReq)
-      .select(BaseRow(baseId: id, name: name, city: city, address: address, archived: archived))
+      .select(BaseRow(
+        baseId: id,
+        name: name,
+        city: city,
+        cityName: cityOf(code: city).name,
+        address: address,
+        archived: archived,
+      ))
 
   ## A base
   query(Employee, admin) Details(baseId Base.Id) BaseDetails
@@ -116,4 +124,16 @@ aggregate Base(Archivable<Employee>)
       .filter(archived: false)
       .sort(name)
       .limit(50)
-      .select(BaseRow(baseId: id, name: name, city: city, address: address, archived: archived))
+      .select(BaseRow(
+        baseId: id,
+        name: name,
+        city: city,
+        cityName: cityOf(code: city).name,
+        address: address,
+        archived: archived,
+      ))
+
+  ## The base's name; none for no base
+  query nameOf(baseId Base.Id?) Label
+    let r = [baseId]
+    return Label(name: r?.name ?? "")

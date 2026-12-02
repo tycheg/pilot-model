@@ -35,3 +35,5 @@ texts en
   InvitationStatus.accepted "Accepted"
   InvitationStatus.revoked "Revoked"
   Role.notFound "The role is not found"
+  BaseRow.cityName "City"
+  EmployeeRow.baseName "Base"
