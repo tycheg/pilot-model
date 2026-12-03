@@ -1,20 +1,31 @@
 # contexts/Pricing/pricing.test.rr
 
 let economyRates = RateCard.Id("economy")
+let economyFleetClass = new Fleet.VehicleClass.Id
+
+test "A class added to the fleet has a rate card without rates"
+  when
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+  then
+    RateCard.Cards().as(admin).contains(classCode: "economy", baseFare: 0, minimumFare: 0)
 
 test "An administrator sets the rates of a class"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
   when
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
   then
-    RateCard.Details(classCode: "economy").as(admin).matches(
+    RateCard.Cards().as(admin).contains(
+      classCode: "economy",
       baseFare: 3.00,
       perMile: 1.50,
       perMinute: 0.30,
       minimumFare: 8.00,
     )
-    RateCard.Cards().as(admin).contains(classCode: "economy", perMile: 1.50)
 
 test "Rates are not negative"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
   when
     [economyRates].Set(baseFare: 3.00, perMile: -1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
   then

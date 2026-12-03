@@ -1,0 +1,17 @@
+# contexts/Pricing/office.rr
+
+## The rates of each vehicle class, in dollars
+@title("Rates")
+screen Rates
+  Table(RateCard.Cards)
+    Columns
+      classCode
+      baseFare
+      perMile
+      perMinute
+      minimumFare
+    RowActions
+      Edit(
+        RateCard.Set(baseFare: baseFare, perMile: perMile, perMinute: perMinute, minimumFare: minimumFare),
+        label: "Edit",
+      )

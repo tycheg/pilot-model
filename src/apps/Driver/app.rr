@@ -1,0 +1,9 @@
+# apps/Driver/app.rr
+# The driver's app (mobile web): the application, then the shift and the
+# current job step by step.
+
+@title("Fareline Driver") @language(en) @platforms(web)
+app(Auth.User, Drivers.Driver) Driver
+  Menu
+    Duty
+    MyApplication

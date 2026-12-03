@@ -1,0 +1,49 @@
+# contexts/Booking/office.rr
+
+## The booking form of an operator: the rider, the addresses with
+## suggestions from the map, the class
+@title("Book a ride")
+screen BookRide
+  Form(Ride.Book, onDone: Rides)
+    riderName
+    riderPhone
+    pickupAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
+    dropoffAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
+    vehicleClass(SuggestInput(suggest: Ride.Classes(text: text), key: code, label: name))
+    note
+
+@title("Rides")
+screen Rides
+  Toolbar
+    Link(BookRide, label: "Book a ride")
+  Table(Ride.Rides, live: true, tone: status, onOpen: RideCard)
+    Columns
+      bookedAt
+      riderName
+      pickup
+      dropoff
+      classCode
+      fare
+      status(StateBadge)
+      driver
+
+@title("Ride")
+screen RideCard(rideId Ride.Id)
+  Card(Ride.Details, live: true)
+    riderName
+    riderPhone
+    pickup
+    dropoff
+    classCode
+    miles
+    minutes
+    fare
+    note
+    status(StateBadge)
+    driver
+    reason
+    Actions
+      Edit(Ride.Cancel, label: "Cancel the ride")
+  Timeline(Ride.History, live: true)
+    name
+    at

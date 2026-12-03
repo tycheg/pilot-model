@@ -1,7 +1,7 @@
 # contexts/Organization/austin.demo.rr
-# Demo data (RFC §27.5): the company in the Austin metro area at stage T0 —
+# Demo data (RFC §27.5): the company in the Austin metro area at stage T1 —
 # its settings, regions and cities, bases, a legal entity, roles and staff,
-# and the fleet's reference data.
+# the fleet's reference data, the rates, drivers on duty and rides.
 # reasonrd demo load "Fareline in Austin" --tenant demo --config engine.yaml
 
 test "Fareline in Austin"
@@ -20,6 +20,8 @@ test "Fareline in Austin"
   let comfortClass = new Fleet.VehicleClass.Id
   let xlClass = new Fleet.VehicleClass.Id
   let vanClass = new Fleet.VehicleClass.Id
+  let firstRide = new Booking.Ride.Id
+  let firstDriver = new Drivers.Driver.Id
   given
     [Company.Id("company")].Configure(
       companyName: "Fareline Cabs",
@@ -108,12 +110,40 @@ test "Fareline in Austin"
     ).as(admin)
     [dispatcher].Define(
       roleName: "Dispatcher",
-      rolePermissions: [Base.Bases, Base.Details, Base.Find, Employee.Me, Employee.UpdateContacts, Company.Settings],
+      rolePermissions: [
+        Base.Bases,
+        Base.Details,
+        Base.Find,
+        Employee.Me,
+        Employee.UpdateContacts,
+        Company.Settings,
+        Dispatch.Job.Board,
+        Dispatch.Job.Details,
+        Dispatch.Job.History,
+        Dispatch.Job.Assign,
+        Dispatch.Unit.Units,
+        Dispatch.Unit.Available,
+        Booking.Ride.Rides,
+        Booking.Ride.Details,
+        Booking.Ride.History,
+        Booking.Ride.Cancel,
+      ],
       roleScopes: [],
     ).as(admin)
     [agent].Define(
       roleName: "Call center agent",
-      rolePermissions: [Employee.Me, Employee.UpdateContacts, Company.Settings],
+      rolePermissions: [
+        Employee.Me,
+        Employee.UpdateContacts,
+        Company.Settings,
+        Booking.Ride.Book,
+        Booking.Ride.Places,
+        Booking.Ride.Classes,
+        Booking.Ride.Rides,
+        Booking.Ride.Details,
+        Booking.Ride.History,
+        Booking.Ride.Cancel,
+      ],
       roleScopes: [],
     ).as(admin)
     [fleetManager].Define(
@@ -135,6 +165,10 @@ test "Fareline in Austin"
         Fleet.VehicleColor.Change,
         Fleet.VehicleClass.Classes,
         Fleet.VehicleClass.Details,
+        Drivers.Driver.Drivers,
+        Drivers.Driver.Details,
+        Drivers.Driver.Approve,
+        Drivers.Driver.Reject,
       ],
       roleScopes: [],
     ).as(admin)
@@ -182,6 +216,46 @@ test "Fareline in Austin"
     [comfortClass].Add(classCode: "comfort", className: "Comfort", inGroup: carGroup, atPosition: 2).as(admin)
     [xlClass].Add(classCode: "xl", className: "XL", inGroup: carGroup, atPosition: 3).as(admin)
     [vanClass].Add(classCode: "van", className: "Van", inGroup: vanGroup, atPosition: 4).as(admin)
+    [Pricing.RateCard.Id("economy")].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [Pricing.RateCard.Id("comfort")].Set(baseFare: 4.00, perMile: 2.00, perMinute: 0.40, minimumFare: 10.00).as(admin)
+    [Pricing.RateCard.Id("xl")].Set(baseFare: 5.00, perMile: 2.50, perMinute: 0.45, minimumFare: 12.00).as(admin)
+    [Pricing.RateCard.Id("van")].Set(baseFare: 6.00, perMile: 2.75, perMinute: 0.50, minimumFare: 15.00).as(admin)
+    # Six drivers: four approved and on duty, one applied, one rejected.
+    [firstDriver].Apply(driverName: "Maria Lopez", driverPhone: "+15125550200").as(firstDriver)
+    [firstDriver].Approve(withCallSign: "101").as(admin)
+    [Dispatch.Unit.Id(firstDriver)].GoAvailable().as(firstDriver)
+    for k in range(5)
+      let d = new Drivers.Driver.Id
+      [d].Apply(driverName: faker.name(), driverPhone: "+1512555021" + string(k)).as(d)
+      if k < 3
+        [d].Approve(withCallSign: string(102 + k)).as(admin)
+        [Dispatch.Unit.Id(d)].GoAvailable().as(d)
+      else if k == 4
+        [d].Reject(reason: "The license has expired").as(admin)
+    # Rides: one assigned to the first unit, two waiting on the board.
+    [firstRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Texas State Capitol",
+      dropoffAddress: "Austin airport",
+      vehicleClass: "economy",
+      note: "Two suitcases",
+    ).as(admin)
+    [Dispatch.Job.Id(firstRide)].Assign(unitId: Dispatch.Unit.Id(firstDriver)).as(admin)
+    [new Booking.Ride.Id].Book(
+      riderName: faker.name(),
+      riderPhone: "+15125550124",
+      pickupAddress: "The Domain",
+      dropoffAddress: "Texas State Capitol",
+      vehicleClass: "comfort",
+    ).as(admin)
+    [new Booking.Ride.Id].Book(
+      riderName: faker.name(),
+      riderPhone: "+15125550125",
+      pickupAddress: "6th Street",
+      dropoffAddress: "Austin airport",
+      vehicleClass: "xl",
+    ).as(admin)
     [comfortClass].Accept(accepted: [economyClass]).as(admin)
     [xlClass].Accept(accepted: [economyClass, comfortClass]).as(admin)
     for make in ["Toyota", "Honda", "Ford", "Chevrolet", "Hyundai", "Nissan", "Kia", "Tesla", "Chrysler"]

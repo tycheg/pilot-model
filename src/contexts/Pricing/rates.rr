@@ -1,6 +1,7 @@
 # contexts/Pricing/rates.rr
 
 value RateRow
+  cardId RateCard.Id
   classCode string
   baseFare decimal
   perMile decimal
@@ -34,6 +35,11 @@ aggregate RateCard
 
   index byClass(id)
 
+  command open()
+    if [id]
+      return
+    ratesSet(baseFare: 0, perMile: 0, perMinute: 0, minimumFare: 0)
+
   ## Set the rates of a vehicle class
   command(Staff, admin) Set(baseFare decimal, perMile decimal, perMinute decimal, minimumFare decimal)
     if baseFare < 0 || perMile < 0 || perMinute < 0 || minimumFare < 0
@@ -55,7 +61,14 @@ aggregate RateCard
     return [RateCard]
       .sort(id)
       .page(pageReq)
-      .select(RateRow(classCode: string(id), baseFare: base, perMile: mile, perMinute: minute, minimumFare: minimum))
+      .select(RateRow(
+        cardId: id,
+        classCode: string(id),
+        baseFare: base,
+        perMile: mile,
+        perMinute: minute,
+        minimumFare: minimum,
+      ))
 
   ## A rate card
   query(Staff, admin) Details(classCode string) RateDetails

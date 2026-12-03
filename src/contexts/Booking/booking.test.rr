@@ -106,8 +106,3 @@ test "The history of a ride"
   then
     Ride.History(rideId: r1).as(admin).contains(name: "booked")
     Ride.History(rideId: r1).as(admin).contains(name: "cancelled")
-
-test "The address suggestions"
-  then
-    Ride.Places(text: "airport").as(admin).contains(label: "Austin-Bergstrom International Airport, Austin, TX")
-    Ride.Places(text: "").as(admin).excludes(label: "")

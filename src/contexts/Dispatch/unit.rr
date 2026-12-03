@@ -10,6 +10,13 @@ value UnitOption
   unitId Unit.Id
   label string
 
+## A unit on the dispatcher's list
+value UnitRow
+  unitId Unit.Id
+  callSign string
+  name string
+  state UnitState
+
 ## A unit's call sign and name; found is false for no unit
 value UnitLabel
   found bool
@@ -18,6 +25,7 @@ value UnitLabel
 
 ## The driver's shift: their state and the current job
 value Shift
+  unitId Unit.Id
   callSign string
   name string
   enlisted bool
@@ -45,6 +53,8 @@ actor Unit
   ])
 
   index byState(state, callSign)
+  index byEnlistedState(enlisted, state, callSign)
+  index byEnlisted(enlisted, callSign)
 
   command enlist(unitName string, unitCallSign string)
     enlisted(unitName: unitName, unitCallSign: unitCallSign)
@@ -99,6 +109,17 @@ actor Unit
       .limit(50)
       .select(UnitOption(unitId: id, label: callSign + " " + name))
 
+  ## The units, by call sign, with their counts by state
+  @sorts(callSign: [callSign], callSignDesc: [desc(callSign)])
+  query(Staff, admin) Units(withState UnitState?, order UnitUnitsSort?, pageReq PageRequest) page<UnitRow>
+    return [Unit]
+      .where(enlisted == true)
+      .filter(state: withState)
+      .sort(order)
+      .page(pageReq)
+      .totals(state)
+      .select(UnitRow(unitId: id, callSign: callSign, name: name, state: state))
+
   ## A unit's call sign and name
   query labelOf(unitId Unit.Id) UnitLabel
     let u = [unitId]
@@ -109,6 +130,7 @@ actor Unit
     let u = [me]
     if u == none
       return Shift(
+        unitId: me,
         callSign: "",
         name: "",
         enlisted: false,
@@ -121,6 +143,7 @@ actor Unit
       )
     let j = Job.brief(jobId: u.job)
     return Shift(
+      unitId: u.id,
       callSign: u.callSign,
       name: u.name,
       enlisted: u.enlisted,

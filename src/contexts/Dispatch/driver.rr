@@ -1,0 +1,18 @@
+# contexts/Dispatch/driver.rr
+
+## The driver's shift: going on and off duty, and the current job step by step
+@title("Shift")
+screen Duty
+  Card(Unit.MyShift, live: true)
+    callSign
+    state(StateBadge)
+    jobStatus(Stepper)
+    pickup
+    dropoff
+    fare
+    Actions
+      Button(Unit.GoAvailable, label: "Go on duty", visible: enlisted && state == offline)
+      Button(Unit.GoOffline, label: "Go off duty", visible: state == available)
+      Button(Job.Arrive, label: "I have arrived", visible: jobStatus == assigned)
+      Button(Job.PickUp, label: "The rider is on board", visible: jobStatus == arrived)
+      Button(Job.Complete, label: "Complete the ride", visible: jobStatus == onBoard)

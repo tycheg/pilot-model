@@ -1,0 +1,40 @@
+# contexts/Dispatch/office.rr
+
+## The dispatch board: the jobs live, by status, a unit assigned from the row
+@title("Dispatch board")
+screen Board
+  Table(Job.Board, live: true, tone: status, onOpen: JobCard)
+    Columns
+      bookedAt
+      pickup
+      dropoff
+      classCode
+      fare
+      status(StateBadge)
+      unit
+    RowActions
+      Edit(Job.Assign, label: "Assign", visible: status == open)
+
+## The units: who is on duty, on a job or off duty
+@title("Units")
+screen Units
+  Table(Unit.Units, live: true, tone: state)
+    Columns
+      callSign
+      name
+      state(StateBadge)
+
+@title("Job")
+screen JobCard(jobId Job.Id)
+  Card(Job.Details, live: true)
+    pickup
+    dropoff
+    classCode
+    fare
+    status(StateBadge)
+    unit
+    Actions
+      Edit(Job.Assign, label: "Assign", visible: status == open)
+  Timeline(Job.History, live: true)
+    name
+    at

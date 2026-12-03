@@ -1,0 +1,25 @@
+# contexts/Drivers/office.rr
+
+## The drivers and their applications, by status
+@title("Drivers")
+screen Drivers
+  Table(Driver.Drivers, onOpen: DriverCard)
+    Columns
+      callSign
+      name
+      phone
+      status(StateBadge)
+      appliedAt
+
+@title("Driver")
+screen DriverCard(driverId Driver.Id)
+  Card(Driver.Details)
+    driverName
+    driverPhone
+    callSign
+    status(StateBadge)
+    appliedAt
+    rejection
+    Actions
+      Edit(Driver.Approve, label: "Approve", visible: status == applied)
+      Edit(Driver.Reject, label: "Reject", visible: status == applied)

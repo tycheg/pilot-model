@@ -13,13 +13,14 @@ value DriverRow
   status DriverStatus
   appliedAt timestamp
 
+## A driver; status is none for one who has not applied
 value DriverDetails
   driverId Driver.Id
   driverName string
   driverPhone string
   callSign string
-  status DriverStatus
-  appliedAt timestamp
+  status DriverStatus?
+  appliedAt timestamp?
   rejection string
 
 ## A driver: a person who applied to drive for the company and whose
@@ -122,12 +123,19 @@ actor Driver
       return
     return details(d: d)
 
-  ## The driver's own application
+  ## The driver's own application; empty before they apply
   query(Driver) Me() DriverDetails
     let d = [me]
     if d == none
-      notFound()
-      return
+      return DriverDetails(
+        driverId: me,
+        driverName: "",
+        driverPhone: "",
+        callSign: "",
+        status: none,
+        appliedAt: none,
+        rejection: "",
+      )
     return details(d: d)
 
   rule details(d Driver) DriverDetails
