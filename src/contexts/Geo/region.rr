@@ -31,6 +31,8 @@ aggregate Region(Archivable<Staff>)
 
   index byArchivedName(archived, name)
 
+  index byArchivedCountryName(archived, country, name)
+
   ## Add a region
   @create
   command(Staff, admin) Add(regionName string, regionCountry string, regionZone zone)
@@ -69,11 +71,12 @@ aggregate Region(Archivable<Staff>)
   error nameTaken
   error badCountry(country string)
 
-  ## The regions, by name
-  query(Staff, admin) Regions(showArchived bool?, pageReq PageRequest) page<RegionRow>
+  ## The regions, by name or by country
+  @sorts(name: [name], nameDesc: [desc(name)], country: [country, name], countryDesc: [desc(country), desc(name)])
+  query(Staff, admin) Regions(showArchived bool?, order RegionRegionsSort?, pageReq PageRequest) page<RegionRow>
     return [Region]
       .filter(archived: showArchived)
-      .sort(name)
+      .sort(order)
       .page(pageReq)
       .select(RegionRow(regionId: id, name: name, country: country, timeZone: timeZone, archived: archived))
 

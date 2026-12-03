@@ -85,10 +85,15 @@ aggregate Invitation
   error unknownRole
 
   ## The invitations, newest first
-  query(Employee, admin) Invitations(withStatus InvitationStatus?, pageReq PageRequest) page<InvitationRow>
+  @sorts(invitedAtDesc: [desc(invitedAt)], invitedAt: [invitedAt])
+  query(Employee, admin) Invitations(
+    withStatus InvitationStatus?,
+    order InvitationInvitationsSort?,
+    pageReq PageRequest,
+  ) page<InvitationRow>
     return [Invitation]
       .filter(status: withStatus)
-      .sort(desc(invitedAt))
+      .sort(order)
       .page(pageReq)
       .select(InvitationRow(invitationId: id, name: name, status: status, invitedAt: invitedAt))
 

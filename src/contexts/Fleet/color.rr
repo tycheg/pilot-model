@@ -60,10 +60,11 @@ aggregate VehicleColor(Archivable<Staff>)
   error badHex(hex string)
 
   ## The colors, by name
-  query(Staff, admin) Colors(showArchived bool?, pageReq PageRequest) page<ColorRow>
+  @sorts(name: [name], nameDesc: [desc(name)])
+  query(Staff, admin) Colors(showArchived bool?, order VehicleColorColorsSort?, pageReq PageRequest) page<ColorRow>
     return [VehicleColor]
       .filter(archived: showArchived)
-      .sort(name)
+      .sort(order)
       .page(pageReq)
       .select(ColorRow(colorId: id, name: name, hex: hex, archived: archived))
 

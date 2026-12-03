@@ -146,10 +146,12 @@ screen VehicleColors
     ArchivedVehicleColors(label: "Archived")
   Toolbar
     Edit(VehicleColor.Add, label: "Add a color")
+      colorName
+      colorHex(ColorInput)
   Table(VehicleColor.Colors(showArchived: false), onOpen: VehicleColorCard)
     Columns
       name
-      hex
+      hex(Color)
 
 @title("Archived vehicle colors")
 screen ArchivedVehicleColors
@@ -159,15 +161,17 @@ screen ArchivedVehicleColors
   Table(VehicleColor.Colors(showArchived: true), onOpen: VehicleColorCard)
     Columns
       name
-      hex
+      hex(Color)
 
 @title("Vehicle color")
 screen VehicleColorCard(colorId VehicleColor.Id)
   Card(VehicleColor.Details)
     colorName
-    colorHex
+    colorHex(Color)
     archived
     Actions
       Edit(VehicleColor.Change, label: "Edit")
+        colorName
+        colorHex(ColorInput)
       Button(VehicleColor.Archive, label: "Archive", visible: !archived)
       Button(VehicleColor.Restore, label: "Restore", visible: archived)

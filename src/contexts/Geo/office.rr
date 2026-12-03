@@ -44,6 +44,10 @@ screen Cities
     ArchivedCities(label: "Archived")
   Toolbar
     Edit(City.Add, label: "Add a city")
+      cityCode
+      cityName
+      inRegion
+      cityCenter(PointInput)
   Table(City.Cities(showArchived: false), onOpen: CityCard)
     Columns
       name
@@ -71,5 +75,8 @@ screen CityCard(cityId City.Id)
     archived
     Actions
       Edit(City.Change, label: "Edit")
+        cityName
+        inRegion
+        cityCenter(PointInput)
       Button(City.Archive, label: "Archive", visible: !archived)
       Button(City.Restore, label: "Restore", visible: archived)

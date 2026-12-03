@@ -55,11 +55,17 @@ aggregate VehicleMake(Archivable<Staff>)
   error nameTaken
 
   ## The makes, by name
-  query(Staff, admin) Makes(search string?, showArchived bool?, pageReq PageRequest) page<MakeRow>
+  @sorts(name: [name], nameDesc: [desc(name)])
+  query(Staff, admin) Makes(
+    search string?,
+    showArchived bool?,
+    order VehicleMakeMakesSort?,
+    pageReq PageRequest,
+  ) page<MakeRow>
     return [VehicleMake]
       .where(byWords.matches(search))
       .filter(archived: showArchived)
-      .sort(name)
+      .sort(order)
       .page(pageReq)
       .select(MakeRow(makeId: id, name: name, archived: archived))
 

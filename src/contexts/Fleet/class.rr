@@ -52,10 +52,11 @@ aggregate ClassGroup(Archivable<Staff>)
   error nameTaken
 
   ## The groups, by name
-  query(Staff, admin) Groups(showArchived bool?, pageReq PageRequest) page<ClassGroupRow>
+  @sorts(name: [name], nameDesc: [desc(name)])
+  query(Staff, admin) Groups(showArchived bool?, order ClassGroupGroupsSort?, pageReq PageRequest) page<ClassGroupRow>
     return [ClassGroup]
       .filter(archived: showArchived)
-      .sort(name)
+      .sort(order)
       .page(pageReq)
       .select(ClassGroupRow(groupId: id, name: name, archived: archived))
 

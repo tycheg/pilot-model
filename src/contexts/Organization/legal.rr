@@ -127,10 +127,15 @@ aggregate LegalEntity(Archivable<Employee>)
   error taxIdTaken
 
   ## The legal entities, by name
-  query(Employee, admin) LegalEntities(showArchived bool?, pageReq PageRequest) page<LegalEntityRow>
+  @sorts(name: [name], nameDesc: [desc(name)])
+  query(Employee, admin) LegalEntities(
+    showArchived bool?,
+    order LegalEntityLegalEntitiesSort?,
+    pageReq PageRequest,
+  ) page<LegalEntityRow>
     return [LegalEntity]
       .filter(archived: showArchived)
-      .sort(name)
+      .sort(order)
       .page(pageReq)
       .select(LegalEntityRow(legalEntityId: id, name: name, legalName: legalName, taxId: taxId, archived: archived))
 

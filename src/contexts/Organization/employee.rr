@@ -162,16 +162,18 @@ actor Employee
   error badPhone
 
   ## The staff, by name
+  @sorts(name: [name], nameDesc: [desc(name)])
   query(Employee, admin) Staff(
     search string?,
     atBase Base.Id?,
     withStatus EmployeeStatus?,
+    order EmployeeStaffSort?,
     pageReq PageRequest,
   ) page<EmployeeRow>
     return [Employee]
       .where(byWords.matches(search))
       .filter(base: atBase, status: withStatus)
-      .sort(name)
+      .sort(order)
       .page(pageReq)
       .select(EmployeeRow(
         employeeId: id,

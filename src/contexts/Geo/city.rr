@@ -98,11 +98,18 @@ aggregate City(Archivable<Staff>)
   error regionArchived
 
   ## The cities, by name
-  query(Staff, admin) Cities(search string?, inRegion Region.Id?, showArchived bool?, pageReq PageRequest) page<CityRow>
+  @sorts(name: [name], nameDesc: [desc(name)])
+  query(Staff, admin) Cities(
+    search string?,
+    inRegion Region.Id?,
+    showArchived bool?,
+    order CityCitiesSort?,
+    pageReq PageRequest,
+  ) page<CityRow>
     return [City]
       .where(byWords.matches(search))
       .filter(region: inRegion, archived: showArchived)
-      .sort(name)
+      .sort(order)
       .page(pageReq)
       .select(CityRow(
         cityId: id,

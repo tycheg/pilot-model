@@ -67,16 +67,18 @@ aggregate VehicleModel(Archivable<Staff>)
   error nameTaken
 
   ## The models, by make and name
+  @sorts(name: [name], nameDesc: [desc(name)])
   query(Staff, admin) Models(
     search string?,
     ofMake VehicleMake.Id?,
     showArchived bool?,
+    order VehicleModelModelsSort?,
     pageReq PageRequest,
   ) page<ModelRow>
     return [VehicleModel]
       .where(byWords.matches(search))
       .filter(make: ofMake, archived: showArchived)
-      .sort(name)
+      .sort(order)
       .page(pageReq)
       .select(ModelRow(
         modelId: id,

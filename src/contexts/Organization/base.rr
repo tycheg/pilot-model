@@ -85,11 +85,18 @@ aggregate Base(Archivable<Employee>)
   error cityArchived(code string)
 
   ## The bases, by name
-  query(Employee, admin) Bases(search string?, inCity string?, showArchived bool?, pageReq PageRequest) page<BaseRow>
+  @sorts(name: [name], nameDesc: [desc(name)])
+  query(Employee, admin) Bases(
+    search string?,
+    inCity string?,
+    showArchived bool?,
+    order BaseBasesSort?,
+    pageReq PageRequest,
+  ) page<BaseRow>
     return [Base]
       .where(byWords.matches(search))
       .filter(city: inCity, archived: showArchived)
-      .sort(name)
+      .sort(order)
       .page(pageReq)
       .select(BaseRow(
         baseId: id,

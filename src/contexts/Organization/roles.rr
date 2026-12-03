@@ -27,9 +27,10 @@ aggregate Role(std.Role<admin>)
   index byName(name)
 
   ## The roles, by name
-  query(Employee, admin) Roles(pageReq PageRequest) page<RoleRow>
+  @sorts(name: [name], nameDesc: [desc(name)])
+  query(Employee, admin) Roles(order RoleRolesSort?, pageReq PageRequest) page<RoleRow>
     return [Role]
-      .sort(name)
+      .sort(order)
       .page(pageReq)
       .select(RoleRow(roleId: id, name: name))
 
