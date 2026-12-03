@@ -5,13 +5,15 @@ The product engineers' part: **Fareline**, a multi-city taxi dispatch service fo
 | Context | What | Stage |
 |---|---|---|
 | `Organization` | The company's settings, bases, legal entities, the staff (employees, invitations) and the roles an administrator composes from the model's permissions | T0 |
-| `Geo` | Regions with their time zones, cities | T0 |
+| `Geo` | Regions with their time zones, cities; the map services (address search, routes) other contexts reach through their ACL | T0–T1 |
 | `Fleet` | Vehicle classes and their groups, makes, models, colors | T0 |
 | `Drivers`, `Dispatch`, `Booking`, `Pricing` | Drivers, units and jobs, rides and quotes, rate cards | T1–T4 |
 | `Riders`, `Corporate`, `Payments`, `Billing` | Riders, business accounts, Stripe payments, the drivers' ledger | T4, T6 |
 | `Telephony`, `Messaging`, `Reporting` | The call center, messages to drivers and agents, counters and reports | T3–T7 |
 
 Access: a signed-in user of the identity provider (the module `Auth`) acts as an employee everywhere; the roles of the employee's record give the permissions, and one without roles may do nothing. A company administrator has the role `admin`. Each context that the staff works in has its own configurable actor `Staff`, whose grants are the employee's, through the context's ACL of `Organization`. A new employee is invited: the invited person signs in and accepts the invitation by its link.
+
+Own primitives are in `src/primitives/` (`PointInput`, a point chosen on the map); [pilot-ui](https://github.com/tycheg/pilot-ui) draws them, and until it does the automatic UI stands in their place: `reasonrd dev --ui <pilot-ui build>` shows them.
 
 The app is `Office` (stage T0: the company, the staff and the reference data). Every public command and query is covered by acceptance tests on `memory`, `api` and `web`, and `--coverage` reports no UI place no test went through.
 
