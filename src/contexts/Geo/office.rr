@@ -3,14 +3,27 @@
 
 @title("Regions")
 screen Regions
+  Tabs
+    Regions(label: "Active")
+    ArchivedRegions(label: "Archived")
   Toolbar
     Edit(Region.Add, label: "Add a region")
-  Table(Region.Regions, onOpen: RegionCard)
+  Table(Region.Regions(showArchived: false), onOpen: RegionCard)
     Columns
       name
       country
       timeZone
-      archived
+
+@title("Archived regions")
+screen ArchivedRegions
+  Tabs
+    Regions(label: "Active")
+    ArchivedRegions(label: "Archived")
+  Table(Region.Regions(showArchived: true), onOpen: RegionCard)
+    Columns
+      name
+      country
+      timeZone
 
 @title("Region")
 screen RegionCard(regionId Region.Id)
@@ -26,14 +39,27 @@ screen RegionCard(regionId Region.Id)
 
 @title("Cities")
 screen Cities
+  Tabs
+    Cities(label: "Active")
+    ArchivedCities(label: "Archived")
   Toolbar
     Edit(City.Add, label: "Add a city")
-  Table(City.Cities, onOpen: CityCard)
+  Table(City.Cities(showArchived: false), onOpen: CityCard)
     Columns
       name
       code
       regionName
-      archived
+
+@title("Archived cities")
+screen ArchivedCities
+  Tabs
+    Cities(label: "Active")
+    ArchivedCities(label: "Archived")
+  Table(City.Cities(showArchived: true), onOpen: CityCard)
+    Columns
+      name
+      code
+      regionName
 
 @title("City")
 screen CityCard(cityId City.Id)

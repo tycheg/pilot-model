@@ -16,14 +16,27 @@ screen Settings
 
 @title("Bases")
 screen Bases
+  Tabs
+    Bases(label: "Active")
+    ArchivedBases(label: "Archived")
   Toolbar
     Edit(Base.Open, label: "Open a base")
-  Table(Base.Bases, onOpen: BaseCard)
+  Table(Base.Bases(showArchived: false), onOpen: BaseCard)
     Columns
       name
       cityName
       address
-      archived
+
+@title("Archived bases")
+screen ArchivedBases
+  Tabs
+    Bases(label: "Active")
+    ArchivedBases(label: "Archived")
+  Table(Base.Bases(showArchived: true), onOpen: BaseCard)
+    Columns
+      name
+      cityName
+      address
 
 @title("Base")
 screen BaseCard(baseId Base.Id)
@@ -41,14 +54,27 @@ screen BaseCard(baseId Base.Id)
 
 @title("Legal entities")
 screen LegalEntities
+  Tabs
+    LegalEntities(label: "Active")
+    ArchivedLegalEntities(label: "Archived")
   Toolbar
     Edit(LegalEntity.Register, label: "Register")
-  Table(LegalEntity.LegalEntities, onOpen: LegalEntityCard)
+  Table(LegalEntity.LegalEntities(showArchived: false), onOpen: LegalEntityCard)
     Columns
       name
       legalName
       taxId
-      archived
+
+@title("Archived legal entities")
+screen ArchivedLegalEntities
+  Tabs
+    LegalEntities(label: "Active")
+    ArchivedLegalEntities(label: "Archived")
+  Table(LegalEntity.LegalEntities(showArchived: true), onOpen: LegalEntityCard)
+    Columns
+      name
+      legalName
+      taxId
 
 @title("Legal entity")
 screen LegalEntityCard(legalEntityId LegalEntity.Id)

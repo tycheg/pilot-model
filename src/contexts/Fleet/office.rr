@@ -3,15 +3,29 @@
 
 @title("Vehicle classes")
 screen VehicleClasses
+  Tabs
+    VehicleClasses(label: "Active")
+    ArchivedVehicleClasses(label: "Archived")
   Toolbar
     Edit(VehicleClass.Add, label: "Add a class")
-  Table(VehicleClass.Classes, onOpen: VehicleClassCard)
+  Table(VehicleClass.Classes(showArchived: false), onOpen: VehicleClassCard)
     Columns
       position
       name
       code
       groupName
-      archived
+
+@title("Archived vehicle classes")
+screen ArchivedVehicleClasses
+  Tabs
+    VehicleClasses(label: "Active")
+    ArchivedVehicleClasses(label: "Archived")
+  Table(VehicleClass.Classes(showArchived: true), onOpen: VehicleClassCard)
+    Columns
+      position
+      name
+      code
+      groupName
 
 @title("Vehicle class")
 screen VehicleClassCard(classId VehicleClass.Id)
@@ -30,12 +44,23 @@ screen VehicleClassCard(classId VehicleClass.Id)
 
 @title("Class groups")
 screen ClassGroups
+  Tabs
+    ClassGroups(label: "Active")
+    ArchivedClassGroups(label: "Archived")
   Toolbar
     Edit(ClassGroup.Add, label: "Add a group")
-  Table(ClassGroup.Groups, onOpen: ClassGroupCard)
+  Table(ClassGroup.Groups(showArchived: false), onOpen: ClassGroupCard)
     Columns
       name
-      archived
+
+@title("Archived class groups")
+screen ArchivedClassGroups
+  Tabs
+    ClassGroups(label: "Active")
+    ArchivedClassGroups(label: "Archived")
+  Table(ClassGroup.Groups(showArchived: true), onOpen: ClassGroupCard)
+    Columns
+      name
 
 @title("Class group")
 screen ClassGroupCard(groupId ClassGroup.Id)
@@ -49,12 +74,23 @@ screen ClassGroupCard(groupId ClassGroup.Id)
 
 @title("Vehicle makes")
 screen VehicleMakes
+  Tabs
+    VehicleMakes(label: "Active")
+    ArchivedVehicleMakes(label: "Archived")
   Toolbar
     Edit(VehicleMake.Add, label: "Add a make")
-  Table(VehicleMake.Makes, onOpen: VehicleMakeCard)
+  Table(VehicleMake.Makes(showArchived: false), onOpen: VehicleMakeCard)
     Columns
       name
-      archived
+
+@title("Archived vehicle makes")
+screen ArchivedVehicleMakes
+  Tabs
+    VehicleMakes(label: "Active")
+    ArchivedVehicleMakes(label: "Archived")
+  Table(VehicleMake.Makes(showArchived: true), onOpen: VehicleMakeCard)
+    Columns
+      name
 
 @title("Vehicle make")
 screen VehicleMakeCard(makeId VehicleMake.Id)
@@ -72,13 +108,25 @@ screen VehicleMakeCard(makeId VehicleMake.Id)
 
 @title("Vehicle models")
 screen VehicleModels
+  Tabs
+    VehicleModels(label: "Active")
+    ArchivedVehicleModels(label: "Archived")
   Toolbar
     Edit(VehicleModel.Add, label: "Add a model")
-  Table(VehicleModel.Models, onOpen: VehicleModelCard)
+  Table(VehicleModel.Models(showArchived: false), onOpen: VehicleModelCard)
     Columns
       name
       makeName
-      archived
+
+@title("Archived vehicle models")
+screen ArchivedVehicleModels
+  Tabs
+    VehicleModels(label: "Active")
+    ArchivedVehicleModels(label: "Archived")
+  Table(VehicleModel.Models(showArchived: true), onOpen: VehicleModelCard)
+    Columns
+      name
+      makeName
 
 @title("Vehicle model")
 screen VehicleModelCard(modelId VehicleModel.Id)
@@ -93,13 +141,25 @@ screen VehicleModelCard(modelId VehicleModel.Id)
 
 @title("Vehicle colors")
 screen VehicleColors
+  Tabs
+    VehicleColors(label: "Active")
+    ArchivedVehicleColors(label: "Archived")
   Toolbar
     Edit(VehicleColor.Add, label: "Add a color")
-  Table(VehicleColor.Colors, onOpen: VehicleColorCard)
+  Table(VehicleColor.Colors(showArchived: false), onOpen: VehicleColorCard)
     Columns
       name
       hex
-      archived
+
+@title("Archived vehicle colors")
+screen ArchivedVehicleColors
+  Tabs
+    VehicleColors(label: "Active")
+    ArchivedVehicleColors(label: "Archived")
+  Table(VehicleColor.Colors(showArchived: true), onOpen: VehicleColorCard)
+    Columns
+      name
+      hex
 
 @title("Vehicle color")
 screen VehicleColorCard(colorId VehicleColor.Id)
