@@ -1,4 +1,4 @@
-# contexts/Booking/geocoder.fake.rr
+# contexts/Geo/geocoder.fake.rr
 # A few places of Austin by name; any other text is a street downtown.
 
 fake Geocoder

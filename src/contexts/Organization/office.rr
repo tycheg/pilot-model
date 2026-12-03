@@ -21,7 +21,15 @@ screen Bases
     ArchivedBases(label: "Archived")
   Toolbar
     Edit(Base.Open, label: "Open a base")
+      baseName
+      baseCity(EntityPicker(search: Base.Cities(text: text), key: code, label: name))
+      baseAddress(SuggestInput(suggest: Base.Places(text: text), key: label, label: label))
+      basePoint(PointInput)
   Table(Base.Bases(showArchived: false), onOpen: BaseCard)
+    Filters
+      search
+      inCity(EntityPicker(search: Base.Cities(text: text), key: code, label: name))
+      order
     Columns
       name
       cityName
@@ -33,6 +41,10 @@ screen ArchivedBases
     Bases(label: "Active")
     ArchivedBases(label: "Archived")
   Table(Base.Bases(showArchived: true), onOpen: BaseCard)
+    Filters
+      search
+      inCity(EntityPicker(search: Base.Cities(text: text), key: code, label: name))
+      order
     Columns
       name
       cityName
@@ -49,6 +61,10 @@ screen BaseCard(baseId Base.Id)
     archived
     Actions
       Edit(Base.Change, label: "Edit")
+        baseName
+        baseCity(EntityPicker(search: Base.Cities(text: text), key: code, label: name))
+        baseAddress(SuggestInput(suggest: Base.Places(text: text), key: label, label: label))
+        basePoint(PointInput)
       Button(Base.Archive, label: "Archive", visible: !archived)
       Button(Base.Restore, label: "Restore", visible: archived)
 

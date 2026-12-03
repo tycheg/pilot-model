@@ -83,9 +83,9 @@ aggregate Ride
     note string?,
   )
     prepare
-      let from list<Place> = Geocoder.suggest(text: pickupAddress)
-      let to list<Place> = Geocoder.suggest(text: dropoffAddress)
-      let route Route = Routing.route(
+      let from list<Place> = places(text: pickupAddress)
+      let to list<Place> = places(text: dropoffAddress)
+      let route Route = routeBetween(
         fromLat: from.first?.lat ?? 0.0,
         fromLon: from.first?.lon ?? 0.0,
         toLat: to.first?.lat ?? 0.0,
@@ -239,9 +239,7 @@ aggregate Ride
 
   ## The places whose address matches the text
   query(Staff, admin) Places(text string?) list<Place>
-    if (text ?? "").trim() == ""
-      return []
-    return Geocoder.suggest(text: text ?? "")
+    return places(text: text ?? "")
 
   ## The vehicle classes a ride may be booked in
   query(Staff, admin) Classes(text string?) list<ClassOption>

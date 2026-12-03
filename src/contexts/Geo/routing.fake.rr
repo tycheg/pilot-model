@@ -1,4 +1,4 @@
-# contexts/Booking/routing.fake.rr
+# contexts/Geo/routing.fake.rr
 # A route by the grid of streets: the north–south and east–west distances,
 # at 20 miles an hour.
 

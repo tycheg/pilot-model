@@ -14,6 +14,17 @@ value CityRef
   name string
   archived bool
 
+## A city to choose: its code and name
+value CityOption
+  code string
+  name string
+
+## A place: an address and its point
+value Place
+  label string
+  lat float
+  lon float
+
 ## A record's name, for a list's column
 value Label
   name string

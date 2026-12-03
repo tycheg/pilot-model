@@ -1,6 +1,7 @@
-# contexts/Booking/systems.rr
-# The external systems a booking reads: addresses and routes of the metro
-# area's map (OpenStreetMap through Photon and OSRM in pilot-integrations).
+# contexts/Geo/systems.rr
+# The map services: addresses and routes of the metro area's map
+# (OpenStreetMap through Photon and OSRM in pilot-integrations). Other
+# bounded contexts reach them through their ACL of Geo.
 
 ## The address search service
 role geocoder

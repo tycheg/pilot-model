@@ -1,0 +1,8 @@
+# primitives/map.rr
+# Fareline's own primitives (RFC §22.7): pilot-ui implements them; until
+# an implementation is there, the automatic UI stands in their place.
+
+## Choosing a point on the map: a value with the fields lat and lon, floats;
+## a click puts the marker, the marker drags
+primitive PointInput<V value>
+  binds(input V)

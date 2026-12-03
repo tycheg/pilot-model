@@ -8,6 +8,17 @@ value GeoPoint
   check(lat >= -90 && lat <= 90)
   check(lon >= -180 && lon <= 180)
 
+## A place: an address and its point
+value Place
+  label string
+  lat float
+  lon float
+
+## A route between two points: its length and the time it takes
+value Route
+  meters int
+  seconds int
+
 ## A record's name, for a list's column
 value Label
   name string

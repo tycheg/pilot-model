@@ -20,6 +20,15 @@ test "An administrator opens a base in a city"
       archived: false,
     )
 
+test "A base without a point is at its address's place"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+  when
+    [b1].Open(baseName: "Capitol", baseCity: "austin", baseAddress: "Texas State Capitol").as(admin)
+  then
+    Base.Details(baseId: b1).as(admin).matches(basePoint: GeoPoint(lat: 30.2747, lon: -97.7404))
+
 test "A base needs a name and a known city"
   when
     [b1].Open(baseName: "", baseCity: "dallas", baseAddress: "").as(admin)

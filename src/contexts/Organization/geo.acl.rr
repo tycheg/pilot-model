@@ -1,8 +1,23 @@
 # contexts/Organization/geo.acl.rr
-# Organization keeps a city by its code; Geo knows the city.
+# Organization keeps a city by its code; Geo knows the city and the
+# addresses of the map.
 
 acl Geo
   ## The city with the code, if Geo has it
   query cityOf(code string) CityRef
     let c = Geo.City.byCodeOf(cityCode: code)
     return CityRef(known: c.known, name: c.name, archived: c.archived)
+
+  ## The cities in use whose name matches the text
+  query cities(text string?) list<CityOption>
+    let out list<CityOption> = []
+    for c in Geo.City.findOf(text: text)
+      out = out.with(CityOption(code: c.code, name: c.name))
+    return out
+
+  ## The places whose address matches the text, best first
+  query places(text string) list<Place>
+    let out list<Place> = []
+    for p in Geo.City.placesOf(text: text)
+      out = out.with(Place(label: p.label, lat: p.lat, lon: p.lon))
+    return out

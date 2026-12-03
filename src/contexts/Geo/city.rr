@@ -138,6 +138,10 @@ aggregate City(Archivable<Staff>)
 
   ## Cities for a picker: the ones in use
   query(Staff, admin) Find(text string?) list<CityRow>
+    return City.findOf(text: text)
+
+  ## Cities in use whose name matches the text, for other bounded contexts
+  query findOf(text string?) list<CityRow>
     return [City]
       .where(byWords.matches(text))
       .filter(archived: false)
@@ -151,6 +155,17 @@ aggregate City(Archivable<Staff>)
         regionName: Region.nameOf(regionId: region).name,
         archived: archived,
       ))
+
+  ## The places whose address matches the text, best first, for other
+  ## bounded contexts: the map's address search
+  query placesOf(text string) list<Place>
+    if text.trim() == ""
+      return []
+    return Geocoder.suggest(text: text.trim())
+
+  ## The route by road between two points, for other bounded contexts
+  query routeOf(fromLat float, fromLon float, toLat float, toLon float) Route
+    return Routing.route(fromLat: fromLat, fromLon: fromLon, toLat: toLat, toLon: toLon)
 
   ## The city with a code, for other bounded contexts
   query byCodeOf(cityCode string) CityByCode

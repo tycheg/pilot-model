@@ -35,11 +35,13 @@ aggregate Base(Archivable<Employee>)
   @text
   index byWords(name)
 
-  ## Open a base in a city
+  ## Open a base in a city; without a point chosen on the map, the base is
+  ## at its address's place
   @create
   command(Employee, admin) Open(baseName string, baseCity string, baseAddress string, basePoint GeoPoint?)
     prepare
       let c CityRef = cityOf(code: baseCity)
+      let found list<Place> = places(text: baseAddress)
     if baseName.trim() == ""
       nameRequired()
     if !c.known
@@ -48,12 +50,16 @@ aggregate Base(Archivable<Employee>)
       cityArchived(code: baseCity)
     if hasErrors
       return
-    opened(baseName: baseName.trim(), baseCity: baseCity, baseAddress: baseAddress, basePoint: basePoint)
+    let at GeoPoint? = basePoint
+    if at == none && !found.isEmpty
+      at = GeoPoint(lat: found.first?.lat ?? 0.0, lon: found.first?.lon ?? 0.0)
+    opened(baseName: baseName.trim(), baseCity: baseCity, baseAddress: baseAddress, basePoint: at)
 
   ## Change the base's name, city, address or point
   command(Employee, admin) Change(baseName string, baseCity string, baseAddress string, basePoint GeoPoint?)
     prepare
       let c CityRef = cityOf(code: baseCity)
+      let found list<Place> = places(text: baseAddress)
     if ![id]
       notFound()
       return
@@ -65,7 +71,10 @@ aggregate Base(Archivable<Employee>)
       cityArchived(code: baseCity)
     if hasErrors
       return
-    changed(baseName: baseName.trim(), baseCity: baseCity, baseAddress: baseAddress, basePoint: basePoint)
+    let at GeoPoint? = basePoint
+    if at == none && !found.isEmpty
+      at = GeoPoint(lat: found.first?.lat ?? 0.0, lon: found.first?.lon ?? 0.0)
+    changed(baseName: baseName.trim(), baseCity: baseCity, baseAddress: baseAddress, basePoint: at)
 
   event opened(baseName string, baseCity string, baseAddress string, basePoint GeoPoint?)
     name = baseName
@@ -123,6 +132,14 @@ aggregate Base(Archivable<Employee>)
       basePoint: b.point,
       archived: b.archived,
     )
+
+  ## Cities for a base: the ones in use, by name
+  query(Employee, admin) Cities(text string?) list<CityOption>
+    return cities(text: text)
+
+  ## Addresses for a base, from the map
+  query(Employee, admin) Places(text string?) list<Place>
+    return places(text: text ?? "")
 
   ## Bases for a picker: the ones in use
   query(Employee, admin) Find(text string?) list<BaseRow>
