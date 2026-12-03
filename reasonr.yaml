@@ -4,7 +4,7 @@
 # images there).
 src: src
 platform:
-  image: fareline-engine:0.4.0
+  image: fareline-engine:0.5.0
 # Modules (RFC §23): authentication through Keycloak, system Auth.
 # reasonr mod download puts it into the module cache (reasonr.lock).
 requires:

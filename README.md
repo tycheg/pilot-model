@@ -15,7 +15,7 @@ Access: a signed-in user of the identity provider (the module `Auth`) acts as an
 
 Own primitives are in `src/primitives/` (`PointInput`, a point chosen on the map); [pilot-ui](https://github.com/tycheg/pilot-ui) draws them, and until it does the automatic UI stands in their place: `reasonrd dev --ui <pilot-ui build>` shows them.
 
-The app is `Office` (stage T0: the company, the staff and the reference data). Every public command and query is covered by acceptance tests on `memory`, `api` and `web`, and `--coverage` reports no UI place no test went through.
+The apps are `Office` (the company, the staff, the reference data, drivers, rates, booking rides by phone and the dispatch board) and `Driver` (applying, going on duty, the current job step by step); stage T1. Every public command and query is covered by acceptance tests on `memory`, `api` and `web`, and `--coverage` reports no UI place no test went through.
 
 The model runs on the Fareline platform image: the engine with its own adapters and the UI build with own primitives. `reasonr.yaml` sets the sources (`src`) and the image (`fareline-engine` of the needed version); `reasonr` takes it locally or from the platform registry, otherwise it says where to get it; [pilot-platform](https://github.com/tycheg/pilot-platform) builds it (`make images` there). A product engineer needs `reasonr` (the compiler) and Docker; `--driver web` also needs `reasonrd` with a browser (`make tools` installs both, the browser — `reasonrd web install`):
 
