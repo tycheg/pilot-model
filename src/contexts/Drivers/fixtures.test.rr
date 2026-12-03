@@ -1,0 +1,8 @@
+# contexts/Drivers/fixtures.test.rr
+# Names the tests of Drivers, Dispatch and Booking share: the photos of a
+# driver's documents. The company's bases as Drivers knows them, lamar and
+# congress, are in Organization's fixtures.
+
+let licensePhoto = file(name: "license.jpg", media: "image/jpeg", size: 240000)
+let idPhoto = file(name: "state-id.jpg", media: "image/jpeg", size: 180000)
+let expires = date"2031-06-30"

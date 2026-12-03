@@ -161,3 +161,12 @@ aggregate Base(Archivable<Employee>)
   query nameOf(baseId Base.Id?) Label
     let r = [baseId]
     return Label(name: r?.name ?? "")
+
+  ## The bases' names, for a card; a removed base is left out
+  query namesOf(baseIds set<Base.Id>) Labels
+    let names list<string> = []
+    for b in baseIds
+      let x = [b]
+      if x != none
+        names = names.with(x.name)
+    return Labels(names: names)

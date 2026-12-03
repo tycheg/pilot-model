@@ -22,6 +22,10 @@ value EmployeeDetails
   joinedAt timestamp?
   assigned set<Role.Id>
   roleNames list<string>
+  tagged set<Tag.Id>
+  tagNames list<string>
+  onSchedule WorkSchedule.Id?
+  scheduleName string
 
 ## A member of the company's staff: an identity provider user with the
 ## same id, whose roles an administrator composes
@@ -35,6 +39,8 @@ actor Employee
   status EmployeeStatus
   joinedAt timestamp?
   roles set<Role.Id>
+  tags set<Tag.Id>
+  schedule WorkSchedule.Id?
 
   machine(status, [
     active: [dismissed],
@@ -87,6 +93,27 @@ actor Employee
     if hasErrors
       return
     movedToBase(toBase: toBase)
+
+  ## Tag the employee with these tags instead of the ones they have
+  command(Employee, admin) SetTags(tagged set<Tag.Id>)
+    if ![id]
+      notFound()
+      return
+    for t in tagged
+      if ![t]
+        unknownTag()
+        return
+    tagsSet(tagged: tagged)
+
+  ## Put the employee on a work schedule, or on none
+  command(Employee, admin) PutOnSchedule(onSchedule WorkSchedule.Id?)
+    if ![id]
+      notFound()
+      return
+    if onSchedule != none && ![onSchedule]
+      unknownSchedule()
+      return
+    scheduled(onSchedule: onSchedule)
 
   ## Change the employee's name
   command(Employee, admin) Rename(employeeName string)
@@ -141,6 +168,12 @@ actor Employee
   event movedToBase(toBase Base.Id?)
     base = toBase
 
+  event tagsSet(tagged set<Tag.Id>)
+    tags = tagged
+
+  event scheduled(onSchedule WorkSchedule.Id?)
+    schedule = onSchedule
+
   event renamed(employeeName string)
     name = employeeName
 
@@ -159,6 +192,8 @@ actor Employee
   error nameRequired
   error unknownBase
   error unknownRole
+  error unknownTag
+  error unknownSchedule
   error badPhone
 
   ## The staff, by name
@@ -200,6 +235,10 @@ actor Employee
       joinedAt: e.joinedAt,
       assigned: e.roles,
       roleNames: Role.namesOf(roleIds: e.roles).names,
+      tagged: e.tags,
+      tagNames: Tag.namesOf(tagIds: e.tags).names,
+      onSchedule: e.schedule,
+      scheduleName: WorkSchedule.nameOf(scheduleId: e.schedule).name,
     )
 
   ## My record
@@ -219,6 +258,10 @@ actor Employee
       joinedAt: e.joinedAt,
       assigned: e.roles,
       roleNames: Role.namesOf(roleIds: e.roles).names,
+      tagged: e.tags,
+      tagNames: Tag.namesOf(tagIds: e.tags).names,
+      onSchedule: e.schedule,
+      scheduleName: WorkSchedule.nameOf(scheduleId: e.schedule).name,
     )
 
   ## Employees for a picker
@@ -235,6 +278,18 @@ actor Employee
         baseName: Base.nameOf(baseId: base).name,
         status: status,
       ))
+
+  ## The bases the scopes by base of the employee's roles see: none once
+  ## dismissed
+  query reach(employeeId Employee.Id) RoleReach
+    let e = [employeeId]
+    let bases set<Base.Id> = []
+    if e == none || e.status != active
+      return RoleReach(bases: bases)
+    for r in e.roles
+      for b in Role.reach(roleId: r).bases
+        bases = bases.with(b)
+    return RoleReach(bases: bases)
 
   ## What the employee's roles give: nothing once dismissed
   query grants(actorId Employee.Id) RoleGrants

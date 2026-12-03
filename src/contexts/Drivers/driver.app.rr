@@ -1,13 +1,23 @@
 # contexts/Drivers/driver.app.rr
 
-## The driver's application: they apply, then see how the office decided
-@title("My application")
-screen MyApplication
-  Card(Driver.Me)
+## The driver's profile: they apply, send their license and ID with
+## photos, and see how the office decided
+@title("My profile")
+screen DriverProfile
+  Card(Driver.Me, live: true)
     driverName
     driverPhone
     callSign
     status(StateBadge)
     rejection
+    statusReason
+    baseName
+    vehicle
+    licenseReview(StateBadge)
+    licenseRejection
+    idReview(StateBadge)
+    idRejection
     Actions
-      Edit(Driver.Apply(driverName: driverName, driverPhone: driverPhone), label: "Apply", visible: status != approved)
+      Edit(Driver.Apply(driverName: driverName, driverPhone: driverPhone), label: "Apply", visible: status == none || status == rejected)
+      Edit(Driver.SubmitLicense, label: "Send my license", visible: status != none && status != deactivated && licenseReview != pending && licenseReview != accepted)
+      Edit(Driver.SubmitIdDocument, label: "Send my ID", visible: status != none && status != deactivated && idReview != pending && idReview != accepted)

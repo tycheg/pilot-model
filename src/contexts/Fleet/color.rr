@@ -76,6 +76,11 @@ aggregate VehicleColor(Archivable<Staff>)
       return
     return ColorDetails(colorId: colorId, colorName: c.name, colorHex: c.hex, archived: c.archived)
 
+  ## Whether the color may be chosen
+  query partOf(colorId VehicleColor.Id?) PartState
+    let c = [colorId]
+    return PartState(usable: c != none && !c.archived, name: c?.name ?? "", code: c?.hex ?? "")
+
   ## Colors for a picker: the ones in use
   query(Staff, admin) Find(text string?) list<ColorRow>
     return [VehicleColor]

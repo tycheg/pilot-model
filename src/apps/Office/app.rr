@@ -1,24 +1,41 @@
 # apps/Office/app.rr
 # The office of the company: the staff's app. Stage T0 has the company,
 # its staff and the reference data; T1 the booking form, the dispatch
-# board, the rides, the drivers and the rates. What an employee sees
-# follows the permissions of their roles.
+# board, the rides, the drivers and the rates; T2 the review of drivers and
+# vehicles, the fleet, tags and work schedules. What an employee sees
+# follows the permissions and the scopes of their roles.
 
 @title("Fareline Office") @language(en) @platforms(web)
 app(Auth.User, Organization.Employee, admin) Office
-  default(Organization.Base.Id, EntityPicker(search: Base.Find(text: text)))
+  default(Organization.Base.Id, EntityPicker(search: Organization.Base.Find(text: text)))
   default(set<Organization.Role.Id>, EntityPicker(search: Role.Find(text: text)))
   default(Geo.Region.Id, EntityPicker(search: Region.Find(text: text)))
   default(Fleet.VehicleMake.Id, EntityPicker(search: VehicleMake.Find(text: text)))
   default(Fleet.ClassGroup.Id, EntityPicker(search: ClassGroup.Find(text: text)))
   default(set<Fleet.VehicleClass.Id>, EntityPicker(search: VehicleClass.Find(text: text)))
   default(Dispatch.Unit.Id, EntityPicker(search: Unit.Available(text: text)))
+  default(Drivers.Base.Id, EntityPicker(search: Drivers.Base.Find(text: text)))
+  default(set<Drivers.Tag.Id>, EntityPicker(search: Drivers.Tag.Find(text: text)))
+  default(Drivers.Vehicle.Id, EntityPicker(search: Drivers.Driver.Vehicles(text: text)))
+  default(Fleet.Base.Id, EntityPicker(search: Fleet.Base.Find(text: text)))
+  default(Fleet.VehicleModel.Id, EntityPicker(search: VehicleModel.Find(text: text)))
+  default(Fleet.VehicleColor.Id, EntityPicker(search: VehicleColor.Find(text: text)))
+  default(Fleet.VehicleClass.Id, EntityPicker(search: VehicleClass.Find(text: text)))
+  default(Fleet.VehicleGroup.Id, EntityPicker(search: VehicleGroup.Find(text: text)))
+  default(Fleet.VehicleGroupType.Id, EntityPicker(search: VehicleGroupType.Find(text: text)))
+  default(Fleet.PayPlan.Id, EntityPicker(search: PayPlan.Find(text: text)))
+  default(set<Organization.Base.Id>, EntityPicker(search: Organization.Base.Find(text: text)))
+  default(set<Organization.Tag.Id>, EntityPicker(search: Organization.Tag.Find(text: text)))
+  default(Organization.WorkSchedule.Id, EntityPicker(search: WorkSchedule.Find(text: text)))
+  default(list<Organization.DayHours>, WeekScheduleInput)
   Menu
     BookRide
     Board
     Units
     Rides
     Drivers
+    DriverReview
+    Vehicles
     Rates
     Settings
     Bases
@@ -26,10 +43,15 @@ app(Auth.User, Organization.Employee, admin) Office
     Employees
     Invitations
     Roles
+    Tags
+    WorkSchedules
     Regions
     Cities
     VehicleClasses
     ClassGroups
+    VehicleGroups
+    VehicleGroupTypes
+    PayPlans
     VehicleMakes
     VehicleModels
     VehicleColors

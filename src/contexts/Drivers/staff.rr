@@ -13,3 +13,39 @@ actor Staff
 
   query grants(actorId Staff.Id) RoleGrants
     return staffGrants(staff: actorId)
+
+## Seeing the drivers and writing notes about them
+permissions(DriverDesk, [
+  Driver.Drivers,
+  Driver.Details,
+  Driver.History,
+  Driver.Review,
+  Driver.Vehicles,
+  Note.Notes,
+  Note.Write,
+  Note.Remove,
+  Base.Find,
+  Tag.Find,
+])
+
+## Deciding on applications and documents
+permissions(DriverReview, [
+  Driver.Approve,
+  Driver.Reject,
+  Driver.AcceptLicense,
+  Driver.RejectLicense,
+  Driver.AcceptIdDocument,
+  Driver.RejectIdDocument,
+])
+
+## A driver's standing: suspension, deactivation, the base, tags, the vehicle
+permissions(DriverStanding, [
+  Driver.Suspend,
+  Driver.Reinstate,
+  Driver.Deactivate,
+  Driver.Reactivate,
+  Driver.MoveToBase,
+  Driver.SetTags,
+  Driver.AttachVehicle,
+  Driver.DetachVehicle,
+])

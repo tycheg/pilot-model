@@ -229,6 +229,15 @@ aggregate VehicleClass(Archivable<Staff>)
       archived: c.archived,
     )
 
+  ## The class's name; none for no class
+  query nameOf(classId VehicleClass.Id?) Label
+    return Label(name: [classId]?.name ?? "")
+
+  ## Whether the class may be chosen, with its code
+  query partOf(classId VehicleClass.Id?) PartState
+    let c = [classId]
+    return PartState(usable: c != none && !c.archived, name: c?.name ?? "", code: c?.code ?? "")
+
   ## The classes' names, for a card; a removed class is left out
   query namesOf(classIds set<VehicleClass.Id>) Labels
     let names list<string> = []

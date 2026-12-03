@@ -1,0 +1,95 @@
+# contexts/Organization/tag.rr
+
+value TagRow
+  tagId Tag.Id
+  name string
+  hex string
+  archived bool
+
+value TagDetails
+  tagId Tag.Id
+  tagName string
+  tagHex string
+  archived bool
+
+## A tag the office puts on employees and drivers: a trainee, the night
+## shift, a driver the riders ask for
+aggregate Tag(Archivable<Employee>)
+  id uuid
+  name string
+  hex string                        # #1E40AF
+
+  @unique(nameTaken)
+  index byName(name)
+
+  index byArchivedName(archived, name)
+
+  ## Add a tag
+  @create
+  command(Employee, admin) Add(tagName string, tagHex string)
+    validate(tagName: tagName, tagHex: tagHex)
+    if hasErrors
+      return
+    added(tagName: tagName.trim(), tagHex: tagHex.upper())
+
+  ## Change the tag's name or color
+  command(Employee, admin) Change(tagName string, tagHex string)
+    if ![id]
+      notFound()
+      return
+    validate(tagName: tagName, tagHex: tagHex)
+    if hasErrors
+      return
+    changed(tagName: tagName.trim(), tagHex: tagHex.upper())
+
+  command validate(tagName string, tagHex string)
+    if tagName.trim() == ""
+      nameRequired()
+    if !tagHex.matches("#[0-9A-Fa-f]{{6}}")
+      badHex(hex: tagHex)
+
+  event added(tagName string, tagHex string)
+    name = tagName
+    hex = tagHex
+
+  event changed(tagName string, tagHex string)
+    name = tagName
+    hex = tagHex
+
+  error nameRequired
+  error nameTaken
+  error badHex(hex string)
+
+  ## The tags, by name
+  @sorts(name: [name], nameDesc: [desc(name)])
+  query(Employee, admin) Tags(showArchived bool?, order TagTagsSort?, pageReq PageRequest) page<TagRow>
+    return [Tag]
+      .filter(archived: showArchived)
+      .sort(order)
+      .page(pageReq)
+      .select(TagRow(tagId: id, name: name, hex: hex, archived: archived))
+
+  ## A tag
+  query(Employee, admin) Details(tagId Tag.Id) TagDetails
+    let t = [tagId]
+    if t == none
+      notFound()
+      return
+    return TagDetails(tagId: tagId, tagName: t.name, tagHex: t.hex, archived: t.archived)
+
+  ## Tags for a picker: the ones in use
+  query(Employee, admin) Find(text string?) list<TagRow>
+    return [Tag]
+      .filter(archived: false)
+      .sort(name)
+      .limit(100)
+      .select(TagRow(tagId: id, name: name, hex: hex, archived: archived))
+
+  ## The tags' names, for a card; a removed tag is left out
+  query namesOf(tagIds set<Tag.Id>) Labels
+    let names list<string> = []
+    for t in tagIds
+      let x = [t]
+      if x != none
+        names = names.with(x.name)
+    return Labels(names: names)

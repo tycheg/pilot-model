@@ -1,0 +1,383 @@
+# contexts/Fleet/groups.rr
+# How the company groups its vehicles: by who owns them (the group's
+# type) and by what their drivers pay (the pay plan).
+
+value PayPlanRow
+  planId PayPlan.Id
+  name string
+  dailyFee decimal
+  archived bool
+
+value PayPlanDetails
+  planId PayPlan.Id
+  planName string
+  planFee decimal
+  archived bool
+
+## A pay plan: what a driver of a vehicle on it pays the company a day
+aggregate PayPlan(Archivable<Staff>)
+  id uuid
+  name string
+  dailyFee decimal
+
+  @unique(nameTaken)
+  index byName(name)
+
+  index byArchivedName(archived, name)
+
+  ## Add a pay plan
+  @create
+  command(Staff, admin) Add(planName string, planFee decimal)
+    validate(planName: planName, planFee: planFee)
+    if hasErrors
+      return
+    added(planName: planName.trim(), planFee: planFee)
+
+  ## Change the plan's name or fee
+  command(Staff, admin) Change(planName string, planFee decimal)
+    if ![id]
+      notFound()
+      return
+    validate(planName: planName, planFee: planFee)
+    if hasErrors
+      return
+    changed(planName: planName.trim(), planFee: planFee)
+
+  command validate(planName string, planFee decimal)
+    if planName.trim() == ""
+      nameRequired()
+    if planFee < 0
+      badFee()
+
+  event added(planName string, planFee decimal)
+    name = planName
+    dailyFee = planFee
+
+  event changed(planName string, planFee decimal)
+    name = planName
+    dailyFee = planFee
+
+  error nameRequired
+  error nameTaken
+  error badFee
+
+  ## The pay plans, by name
+  @sorts(name: [name], nameDesc: [desc(name)])
+  query(Staff, admin) Plans(showArchived bool?, order PayPlanPlansSort?, pageReq PageRequest) page<PayPlanRow>
+    return [PayPlan]
+      .filter(archived: showArchived)
+      .sort(order)
+      .page(pageReq)
+      .select(PayPlanRow(planId: id, name: name, dailyFee: dailyFee, archived: archived))
+
+  ## A pay plan
+  query(Staff, admin) Details(planId PayPlan.Id) PayPlanDetails
+    let p = [planId]
+    if p == none
+      notFound()
+      return
+    return PayPlanDetails(planId: planId, planName: p.name, planFee: p.dailyFee, archived: p.archived)
+
+  ## Pay plans for a picker: the ones in use
+  query(Staff, admin) Find(text string?) list<PayPlanRow>
+    return [PayPlan]
+      .filter(archived: false)
+      .sort(name)
+      .limit(50)
+      .select(PayPlanRow(planId: id, name: name, dailyFee: dailyFee, archived: archived))
+
+  ## The plan's name; none for no plan
+  query nameOf(planId PayPlan.Id?) Label
+    return Label(name: [planId]?.name ?? "")
+
+  ## Whether the plan may be chosen
+  query partOf(planId PayPlan.Id?) PartState
+    let p = [planId]
+    return PartState(usable: p != none && !p.archived, name: p?.name ?? "", code: "")
+
+value GroupTypeRow
+  typeId VehicleGroupType.Id
+  name string
+  archived bool
+
+value GroupTypeDetails
+  typeId VehicleGroupType.Id
+  typeName string
+  archived bool
+
+## Who a group's vehicles belong to: the company, a lessor, a partner
+aggregate VehicleGroupType(Archivable<Staff>)
+  id uuid
+  name string
+
+  @unique(nameTaken)
+  index byName(name)
+
+  index byArchivedName(archived, name)
+
+  ## Add a type of vehicle groups
+  @create
+  command(Staff, admin) Add(typeName string)
+    if typeName.trim() == ""
+      nameRequired()
+      return
+    added(typeName: typeName.trim())
+
+  ## Rename the type
+  command(Staff, admin) Rename(typeName string)
+    if ![id]
+      notFound()
+      return
+    if typeName.trim() == ""
+      nameRequired()
+      return
+    renamed(typeName: typeName.trim())
+
+  event added(typeName string)
+    name = typeName
+
+  event renamed(typeName string)
+    name = typeName
+
+  error nameRequired
+  error nameTaken
+
+  ## The types of vehicle groups, by name
+  @sorts(name: [name], nameDesc: [desc(name)])
+  query(Staff, admin) Types(showArchived bool?, order VehicleGroupTypeTypesSort?, pageReq PageRequest) page<GroupTypeRow>
+    return [VehicleGroupType]
+      .filter(archived: showArchived)
+      .sort(order)
+      .page(pageReq)
+      .select(GroupTypeRow(typeId: id, name: name, archived: archived))
+
+  ## A type of vehicle groups
+  query(Staff, admin) Details(typeId VehicleGroupType.Id) GroupTypeDetails
+    let t = [typeId]
+    if t == none
+      notFound()
+      return
+    return GroupTypeDetails(typeId: typeId, typeName: t.name, archived: t.archived)
+
+  ## Types for a picker: the ones in use
+  query(Staff, admin) Find(text string?) list<GroupTypeRow>
+    return [VehicleGroupType]
+      .filter(archived: false)
+      .sort(name)
+      .limit(50)
+      .select(GroupTypeRow(typeId: id, name: name, archived: archived))
+
+  ## The type's name; none for no type
+  query nameOf(typeId VehicleGroupType.Id?) Label
+    return Label(name: [typeId]?.name ?? "")
+
+  ## Whether the type may be chosen
+  query partOf(typeId VehicleGroupType.Id?) PartState
+    let t = [typeId]
+    return PartState(usable: t != none && !t.archived, name: t?.name ?? "", code: "")
+
+## Whether a group's type and pay plan are known and in use
+value GroupParts
+  typeKnown bool
+  planKnown bool
+
+value VehicleGroupRow
+  groupId VehicleGroup.Id
+  name string
+  typeName string
+  planName string
+  priority int
+  archived bool
+
+value VehicleGroupDetails
+  groupId VehicleGroup.Id
+  groupName string
+  ofType VehicleGroupType.Id?
+  typeName string
+  onPlan PayPlan.Id?
+  planName string
+  groupPriority int
+  groupBalanceLimit decimal
+  allowed set<VehicleClass.Id>
+  classNames list<string>
+  archived bool
+
+## A group of vehicles that work on the same terms: their type, the pay
+## plan, the dispatch priority, the lowest balance their drivers may have
+## and the classes of rides they take
+aggregate VehicleGroup(Archivable<Staff>)
+  id uuid
+  name string
+  groupType VehicleGroupType.Id?
+  plan PayPlan.Id?
+  priority int                      # the higher, the sooner its units get rides
+  balanceLimit decimal              # a driver below it gets no rides
+  classes set<VehicleClass.Id>
+
+  @unique(nameTaken)
+  index byName(name)
+
+  index byArchivedName(archived, name)
+
+  ## Add a vehicle group
+  @create
+  command(Staff, admin) Add(
+    groupName string,
+    ofType VehicleGroupType.Id?,
+    onPlan PayPlan.Id?,
+    groupPriority int,
+    groupBalanceLimit decimal,
+    allowed set<VehicleClass.Id>,
+  )
+    prepare
+      let parts GroupParts = VehicleGroup.partsOf(ofType: ofType, onPlan: onPlan)
+    validate(groupName: groupName, groupPriority: groupPriority, parts: parts)
+    if hasErrors
+      return
+    added(
+      groupName: groupName.trim(),
+      ofType: ofType,
+      onPlan: onPlan,
+      groupPriority: groupPriority,
+      groupBalanceLimit: groupBalanceLimit,
+      allowed: allowed,
+    )
+
+  ## Change the group's terms
+  command(Staff, admin) Change(
+    groupName string,
+    ofType VehicleGroupType.Id?,
+    onPlan PayPlan.Id?,
+    groupPriority int,
+    groupBalanceLimit decimal,
+    allowed set<VehicleClass.Id>,
+  )
+    prepare
+      let parts GroupParts = VehicleGroup.partsOf(ofType: ofType, onPlan: onPlan)
+    if ![id]
+      notFound()
+      return
+    validate(groupName: groupName, groupPriority: groupPriority, parts: parts)
+    if hasErrors
+      return
+    changed(
+      groupName: groupName.trim(),
+      ofType: ofType,
+      onPlan: onPlan,
+      groupPriority: groupPriority,
+      groupBalanceLimit: groupBalanceLimit,
+      allowed: allowed,
+    )
+
+  command validate(groupName string, groupPriority int, parts GroupParts)
+    if groupName.trim() == ""
+      nameRequired()
+    if groupPriority < 0 || groupPriority > 100
+      badPriority()
+    if !parts.typeKnown
+      unknownType()
+    if !parts.planKnown
+      unknownPlan()
+
+  event added(
+    groupName string,
+    ofType VehicleGroupType.Id?,
+    onPlan PayPlan.Id?,
+    groupPriority int,
+    groupBalanceLimit decimal,
+    allowed set<VehicleClass.Id>,
+  )
+    name = groupName
+    groupType = ofType
+    plan = onPlan
+    priority = groupPriority
+    balanceLimit = groupBalanceLimit
+    classes = allowed
+
+  event changed(
+    groupName string,
+    ofType VehicleGroupType.Id?,
+    onPlan PayPlan.Id?,
+    groupPriority int,
+    groupBalanceLimit decimal,
+    allowed set<VehicleClass.Id>,
+  )
+    name = groupName
+    groupType = ofType
+    plan = onPlan
+    priority = groupPriority
+    balanceLimit = groupBalanceLimit
+    classes = allowed
+
+  error nameRequired
+  error nameTaken
+  error badPriority
+  error unknownType
+  error unknownPlan
+
+  ## The vehicle groups, by name
+  @sorts(name: [name], nameDesc: [desc(name)])
+  query(Staff, admin) Groups(showArchived bool?, order VehicleGroupGroupsSort?, pageReq PageRequest) page<VehicleGroupRow>
+    return [VehicleGroup]
+      .filter(archived: showArchived)
+      .sort(order)
+      .page(pageReq)
+      .select(VehicleGroupRow(
+        groupId: id,
+        name: name,
+        typeName: VehicleGroupType.nameOf(typeId: groupType).name,
+        planName: PayPlan.nameOf(planId: plan).name,
+        priority: priority,
+        archived: archived,
+      ))
+
+  ## A vehicle group
+  query(Staff, admin) Details(groupId VehicleGroup.Id) VehicleGroupDetails
+    let g = [groupId]
+    if g == none
+      notFound()
+      return
+    return VehicleGroupDetails(
+      groupId: groupId,
+      groupName: g.name,
+      ofType: g.groupType,
+      typeName: VehicleGroupType.nameOf(typeId: g.groupType).name,
+      onPlan: g.plan,
+      planName: PayPlan.nameOf(planId: g.plan).name,
+      groupPriority: g.priority,
+      groupBalanceLimit: g.balanceLimit,
+      allowed: g.classes,
+      classNames: VehicleClass.namesOf(classIds: g.classes).names,
+      archived: g.archived,
+    )
+
+  ## Groups for a picker: the ones in use
+  query(Staff, admin) Find(text string?) list<VehicleGroupRow>
+    return [VehicleGroup]
+      .filter(archived: false)
+      .sort(name)
+      .limit(50)
+      .select(VehicleGroupRow(
+        groupId: id,
+        name: name,
+        typeName: VehicleGroupType.nameOf(typeId: groupType).name,
+        planName: PayPlan.nameOf(planId: plan).name,
+        priority: priority,
+        archived: archived,
+      ))
+
+  ## The group's name; none for no group
+  query nameOf(groupId VehicleGroup.Id?) Label
+    return Label(name: [groupId]?.name ?? "")
+
+  ## Whether the group may be chosen
+  query partOf(groupId VehicleGroup.Id?) PartState
+    let g = [groupId]
+    return PartState(usable: g != none && !g.archived, name: g?.name ?? "", code: "")
+
+  ## Whether a type and a plan are known and in use; none is
+  query partsOf(ofType VehicleGroupType.Id?, onPlan PayPlan.Id?) GroupParts
+    return GroupParts(
+      typeKnown: ofType == none || VehicleGroupType.partOf(typeId: ofType).usable,
+      planKnown: onPlan == none || PayPlan.partOf(planId: onPlan).usable,
+    )

@@ -125,10 +125,14 @@ screen EmployeeCard(employeeId Employee.Id)
     status
     joinedAt
     roleNames
+    tagNames
+    scheduleName
     Actions
       Edit(Employee.Rename, label: "Rename")
       Edit(Employee.MoveToBase, label: "Move to a base")
-      Edit(Employee.AssignRoles, label: "Roles")
+      Edit(Employee.AssignRoles(assigned: assigned), label: "Roles")
+      Edit(Employee.SetTags(tagged: tagged), label: "Tags")
+      Edit(Employee.PutOnSchedule(onSchedule: onSchedule), label: "Work schedule")
       Confirm(Employee.Dismiss, label: "Dismiss")
       Confirm(Employee.Reinstate, label: "Reinstate")
 
@@ -168,8 +172,10 @@ screen RoleCard(roleId Role.Id)
     roleName
     rolePermissions
     roleScopes
+    baseNames
     Actions
-      Edit(Role.Define, label: "Edit")
+      Edit(Role.Define(roleName: roleName, rolePermissions: rolePermissions, roleScopes: roleScopes), label: "Edit")
+      Edit(Role.Reach(roleBases: roleBases), label: "Bases")
       Edit(Role.Grant, label: "Grant a permission")
       Edit(Role.Revoke, label: "Revoke a permission")
 
@@ -183,3 +189,60 @@ screen MyProfile
     status
     Actions
       Edit(Employee.UpdateContacts(newEmail: email, newPhone: phone), label: "Contacts")
+
+@title("Tags")
+screen Tags
+  Tabs
+    Tags(label: "Active")
+    ArchivedTags(label: "Archived")
+  Toolbar
+    Edit(Tag.Add, label: "Add a tag")
+      tagName
+      tagHex(ColorInput)
+  Table(Tag.Tags(showArchived: false), onOpen: TagCard)
+    Columns
+      name
+      hex(Color)
+
+@title("Archived tags")
+screen ArchivedTags
+  Tabs
+    Tags(label: "Active")
+    ArchivedTags(label: "Archived")
+  Table(Tag.Tags(showArchived: true), onOpen: TagCard)
+    Columns
+      name
+      hex(Color)
+
+@title("Tag")
+screen TagCard(tagId Tag.Id)
+  Card(Tag.Details)
+    tagName
+    tagHex(Color)
+    archived
+    Actions
+      Edit(Tag.Change(tagName: tagName, tagHex: tagHex), label: "Edit")
+        tagName
+        tagHex(ColorInput)
+      Button(Tag.Archive, label: "Archive", visible: !archived)
+      Button(Tag.Restore, label: "Restore", visible: archived)
+
+@title("Work schedules")
+screen WorkSchedules
+  Toolbar
+    Edit(WorkSchedule.Add, label: "Add a schedule")
+  Table(WorkSchedule.Schedules, onOpen: WorkScheduleCard)
+    Columns
+      name
+      archived
+
+@title("Work schedule")
+screen WorkScheduleCard(scheduleId WorkSchedule.Id)
+  Card(WorkSchedule.Details)
+    scheduleName
+    scheduleHours
+    archived
+    Actions
+      Edit(WorkSchedule.Change(scheduleName: scheduleName, scheduleHours: scheduleHours), label: "Edit")
+      Button(WorkSchedule.Archive, label: "Archive", visible: !archived)
+      Button(WorkSchedule.Restore, label: "Restore", visible: archived)

@@ -1,0 +1,177 @@
+# contexts/Fleet/groups.test.rr
+
+let g1 = new VehicleGroup.Id
+let g2 = new VehicleGroup.Id
+let owned = new VehicleGroupType.Id
+let leased = new VehicleGroupType.Id
+let carPlan = new PayPlan.Id
+let ownPlan = new PayPlan.Id
+
+test "A pay plan is what a driver pays a day"
+  when
+    [carPlan].Add(planName: " Company car ", planFee: 45.00).as(admin)
+  then
+    PayPlan.Details(planId: carPlan).as(admin).matches(planName: "Company car", planFee: 45.00)
+    PayPlan.Plans().as(admin).contains(planId: carPlan, dailyFee: 45.00)
+
+test "A pay plan has a name and a fee not below zero"
+  when
+    [carPlan].Add(planName: "", planFee: -1).as(admin)
+  then
+    error(nameRequired())
+    error(badFee())
+
+test "Two pay plans do not share a name"
+  given
+    [carPlan].Add(planName: "Company car", planFee: 45.00).as(admin)
+  when
+    [ownPlan].Add(planName: "Company car", planFee: 0).as(admin)
+  then
+    error(nameTaken())
+
+test "A pay plan's fee changes"
+  given
+    [carPlan].Add(planName: "Company car", planFee: 45.00).as(admin)
+  when
+    [carPlan].Change(planName: "Company car", planFee: 50.00).as(admin)
+  then
+    PayPlan.Details(planId: carPlan).as(admin).matches(planFee: 50.00)
+
+test "An unknown pay plan does not change"
+  when
+    [carPlan].Change(planName: "Company car", planFee: 50.00).as(admin)
+  then
+    error(notFound())
+
+test "An archived pay plan is not offered"
+  given
+    [carPlan].Add(planName: "Company car", planFee: 45.00).as(admin)
+    [carPlan].Archive().as(admin)
+  when
+    PayPlan.Find().as(admin)
+  then
+    excludes(planId: carPlan)
+
+test "An archived pay plan is restored"
+  given
+    [carPlan].Add(planName: "Company car", planFee: 45.00).as(admin)
+    [carPlan].Archive().as(admin)
+  when
+    [carPlan].Restore().as(admin)
+  then
+    PayPlan.Find().as(admin).contains(planId: carPlan)
+
+test "A type of vehicle groups is added and renamed"
+  given
+    [owned].Add(typeName: "Owned").as(admin)
+  when
+    [owned].Rename(typeName: "Company-owned").as(admin)
+  then
+    VehicleGroupType.Details(typeId: owned).as(admin).matches(typeName: "Company-owned")
+    VehicleGroupType.Types().as(admin).contains(typeId: owned, name: "Company-owned")
+
+test "A type of vehicle groups has a name"
+  when
+    [owned].Add(typeName: " ").as(admin)
+  then
+    error(nameRequired())
+
+test "A type is renamed to a name"
+  given
+    [owned].Add(typeName: "Owned").as(admin)
+  when
+    [owned].Rename(typeName: "").as(admin)
+  then
+    error(nameRequired())
+
+test "An unknown type is not renamed"
+  when
+    [owned].Rename(typeName: "Owned").as(admin)
+  then
+    error(notFound())
+
+test "Two types do not share a name"
+  given
+    [owned].Add(typeName: "Leased").as(admin)
+  when
+    [leased].Add(typeName: "Leased").as(admin)
+  then
+    error(nameTaken())
+
+test "An archived type is not offered, and a restored one is"
+  given
+    [owned].Add(typeName: "Company-owned").as(admin)
+    [owned].Archive().as(admin)
+  when
+    [owned].Restore().as(admin)
+  then
+    VehicleGroupType.Find().as(admin).contains(typeId: owned)
+
+test "A vehicle group works on its type's and plan's terms"
+  given
+    [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
+    [owned].Add(typeName: "Company-owned").as(admin)
+    [carPlan].Add(planName: "Company car", planFee: 45.00).as(admin)
+  when
+    [g1].Add(
+      groupName: " Company cars ",
+      ofType: owned,
+      onPlan: carPlan,
+      groupPriority: 50,
+      groupBalanceLimit: -50.00,
+      allowed: [economy],
+    ).as(admin)
+  then
+    VehicleGroup.Details(groupId: g1).as(admin).matches(
+      groupName: "Company cars",
+      typeName: "Company-owned",
+      planName: "Company car",
+      groupPriority: 50,
+      groupBalanceLimit: -50.00,
+      classNames: ["Economy"],
+    )
+    VehicleGroup.Groups().as(admin).contains(groupId: g1, typeName: "Company-owned", planName: "Company car")
+
+test "A vehicle group has a name, a priority to 100 and terms in use"
+  given
+    [owned].Add(typeName: "Company-owned").as(admin)
+    [owned].Archive().as(admin)
+  when
+    [g1].Add(groupName: "", ofType: owned, onPlan: carPlan, groupPriority: 101, groupBalanceLimit: 0, allowed: []).as(admin)
+  then
+    error(nameRequired())
+    error(badPriority())
+    error(unknownType())
+    error(unknownPlan())
+
+test "Two vehicle groups do not share a name"
+  given
+    [g1].Add(groupName: "Partners", groupPriority: 30, groupBalanceLimit: 0, allowed: []).as(admin)
+  when
+    [g2].Add(groupName: "Partners", groupPriority: 30, groupBalanceLimit: 0, allowed: []).as(admin)
+  then
+    error(nameTaken())
+
+test "A vehicle group's terms change"
+  given
+    [carPlan].Add(planName: "Company car", planFee: 45.00).as(admin)
+    [g1].Add(groupName: "Company cars", groupPriority: 50, groupBalanceLimit: 0, allowed: []).as(admin)
+  when
+    [g1].Change(groupName: "Company cars", onPlan: carPlan, groupPriority: 60, groupBalanceLimit: -20.00, allowed: []).as(admin)
+  then
+    VehicleGroup.Details(groupId: g1).as(admin).matches(planName: "Company car", groupPriority: 60, groupBalanceLimit: -20.00)
+
+test "An unknown vehicle group does not change"
+  when
+    [g1].Change(groupName: "Company cars", groupPriority: 50, groupBalanceLimit: 0, allowed: []).as(admin)
+  then
+    error(notFound())
+
+test "An archived vehicle group is not offered, and a restored one is"
+  given
+    [g1].Add(groupName: "Company cars", groupPriority: 50, groupBalanceLimit: 0, allowed: []).as(admin)
+    [g1].Archive().as(admin)
+  when
+    [g1].Restore().as(admin)
+  then
+    VehicleGroup.Find().as(admin).contains(groupId: g1)

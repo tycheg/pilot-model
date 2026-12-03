@@ -1,4 +1,4 @@
-# contexts/Organization/traits.rr
+# traits/archivable.rr
 
 ## Reference data that is archived instead of deleted: old records keep
 ## pointing at it, new ones are not offered it

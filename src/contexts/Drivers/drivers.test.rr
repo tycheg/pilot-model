@@ -9,6 +9,7 @@ test "A driver applies"
   then
     Driver.Me().as(d1).matches(driverName: "Maria Lopez", driverPhone: "+15125550101", status: applied, callSign: "")
     Driver.Drivers(withStatus: DriverStatus.applied).as(admin).contains(driverId: d1, name: "Maria Lopez")
+    Driver.Review().as(admin).contains(driverId: d1, license: missing, idDocument: missing)
 
 test "An application needs a name and a phone"
   when
@@ -17,32 +18,133 @@ test "An application needs a name and a phone"
     error(nameRequired())
     error(badPhone())
 
-test "The office approves a driver with a call sign"
+test "Before applying, a driver sees an empty profile"
+  when
+    Driver.Me().as(d1)
+  then
+    matches(status: none, licenseReview: missing, idReview: missing)
+
+test "A driver sends the license and the ID with their photos"
+  given
+    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
+    [d1].SubmitLicense(licenseNumber: "tx 1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(d1)
+  when
+    [d1].SubmitIdDocument(idKind: IdKind.stateId, idNumber: "s7654321", idExpires: expires, idPhoto: idPhoto).as(d1)
+  then
+    Driver.Me().as(d1).matches(licenseReview: pending, idReview: pending)
+    Driver.Details(driverId: d1).as(admin).matches(
+      license: License(number: "TX 1234567", state: "TX", expires: expires, photo: licensePhoto),
+      idDocument: IdDocument(kind: stateId, number: "S7654321", expires: expires, photo: idPhoto),
+      photos: [licensePhoto, idPhoto],
+    )
+    Driver.Review().as(admin).contains(driverId: d1, license: pending, idDocument: pending)
+
+test "A document is sent after applying"
+  when
+    [d1].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(d1)
+  then
+    error(notApplied())
+
+test "A license has a number, a state, a date ahead and a photo"
   given
     [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
   when
-    [d1].Approve(withCallSign: "101").as(admin)
+    [d1].SubmitLicense(
+      licenseNumber: " ",
+      licenseState: "Texas",
+      licenseExpires: date"2020-01-01",
+      licensePhoto: file(name: "license.pdf", media: "application/pdf", size: 20000000),
+    ).as(d1)
   then
-    Driver.Details(driverId: d1).as(admin).matches(status: approved, callSign: "101")
+    error(numberRequired())
+    error(badState(state: "Texas"))
+    error(expired())
+    error(notAPhoto())
+    error(photoTooLarge())
+
+test "An ID has a number and a date ahead"
+  given
+    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
+  when
+    [d1].SubmitIdDocument(idKind: IdKind.passport, idNumber: "", idExpires: date"2020-01-01", idPhoto: idPhoto).as(d1)
+  then
+    error(numberRequired())
+    error(expired())
+
+test "The office approves a driver with the documents, a call sign and a base"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
+    [d1].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(d1)
+    [d1].SubmitIdDocument(idKind: IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(d1)
+  when
+    [d1].Approve(withCallSign: "101", atBase: lamar).as(admin)
+  then
+    Driver.Details(driverId: d1).as(admin).matches(
+      status: approved,
+      callSign: "101",
+      atBase: lamar,
+      baseName: "North Lamar",
+      licenseReview: accepted,
+      idReview: accepted,
+    )
     Driver.Drivers(withStatus: DriverStatus.applied).as(admin).excludes(driverId: d1)
+    Driver.Drivers(atBase: lamar).as(admin).contains(driverId: d1, baseName: "North Lamar")
+    Driver.Review().as(admin).excludes(driverId: d1)
+
+test "An application without its documents is not approved"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
+    [d1].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(d1)
+  when
+    [d1].Approve(withCallSign: "101", atBase: lamar).as(admin)
+  then
+    error(documentsMissing())
+
+test "A driver works with a base of the company in use"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Archive().as(admin)
+    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
+    [d1].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(d1)
+    [d1].SubmitIdDocument(idKind: IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(d1)
+  when
+    [d1].Approve(withCallSign: "101", atBase: lamar).as(admin)
+  then
+    error(baseArchived())
+
+test "A driver is approved at a known base"
+  given
+    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
+    [d1].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(d1)
+    [d1].SubmitIdDocument(idKind: IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(d1)
+  when
+    [d1].Approve(withCallSign: "A1", atBase: lamar).as(admin)
+  then
+    error(badCallSign(callSign: "A1"))
+    error(unknownBase())
 
 test "A call sign is the company's one driver's"
   given
-    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
-    [d2].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(d2)
-    [d1].Approve(withCallSign: "101").as(admin)
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    for d in [d1, d2]
+      [d].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d)
+      [d].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(d)
+      [d].SubmitIdDocument(idKind: IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(d)
+    [d1].Approve(withCallSign: "101", atBase: lamar).as(admin)
   when
-    [d2].Approve(withCallSign: "101").as(admin)
+    [d2].Approve(withCallSign: "101", atBase: lamar).as(admin)
   then
     error(callSignTaken())
-
-test "A call sign is digits"
-  given
-    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
-  when
-    [d1].Approve(withCallSign: "A1").as(admin)
-  then
-    error(badCallSign(callSign: "A1"))
 
 test "The office rejects an application, and the driver applies again"
   given
@@ -51,7 +153,7 @@ test "The office rejects an application, and the driver applies again"
   when
     [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
   then
-    Driver.Me().as(d1).matches(status: applied)
+    Driver.Me().as(d1).matches(status: applied, rejection: "")
 
 test "A rejection says why"
   given
@@ -61,10 +163,83 @@ test "A rejection says why"
   then
     error(reasonRequired())
 
-test "An approved driver does not apply again"
+test "A rejected license is sent again"
   given
     [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
-    [d1].Approve(withCallSign: "101").as(admin)
+    [d1].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(d1)
+    [d1].RejectLicense(reason: " The photo is blurred ").as(admin)
+  when
+    [d1].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(d1)
+  then
+    Driver.Me().as(d1).matches(licenseReview: pending, licenseRejection: "")
+
+test "The office says why a document is rejected"
+  given
+    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
+    [d1].SubmitIdDocument(idKind: IdKind.passport, idNumber: "P1234567", idExpires: expires, idPhoto: idPhoto).as(d1)
+  when
+    [d1].RejectIdDocument(reason: "The name differs").as(admin)
+  then
+    Driver.Me().as(d1).matches(idReview: rejected, idRejection: "The name differs")
+    Driver.Review().as(admin).contains(driverId: d1, idDocument: rejected)
+
+test "A document the office already decided on is not reviewed again"
+  given
+    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
+  when
+    [d1].AcceptLicense().as(admin)
+  then
+    error(nothingToReview())
+
+test "A rejection of a document says why"
+  given
+    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
+    [d1].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(d1)
+  when
+    [d1].RejectLicense(reason: "").as(admin)
+  then
+    error(reasonRequired())
+
+test "An approved driver renews the license, and the office accepts it"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
+    [d1].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(d1)
+    [d1].SubmitIdDocument(idKind: IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(d1)
+    [d1].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [d1].SubmitLicense(licenseNumber: "TX7654321", licenseState: "TX", licenseExpires: date"2035-06-30", licensePhoto: licensePhoto).as(d1)
+  when
+    [d1].AcceptLicense().as(admin)
+  then
+    Driver.Details(driverId: d1).as(admin).matches(licenseReview: accepted, status: approved)
+    Driver.Review().as(admin).excludes(driverId: d1)
+
+test "An approved driver sends a new ID, and the office accepts it"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
+    [d1].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(d1)
+    [d1].SubmitIdDocument(idKind: IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(d1)
+    [d1].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [d1].SubmitIdDocument(idKind: IdKind.passport, idNumber: "P1234567", idExpires: expires, idPhoto: idPhoto).as(d1)
+  when
+    [d1].AcceptIdDocument().as(admin)
+  then
+    Driver.Details(driverId: d1).as(admin).matches(idReview: accepted)
+
+test "An approved driver does not apply again"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
+    [d1].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(d1)
+    [d1].SubmitIdDocument(idKind: IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(d1)
+    [d1].Approve(withCallSign: "101", atBase: lamar).as(admin)
   when
     [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
   then

@@ -13,3 +13,20 @@ actor Staff
 
   query grants(actorId Staff.Id) RoleGrants
     return staffGrants(staff: actorId)
+
+## The fleet's vehicles: seeing, adding and reviewing them
+permissions(FleetDesk, [
+  Vehicle.Vehicles,
+  Vehicle.Details,
+  Vehicle.Add,
+  Vehicle.Change,
+  Vehicle.Approve,
+  Vehicle.Reject,
+  Vehicle.Archive,
+  Vehicle.Restore,
+  Base.Find,
+  VehicleModel.Find,
+  VehicleColor.Find,
+  VehicleClass.Find,
+  VehicleGroup.Find,
+])

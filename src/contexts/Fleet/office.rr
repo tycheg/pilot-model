@@ -175,3 +175,164 @@ screen VehicleColorCard(colorId VehicleColor.Id)
         colorHex(ColorInput)
       Button(VehicleColor.Archive, label: "Archive", visible: !archived)
       Button(VehicleColor.Restore, label: "Restore", visible: archived)
+
+## The fleet's vehicles, by plate, with their counts by review
+@title("Vehicles")
+screen Vehicles
+  Tabs
+    Vehicles(label: "Active")
+    ArchivedVehicles(label: "Archived")
+  Toolbar
+    Edit(Vehicle.Add, label: "Add a vehicle")
+  Table(Vehicle.Vehicles(showArchived: false), tone: review, onOpen: VehicleCard)
+    Filters
+      search
+      withReview
+      inClass
+      atBase
+      order
+    Columns
+      plate
+      name
+      className
+      year
+      baseName
+      review(StateBadge)
+
+@title("Archived vehicles")
+screen ArchivedVehicles
+  Tabs
+    Vehicles(label: "Active")
+    ArchivedVehicles(label: "Archived")
+  Table(Vehicle.Vehicles(showArchived: true), onOpen: VehicleCard)
+    Filters
+      search
+      order
+    Columns
+      plate
+      name
+      className
+      year
+      baseName
+
+@title("Vehicle")
+screen VehicleCard(vehicleId Vehicle.Id)
+  Card(Vehicle.Details, live: true)
+    vehiclePhotos(Gallery)
+    vehiclePlate
+    name
+    className
+    madeIn
+    vehicleVin
+    groupName
+    baseName
+    review(StateBadge)
+    rejection
+    archived
+    Actions
+      Button(Vehicle.Approve, label: "Approve", visible: review == pending)
+      Edit(Vehicle.Reject, label: "Reject", visible: review == pending)
+      Edit(Vehicle.Change(
+        vehiclePlate: vehiclePlate,
+        ofModel: ofModel,
+        inColor: inColor,
+        inClass: inClass,
+        madeIn: madeIn,
+        vehicleVin: vehicleVin,
+        inGroup: inGroup,
+        atBase: atBase,
+        vehiclePhotos: vehiclePhotos,
+      ), label: "Edit")
+      Button(Vehicle.Archive, label: "Archive", visible: !archived)
+      Button(Vehicle.Restore, label: "Restore", visible: archived)
+
+@title("Vehicle groups")
+screen VehicleGroups
+  Tabs
+    VehicleGroups(label: "Active")
+    ArchivedVehicleGroups(label: "Archived")
+  Toolbar
+    Edit(VehicleGroup.Add, label: "Add a group")
+  Table(VehicleGroup.Groups(showArchived: false), onOpen: VehicleGroupCard)
+    Columns
+      name
+      typeName
+      planName
+      priority
+
+@title("Archived vehicle groups")
+screen ArchivedVehicleGroups
+  Tabs
+    VehicleGroups(label: "Active")
+    ArchivedVehicleGroups(label: "Archived")
+  Table(VehicleGroup.Groups(showArchived: true), onOpen: VehicleGroupCard)
+    Columns
+      name
+      typeName
+      planName
+
+@title("Vehicle group")
+screen VehicleGroupCard(groupId VehicleGroup.Id)
+  Card(VehicleGroup.Details)
+    groupName
+    typeName
+    planName
+    groupPriority
+    groupBalanceLimit
+    classNames
+    archived
+    Actions
+      Edit(VehicleGroup.Change(
+        groupName: groupName,
+        ofType: ofType,
+        onPlan: onPlan,
+        groupPriority: groupPriority,
+        groupBalanceLimit: groupBalanceLimit,
+        allowed: allowed,
+      ), label: "Edit")
+      Button(VehicleGroup.Archive, label: "Archive", visible: !archived)
+      Button(VehicleGroup.Restore, label: "Restore", visible: archived)
+
+@title("Vehicle group types")
+screen VehicleGroupTypes
+  Toolbar
+    Edit(VehicleGroupType.Add, label: "Add a type")
+  Table(VehicleGroupType.Types, onOpen: VehicleGroupTypeCard)
+    Columns
+      name
+      archived
+
+@title("Vehicle group type")
+screen VehicleGroupTypeCard(typeId VehicleGroupType.Id)
+  Card(VehicleGroupType.Details)
+    typeName
+    archived
+    Actions
+      Edit(VehicleGroupType.Rename, label: "Rename")
+      Button(VehicleGroupType.Archive, label: "Archive", visible: !archived)
+      Button(VehicleGroupType.Restore, label: "Restore", visible: archived)
+
+@title("Pay plans")
+screen PayPlans
+  Toolbar
+    Edit(PayPlan.Add, label: "Add a plan")
+      planName
+      planFee(MoneyInput)
+  Table(PayPlan.Plans, onOpen: PayPlanCard)
+    Columns
+      name
+      dailyFee
+      archived
+
+@title("Pay plan")
+screen PayPlanCard(planId PayPlan.Id)
+  Card(PayPlan.Details)
+    planName
+    planFee
+    archived
+    Actions
+      Edit(PayPlan.Change(planName: planName, planFee: planFee), label: "Edit")
+        planName
+        planFee(MoneyInput)
+      Button(PayPlan.Archive, label: "Archive", visible: !archived)
+      Button(PayPlan.Restore, label: "Restore", visible: archived)

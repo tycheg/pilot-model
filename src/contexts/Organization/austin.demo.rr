@@ -1,7 +1,9 @@
 # contexts/Organization/austin.demo.rr
-# Demo data (RFC §27.5): the company in the Austin metro area at stage T1 —
-# its settings, regions and cities, bases, a legal entity, roles and staff,
-# the fleet's reference data, the rates, drivers on duty and rides.
+# Demo data (RFC §27.5): the company in the Austin metro area at stage T2 —
+# its settings, regions and cities, bases, legal entities, roles (one of
+# them sees one base) and staff, tags and work schedules, the fleet's
+# reference data, groups, pay plans and vehicles, the rates, drivers with
+# their documents (on duty, to review, rejected) and rides.
 # reasonrd demo load "Fareline in Austin" --tenant demo --config engine.yaml
 
 test "Fareline in Austin"
@@ -22,6 +24,20 @@ test "Fareline in Austin"
   let vanClass = new Fleet.VehicleClass.Id
   let firstRide = new Booking.Ride.Id
   let firstDriver = new Drivers.Driver.Id
+  let northDispatcher = new Role.Id
+  let camryModel = new Fleet.VehicleModel.Id
+  let priusModel = new Fleet.VehicleModel.Id
+  let siennaModel = new Fleet.VehicleModel.Id
+  let whiteColor = new Fleet.VehicleColor.Id
+  let blackColor = new Fleet.VehicleColor.Id
+  let silverColor = new Fleet.VehicleColor.Id
+  let companyCars = new Fleet.VehicleGroup.Id
+  let partners = new Fleet.VehicleGroup.Id
+  let ownedType = new Fleet.VehicleGroupType.Id
+  let partnerType = new Fleet.VehicleGroupType.Id
+  let companyCarPlan = new Fleet.PayPlan.Id
+  let ownCarPlan = new Fleet.PayPlan.Id
+  let photo = file(name: "photo.jpg", media: "image/jpeg", size: 200000)
   given
     [Company.Id("company")].Configure(
       companyName: "Fareline Cabs",
@@ -127,9 +143,27 @@ test "Fareline in Austin"
         Booking.Ride.Details,
         Booking.Ride.History,
         Booking.Ride.Cancel,
+        Drivers.DriverDesk,
       ],
-      roleScopes: [],
+      roleScopes: [Drivers.AllDrivers],
     ).as(admin)
+    [northDispatcher].Define(
+      roleName: "North dispatcher",
+      rolePermissions: [
+        Employee.Me,
+        Employee.UpdateContacts,
+        Dispatch.Job.Board,
+        Dispatch.Job.Details,
+        Dispatch.Job.History,
+        Dispatch.Job.Assign,
+        Dispatch.Unit.Units,
+        Dispatch.Unit.Available,
+        Drivers.DriverDesk,
+        Drivers.DriverReview,
+      ],
+      roleScopes: [Drivers.BaseDrivers],
+    ).as(admin)
+    [northDispatcher].Reach(roleBases: [northBase]).as(admin)
     [agent].Define(
       roleName: "Call center agent",
       rolePermissions: [
@@ -165,12 +199,16 @@ test "Fareline in Austin"
         Fleet.VehicleColor.Change,
         Fleet.VehicleClass.Classes,
         Fleet.VehicleClass.Details,
-        Drivers.Driver.Drivers,
-        Drivers.Driver.Details,
-        Drivers.Driver.Approve,
-        Drivers.Driver.Reject,
+        Fleet.VehicleGroup.Groups,
+        Fleet.VehicleGroup.Details,
+        Fleet.PayPlan.Plans,
+        Fleet.PayPlan.Details,
+        Fleet.FleetDesk,
+        Drivers.DriverDesk,
+        Drivers.DriverReview,
+        Drivers.DriverStanding,
       ],
-      roleScopes: [],
+      roleScopes: [Drivers.AllDrivers, Fleet.AllVehicles],
     ).as(admin)
     [hrRole].Define(
       roleName: "HR",
@@ -208,6 +246,23 @@ test "Fareline in Austin"
         withRoles: [agent],
       ).as(admin)
     [new Employee.Id].Enroll(employeeName: faker.name(), toBase: northBase, withRoles: [fleetManager]).as(admin)
+    [new Employee.Id].Enroll(employeeName: "Ava Brooks", toBase: northBase, withRoles: [northDispatcher]).as(admin)
+    let nightTag = new Tag.Id
+    [nightTag].Add(tagName: "Night shift", tagHex: "#1E40AF").as(admin)
+    [new Tag.Id].Add(tagName: "Trainee", tagHex: "#B45309").as(admin)
+    [new Tag.Id].Add(tagName: "Airport", tagHex: "#166534").as(admin)
+    let dayShift = new WorkSchedule.Id
+    [dayShift].Add(scheduleName: "Day shift", scheduleHours: [
+      DayHours(day: 1, from: time"07:00", to: time"19:00"),
+      DayHours(day: 2, from: time"07:00", to: time"19:00"),
+      DayHours(day: 3, from: time"07:00", to: time"19:00"),
+      DayHours(day: 4, from: time"07:00", to: time"19:00"),
+      DayHours(day: 5, from: time"07:00", to: time"19:00"),
+    ]).as(admin)
+    [new WorkSchedule.Id].Add(scheduleName: "Weekends", scheduleHours: [
+      DayHours(day: 6, from: time"08:00", to: time"20:00"),
+      DayHours(day: 7, from: time"08:00", to: time"20:00"),
+    ]).as(admin)
     [new Employee.Id].Enroll(employeeName: faker.name(), withRoles: [hrRole]).as(admin)
     [new Invitation.Id].Invite(personName: faker.name(), toBase: southBase, withRoles: [agent]).as(admin)
     [carGroup].Add(groupName: "Cars").as(admin)
@@ -220,18 +275,121 @@ test "Fareline in Austin"
     [Pricing.RateCard.Id("comfort")].Set(baseFare: 4.00, perMile: 2.00, perMinute: 0.40, minimumFare: 10.00).as(admin)
     [Pricing.RateCard.Id("xl")].Set(baseFare: 5.00, perMile: 2.50, perMinute: 0.45, minimumFare: 12.00).as(admin)
     [Pricing.RateCard.Id("van")].Set(baseFare: 6.00, perMile: 2.75, perMinute: 0.50, minimumFare: 15.00).as(admin)
-    # Six drivers: four approved and on duty, one applied, one rejected.
-    [firstDriver].Apply(driverName: "Maria Lopez", driverPhone: "+15125550200").as(firstDriver)
-    [firstDriver].Approve(withCallSign: "101").as(admin)
-    [Dispatch.Unit.Id(firstDriver)].GoAvailable().as(firstDriver)
-    for k in range(5)
-      let d = new Drivers.Driver.Id
-      [d].Apply(driverName: faker.name(), driverPhone: "+1512555021" + string(k)).as(d)
+    for make in ["Toyota", "Honda", "Ford", "Chevrolet", "Hyundai", "Nissan", "Kia", "Tesla", "Chrysler"]
+      let m = new Fleet.VehicleMake.Id
+      [m].Add(makeName: make).as(admin)
+      if make == "Toyota"
+        [camryModel].Add(ofMake: m, modelName: "Camry").as(admin)
+        [priusModel].Add(ofMake: m, modelName: "Prius").as(admin)
+        [siennaModel].Add(ofMake: m, modelName: "Sienna").as(admin)
+        for model in ["Corolla", "RAV4", "Highlander"]
+          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+      else if make == "Honda"
+        for model in ["Accord", "Civic", "CR-V", "Odyssey"]
+          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+      else if make == "Ford"
+        for model in ["Fusion", "Explorer", "Transit Connect", "Transit"]
+          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+      else if make == "Chevrolet"
+        for model in ["Malibu", "Equinox", "Suburban"]
+          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+      else if make == "Hyundai"
+        for model in ["Sonata", "Elantra", "Ioniq 5"]
+          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+      else if make == "Nissan"
+        for model in ["Altima", "Sentra", "Rogue"]
+          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+      else if make == "Kia"
+        for model in ["K5", "Sorento", "Carnival"]
+          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+      else if make == "Tesla"
+        for model in ["Model 3", "Model Y"]
+          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+      else
+        [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: "Pacifica").as(admin)
+    [blackColor].Add(colorName: "Black", colorHex: "#111111").as(admin)
+    [whiteColor].Add(colorName: "White", colorHex: "#F5F5F5").as(admin)
+    [silverColor].Add(colorName: "Silver", colorHex: "#C0C0C0").as(admin)
+    [new Fleet.VehicleColor.Id].Add(colorName: "Gray", colorHex: "#6B7280").as(admin)
+    [new Fleet.VehicleColor.Id].Add(colorName: "Blue", colorHex: "#1E40AF").as(admin)
+    [new Fleet.VehicleColor.Id].Add(colorName: "Red", colorHex: "#B91C1C").as(admin)
+    [new Fleet.VehicleColor.Id].Add(colorName: "Green", colorHex: "#166534").as(admin)
+    # The fleet: who owns the vehicles, what their drivers pay, the groups.
+    [ownedType].Add(typeName: "Company-ownedType").as(admin)
+    [new Fleet.VehicleGroupType.Id].Add(typeName: "Leased").as(admin)
+    [partnerType].Add(typeName: "Partner").as(admin)
+    [companyCarPlan].Add(planName: "Company car", planFee: 45.00).as(admin)
+    [ownCarPlan].Add(planName: "Own car", planFee: 0).as(admin)
+    [companyCars].Add(
+      groupName: "Company cars",
+      ofType: ownedType,
+      onPlan: companyCarPlan,
+      groupPriority: 50,
+      groupBalanceLimit: -50.00,
+      allowed: [economyClass, comfortClass],
+    ).as(admin)
+    [partners].Add(
+      groupName: "Partners",
+      ofType: partnerType,
+      onPlan: ownCarPlan,
+      groupPriority: 30,
+      groupBalanceLimit: 0,
+      allowed: [economyClass, comfortClass, xlClass, vanClass],
+    ).as(admin)
+    # Six drivers with their documents and vehicles: four approved and on
+    # duty, one waiting for the office's review, one rejected.
+    let models = [camryModel, priusModel, siennaModel, camryModel, priusModel, siennaModel]
+    let colors = [whiteColor, blackColor, silverColor, silverColor, whiteColor, blackColor]
+    let drivers = [firstDriver, new Drivers.Driver.Id, new Drivers.Driver.Id, new Drivers.Driver.Id, new Drivers.Driver.Id, new Drivers.Driver.Id]
+    for k in range(6)
+      let d = drivers.at(k) ?? firstDriver
+      let car = new Fleet.Vehicle.Id
+      let carClass = economyClass
+      let group = partners
+      let base = southBase
+      let name = faker.name()
+      if k == 2 || k == 5
+        carClass = vanClass
       if k < 3
-        [d].Approve(withCallSign: string(102 + k)).as(admin)
+        group = companyCars
+      if k % 2 == 0
+        base = northBase
+      if k == 0
+        name = "Maria Lopez"
+      [car].Add(
+        vehiclePlate: "FRL" + string(1001 + k),
+        ofModel: models.at(k) ?? camryModel,
+        inColor: colors.at(k) ?? whiteColor,
+        inClass: carClass,
+        madeIn: 2020 + k % 4,
+        vehicleVin: "",
+        inGroup: group,
+        atBase: Fleet.Base.Id(base),
+        vehiclePhotos: [photo],
+      ).as(admin)
+      if k < 4
+        [car].Approve().as(admin)
+      [d].Apply(driverName: name, driverPhone: "+1512555020" + string(k)).as(d)
+      [d].SubmitLicense(
+        licenseNumber: "TX" + string(40112230 + k),
+        licenseState: "TX",
+        licenseExpires: date"2030-09-30",
+        licensePhoto: file(name: "license.jpg", media: "image/jpeg", size: 240000),
+      ).as(d)
+      [d].SubmitIdDocument(
+        idKind: Drivers.IdKind.stateId,
+        idNumber: "S" + string(7100200 + k),
+        idExpires: date"2031-03-31",
+        idPhoto: file(name: "state-id.jpg", media: "image/jpeg", size: 180000),
+      ).as(d)
+      if k < 4
+        [d].Approve(withCallSign: string(101 + k), atBase: Drivers.Base.Id(base)).as(admin)
+        [d].AttachVehicle(vehicleId: Drivers.Vehicle.Id(car)).as(admin)
         [Dispatch.Unit.Id(d)].GoAvailable().as(d)
-      else if k == 4
+      else if k == 5
         [d].Reject(reason: "The license has expired").as(admin)
+    [firstDriver].SetTags(tagged: [Drivers.Tag.Id(nightTag)]).as(admin)
+    [new Drivers.Note.Id].Write(aboutDriver: firstDriver, noteText: "Riders praise her: on time, the car is clean").as(admin)
     # Rides: one assigned to the first unit, two waiting on the board.
     [firstRide].Book(
       riderName: "Emma Wilson",
@@ -258,39 +416,3 @@ test "Fareline in Austin"
     ).as(admin)
     [comfortClass].Accept(accepted: [economyClass]).as(admin)
     [xlClass].Accept(accepted: [economyClass, comfortClass]).as(admin)
-    for make in ["Toyota", "Honda", "Ford", "Chevrolet", "Hyundai", "Nissan", "Kia", "Tesla", "Chrysler"]
-      let m = new Fleet.VehicleMake.Id
-      [m].Add(makeName: make).as(admin)
-      if make == "Toyota"
-        for model in ["Camry", "Corolla", "Prius", "RAV4", "Sienna", "Highlander"]
-          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
-      else if make == "Honda"
-        for model in ["Accord", "Civic", "CR-V", "Odyssey"]
-          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
-      else if make == "Ford"
-        for model in ["Fusion", "Explorer", "Transit Connect", "Transit"]
-          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
-      else if make == "Chevrolet"
-        for model in ["Malibu", "Equinox", "Suburban"]
-          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
-      else if make == "Hyundai"
-        for model in ["Sonata", "Elantra", "Ioniq 5"]
-          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
-      else if make == "Nissan"
-        for model in ["Altima", "Sentra", "Rogue"]
-          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
-      else if make == "Kia"
-        for model in ["K5", "Sorento", "Carnival"]
-          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
-      else if make == "Tesla"
-        for model in ["Model 3", "Model Y"]
-          [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
-      else
-        [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: "Pacifica").as(admin)
-    [new Fleet.VehicleColor.Id].Add(colorName: "Black", colorHex: "#111111").as(admin)
-    [new Fleet.VehicleColor.Id].Add(colorName: "White", colorHex: "#F5F5F5").as(admin)
-    [new Fleet.VehicleColor.Id].Add(colorName: "Silver", colorHex: "#C0C0C0").as(admin)
-    [new Fleet.VehicleColor.Id].Add(colorName: "Gray", colorHex: "#6B7280").as(admin)
-    [new Fleet.VehicleColor.Id].Add(colorName: "Blue", colorHex: "#1E40AF").as(admin)
-    [new Fleet.VehicleColor.Id].Add(colorName: "Red", colorHex: "#B91C1C").as(admin)
-    [new Fleet.VehicleColor.Id].Add(colorName: "Green", colorHex: "#166534").as(admin)

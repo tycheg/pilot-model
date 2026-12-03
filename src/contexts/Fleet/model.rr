@@ -102,6 +102,17 @@ aggregate VehicleModel(Archivable<Staff>)
       archived: m.archived,
     )
 
+  ## Whether the model may be chosen; its name with its make's
+  query partOf(modelId VehicleModel.Id?) PartState
+    let m = [modelId]
+    if m == none
+      return PartState(usable: false, name: "", code: "")
+    return PartState(
+      usable: !m.archived,
+      name: VehicleMake.nameOf(makeId: m.make).name + " " + m.name,
+      code: "",
+    )
+
   ## Models for a picker: the ones in use
   query(Staff, admin) Find(text string?) list<ModelRow>
     return [VehicleModel]

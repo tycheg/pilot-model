@@ -1,0 +1,50 @@
+# contexts/Drivers/note.rr
+
+value NoteRow
+  noteId Note.Id
+  text string
+  at timestamp
+
+## A dispatcher's note about a driver: a complaint, a warning, a thanks
+aggregate Note
+  id uuid
+  driver Driver.Id?
+  text string
+  writtenAt timestamp
+  removed bool
+
+  index byDriver(driver, removed, desc(writtenAt))
+
+  ## Write a note about a driver
+  @create
+  command(Staff, admin) Write(aboutDriver Driver.Id, noteText string)
+    if noteText.trim() == ""
+      textRequired()
+      return
+    written(aboutDriver: aboutDriver, noteText: noteText.trim(), at: now)
+
+  ## Remove the note
+  command(Staff, admin) Remove()
+    if ![id] || removed
+      notFound()
+      return
+    removed()
+
+  event written(aboutDriver Driver.Id, noteText string, at timestamp)
+    driver = aboutDriver
+    text = noteText
+    writtenAt = at
+
+  event removed()
+    removed = true
+
+  error textRequired
+  error notFound
+
+  ## The notes about a driver, newest first
+  query(Staff, admin) Notes(aboutDriver Driver.Id, pageReq PageRequest) page<NoteRow>
+    return [Note]
+      .filter(driver: aboutDriver, removed: false)
+      .sort(desc(writtenAt))
+      .page(pageReq)
+      .select(NoteRow(noteId: id, text: text, at: writtenAt))

@@ -59,6 +59,21 @@ actor Unit
   command enlist(unitName string, unitCallSign string)
     enlisted(unitName: unitName, unitCallSign: unitCallSign)
 
+  ## The driver may not work: an available unit goes off duty; a unit on a
+  ## job finishes it
+  command discharge()
+    if !enlisted
+      return
+    if state == available
+      wentOffline()
+    discharged()
+
+  ## The driver may work again
+  command restore()
+    if enlisted || callSign == ""
+      return
+    restored()
+
   ## Go on duty: a dispatcher may assign the unit a job
   @when(offline)
   command(self) GoAvailable()
@@ -83,6 +98,12 @@ actor Unit
   event enlisted(unitName string, unitCallSign string)
     name = unitName
     callSign = unitCallSign
+    enlisted = true
+
+  event discharged()
+    enlisted = false
+
+  event restored()
     enlisted = true
 
   event wentAvailable()

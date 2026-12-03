@@ -1,0 +1,91 @@
+# contexts/Organization/schedule.rr
+
+## The hours of a week day an employee works: day 1 is Monday, 7 Sunday
+value DayHours
+  day int
+  from time
+  to time
+
+  check(day >= 1 && day <= 7)
+  check(from < to)
+
+value ScheduleRow
+  scheduleId WorkSchedule.Id
+  name string
+  archived bool
+
+value ScheduleDetails
+  scheduleId WorkSchedule.Id
+  scheduleName string
+  scheduleHours list<DayHours>
+  archived bool
+
+## A work schedule of the staff: the hours of each week day; employees
+## follow one
+aggregate WorkSchedule(Archivable<Employee>)
+  id uuid
+  name string
+  hours list<DayHours>
+
+  @unique(nameTaken)
+  index byName(name)
+
+  index byArchivedName(archived, name)
+
+  ## Add a schedule
+  @create
+  command(Employee, admin) Add(scheduleName string, scheduleHours list<DayHours>)
+    if scheduleName.trim() == ""
+      nameRequired()
+      return
+    added(scheduleName: scheduleName.trim(), scheduleHours: scheduleHours)
+
+  ## Change the schedule's name or hours
+  command(Employee, admin) Change(scheduleName string, scheduleHours list<DayHours>)
+    if ![id]
+      notFound()
+      return
+    if scheduleName.trim() == ""
+      nameRequired()
+      return
+    changed(scheduleName: scheduleName.trim(), scheduleHours: scheduleHours)
+
+  event added(scheduleName string, scheduleHours list<DayHours>)
+    name = scheduleName
+    hours = scheduleHours
+
+  event changed(scheduleName string, scheduleHours list<DayHours>)
+    name = scheduleName
+    hours = scheduleHours
+
+  error nameRequired
+  error nameTaken
+
+  ## The schedules, by name
+  @sorts(name: [name], nameDesc: [desc(name)])
+  query(Employee, admin) Schedules(showArchived bool?, order WorkScheduleSchedulesSort?, pageReq PageRequest) page<ScheduleRow>
+    return [WorkSchedule]
+      .filter(archived: showArchived)
+      .sort(order)
+      .page(pageReq)
+      .select(ScheduleRow(scheduleId: id, name: name, archived: archived))
+
+  ## A schedule
+  query(Employee, admin) Details(scheduleId WorkSchedule.Id) ScheduleDetails
+    let w = [scheduleId]
+    if w == none
+      notFound()
+      return
+    return ScheduleDetails(scheduleId: scheduleId, scheduleName: w.name, scheduleHours: w.hours, archived: w.archived)
+
+  ## Schedules for a picker: the ones in use
+  query(Employee, admin) Find(text string?) list<ScheduleRow>
+    return [WorkSchedule]
+      .filter(archived: false)
+      .sort(name)
+      .limit(100)
+      .select(ScheduleRow(scheduleId: id, name: name, archived: archived))
+
+  ## The schedule's name; none for no schedule
+  query nameOf(scheduleId WorkSchedule.Id?) Label
+    return Label(name: [scheduleId]?.name ?? "")
