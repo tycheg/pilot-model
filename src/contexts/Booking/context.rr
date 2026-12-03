@@ -1,3 +1,5 @@
 # contexts/Booking
-# The ride as the rider and the operator see it, with its life cycle and
-# payment as state machines, and quotes per vehicle class. Stage T1.
+# The ride as the rider and the operator see it: booked by an operator
+# with real addresses, the route and the fare prepared before the unit of
+# work, and its life cycle as dispatch reports it (stage T1). Quotes per
+# class, payment and scheduled rides come at T3–T4.

@@ -1,0 +1,71 @@
+# contexts/Drivers/drivers.test.rr
+
+let d1 = new Driver.Id
+let d2 = new Driver.Id
+
+test "A driver applies"
+  when
+    [d1].Apply(driverName: " Maria Lopez ", driverPhone: "+15125550101").as(d1)
+  then
+    Driver.Me().as(d1).matches(driverName: "Maria Lopez", driverPhone: "+15125550101", status: applied, callSign: "")
+    Driver.Drivers(withStatus: DriverStatus.applied).as(admin).contains(driverId: d1, name: "Maria Lopez")
+
+test "An application needs a name and a phone"
+  when
+    [d1].Apply(driverName: "", driverPhone: "5125550101").as(d1)
+  then
+    error(nameRequired())
+    error(badPhone())
+
+test "The office approves a driver with a call sign"
+  given
+    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
+  when
+    [d1].Approve(withCallSign: "101").as(admin)
+  then
+    Driver.Details(driverId: d1).as(admin).matches(status: approved, callSign: "101")
+    Driver.Drivers(withStatus: DriverStatus.applied).as(admin).excludes(driverId: d1)
+
+test "A call sign is the company's one driver's"
+  given
+    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
+    [d2].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(d2)
+    [d1].Approve(withCallSign: "101").as(admin)
+  when
+    [d2].Approve(withCallSign: "101").as(admin)
+  then
+    error(callSignTaken())
+
+test "A call sign is digits"
+  given
+    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
+  when
+    [d1].Approve(withCallSign: "A1").as(admin)
+  then
+    error(badCallSign(callSign: "A1"))
+
+test "The office rejects an application, and the driver applies again"
+  given
+    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
+    [d1].Reject(reason: " No license ").as(admin)
+  when
+    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
+  then
+    Driver.Me().as(d1).matches(status: applied)
+
+test "A rejection says why"
+  given
+    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
+  when
+    [d1].Reject(reason: "").as(admin)
+  then
+    error(reasonRequired())
+
+test "An approved driver does not apply again"
+  given
+    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
+    [d1].Approve(withCallSign: "101").as(admin)
+  when
+    [d1].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d1)
+  then
+    error(alreadyDriving())

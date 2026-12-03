@@ -1,5 +1,4 @@
 # contexts/Pricing
-# Rate cards with distance, time and hybrid rates, out-of-area bands,
-# extras and the commission; surcharges, scheduled surges and the surge
-# policy. A quote is a command of the rate card through the ACL. Stages
-# T1 and T4.
+# Rate cards and the fare of a ride: per mile and per minute with a base
+# fare and a minimum (stage T1); out-of-area bands, extras, surcharges and
+# surges come at T4, the commission at T6.

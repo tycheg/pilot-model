@@ -1,0 +1,113 @@
+# contexts/Booking/booking.test.rr
+# The fakes find places of Austin and route by the grid of streets: from
+# the Capitol to the airport is 16,783 m and 1,864 s.
+
+let r1 = new Ride.Id
+let r2 = new Ride.Id
+let economyCard = Pricing.RateCard.Id("economy")
+
+test "An operator books a ride: the route and the fare are prepared"
+  given
+    [economyCard].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  when
+    [r1].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Texas Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      note: "Two suitcases",
+    ).as(admin)
+  then
+    Ride.Details(rideId: r1).as(admin).matches(
+      riderName: "Emma Wilson",
+      pickup: "Texas State Capitol, 1100 Congress Ave, Austin, TX",
+      dropoff: "Austin-Bergstrom International Airport, Austin, TX",
+      miles: 10.4,
+      minutes: 32,
+      fare: 27.96,
+      note: "Two suitcases",
+      status: booked,
+    )
+    Ride.Rides(withStatus: RideStatus.booked).as(admin).contains(rideId: r1, fare: 27.96)
+
+test "A short ride costs the minimum"
+  given
+    [economyCard].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  when
+    [r1].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Congress Ave",
+      vehicleClass: "economy",
+    ).as(admin)
+  then
+    Ride.Details(rideId: r1).as(admin).matches(fare: 8.00)
+
+test "A booking needs the rider, addresses the map knows and rates of the class"
+  when
+    [r1].Book(
+      riderName: "",
+      riderPhone: "512",
+      pickupAddress: "nowhere",
+      dropoffAddress: "",
+      vehicleClass: "limo",
+    ).as(admin)
+  then
+    error(nameRequired())
+    error(badPhone())
+    error(unknownPickup())
+    error(unknownDropoff())
+    error(noRates(vehicleClass: "limo"))
+
+test "An operator cancels a ride, saying why"
+  given
+    [economyCard].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [r1].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  when
+    [r1].Cancel(cancelReason: "The rider called back").as(admin)
+  then
+    Ride.Details(rideId: r1).as(admin).matches(status: cancelled, reason: "The rider called back")
+    Dispatch.Job.Details(jobId: Dispatch.Job.Id(r1)).as(admin).matches(status: cancelled)
+
+test "A cancellation says why"
+  given
+    [economyCard].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [r1].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  when
+    [r1].Cancel(cancelReason: " ").as(admin)
+  then
+    error(reasonRequired())
+
+test "The history of a ride"
+  given
+    [economyCard].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [r1].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+    [r1].Cancel(cancelReason: "The rider called back").as(admin)
+  then
+    Ride.History(rideId: r1).as(admin).contains(name: "booked")
+    Ride.History(rideId: r1).as(admin).contains(name: "cancelled")
+
+test "The address suggestions"
+  then
+    Ride.Places(text: "airport").as(admin).contains(label: "Austin-Bergstrom International Airport, Austin, TX")
+    Ride.Places(text: "").as(admin).excludes(label: "")

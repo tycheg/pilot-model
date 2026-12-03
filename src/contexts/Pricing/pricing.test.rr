@@ -1,0 +1,21 @@
+# contexts/Pricing/pricing.test.rr
+
+let economyRates = RateCard.Id("economy")
+
+test "An administrator sets the rates of a class"
+  when
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  then
+    RateCard.Details(classCode: "economy").as(admin).matches(
+      baseFare: 3.00,
+      perMile: 1.50,
+      perMinute: 0.30,
+      minimumFare: 8.00,
+    )
+    RateCard.Cards().as(admin).contains(classCode: "economy", perMile: 1.50)
+
+test "Rates are not negative"
+  when
+    [economyRates].Set(baseFare: 3.00, perMile: -1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  then
+    error(negativeRate())

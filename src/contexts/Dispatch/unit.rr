@@ -1,0 +1,133 @@
+# contexts/Dispatch/unit.rr
+
+enum UnitState
+  offline
+  available
+  onJob
+
+## A unit a dispatcher may assign: the call sign and the name
+value UnitOption
+  unitId Unit.Id
+  label string
+
+## A unit's call sign and name; found is false for no unit
+value UnitLabel
+  found bool
+  name string
+  callSign string
+
+## The driver's shift: their state and the current job
+value Shift
+  callSign string
+  name string
+  enlisted bool
+  state UnitState
+  job Job.Id?
+  jobStatus JobStatus?
+  pickup string
+  dropoff string
+  fare decimal
+
+## A unit: an approved driver on duty or off it. Going on duty makes the
+## unit available; a dispatcher assigns an available unit a job.
+actor Unit
+  id uuid
+  name string
+  callSign string
+  enlisted bool
+  state UnitState
+  job Job.Id?
+
+  machine(state, [
+    offline: [available],
+    available: [offline, onJob],
+    onJob: [available],
+  ])
+
+  index byState(state, callSign)
+
+  command enlist(unitName string, unitCallSign string)
+    enlisted(unitName: unitName, unitCallSign: unitCallSign)
+
+  ## Go on duty: a dispatcher may assign the unit a job
+  @when(offline)
+  command(self) GoAvailable()
+    if !enlisted
+      notEnlisted()
+      return
+    wentAvailable()
+
+  ## Go off duty
+  @when(available)
+  command(self) GoOffline()
+    wentOffline()
+
+  @when(available)
+  command take(jobId Job.Id)
+    tookJob(jobId: jobId)
+
+  @when(onJob)
+  command release()
+    released()
+
+  event enlisted(unitName string, unitCallSign string)
+    name = unitName
+    callSign = unitCallSign
+    enlisted = true
+
+  event wentAvailable()
+    state = available
+
+  event wentOffline()
+    state = offline
+
+  event tookJob(jobId Job.Id)
+    job = jobId
+    state = onJob
+
+  event released()
+    job = none
+    state = available
+
+  error notEnlisted
+
+  ## The available units by call sign, for a dispatcher to assign
+  query(Staff, admin) Available(text string?) list<UnitOption>
+    return [Unit]
+      .filter(state: UnitState.available)
+      .sort(callSign)
+      .limit(50)
+      .select(UnitOption(unitId: id, label: callSign + " " + name))
+
+  ## A unit's call sign and name
+  query labelOf(unitId Unit.Id) UnitLabel
+    let u = [unitId]
+    return UnitLabel(found: u != none, name: u?.name ?? "", callSign: u?.callSign ?? "")
+
+  ## The driver's shift
+  query(Unit) MyShift() Shift
+    let u = [me]
+    if u == none
+      return Shift(
+        callSign: "",
+        name: "",
+        enlisted: false,
+        state: UnitState.offline,
+        job: none,
+        jobStatus: none,
+        pickup: "",
+        dropoff: "",
+        fare: 0,
+      )
+    let j = Job.brief(jobId: u.job)
+    return Shift(
+      callSign: u.callSign,
+      name: u.name,
+      enlisted: u.enlisted,
+      state: u.state,
+      job: u.job,
+      jobStatus: j.status,
+      pickup: j.pickup,
+      dropoff: j.dropoff,
+      fare: j.fare,
+    )

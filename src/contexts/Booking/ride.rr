@@ -1,0 +1,248 @@
+# contexts/Booking/ride.rr
+
+enum RideStatus
+  booked
+  assigned
+  arrived
+  onBoard
+  completed
+  cancelled
+
+value RideRow
+  rideId Ride.Id
+  riderName string
+  pickup string
+  dropoff string
+  classCode string
+  fare decimal
+  status RideStatus
+  driver string
+  bookedAt timestamp
+
+value RideDetails
+  rideId Ride.Id
+  riderName string
+  riderPhone string
+  pickup string
+  dropoff string
+  classCode string
+  miles decimal
+  minutes int
+  fare decimal
+  note string
+  status RideStatus
+  driver string
+  bookedAt timestamp
+  reason string
+
+## An event of a ride's history
+value RideEvent
+  name string
+  at timestamp
+  args map<string, string>
+
+## A ride: booked by an operator for a rider from one address to another in
+## a vehicle class. The route and the fare are prepared before the unit of
+## work from the map and the class's rates; dispatch reports the driver's
+## steps.
+aggregate Ride
+  id uuid
+  rider string
+  @personal phone string?
+  pickup Place
+  dropoff Place
+  classCode string
+  meters int
+  seconds int
+  fare decimal
+  remark string
+  status RideStatus
+  bookedAt timestamp
+  driver string
+  reason string
+
+  machine(status, [
+    booked: [assigned, cancelled],
+    assigned: [arrived, cancelled],
+    arrived: [onBoard, cancelled],
+    onBoard: [completed],
+  ])
+
+  index byStatus(status, desc(bookedAt))
+  index byBookedAt(desc(bookedAt))
+
+  ## Book a ride: the addresses are found on the map, the route and the
+  ## fare of the class are prepared
+  @create
+  command(Staff, admin) Book(
+    riderName string,
+    riderPhone string,
+    pickupAddress string,
+    dropoffAddress string,
+    vehicleClass string,
+    note string?,
+  )
+    prepare
+      let from list<Place> = Geocoder.suggest(text: pickupAddress)
+      let to list<Place> = Geocoder.suggest(text: dropoffAddress)
+      let route Route = Routing.route(
+        fromLat: from.first?.lat ?? 0.0,
+        fromLon: from.first?.lon ?? 0.0,
+        toLat: to.first?.lat ?? 0.0,
+        toLon: to.first?.lon ?? 0.0,
+      )
+      let quoted RideFare = fareOf(classCode: vehicleClass, meters: route.meters, seconds: route.seconds)
+    if riderName.trim() == ""
+      nameRequired()
+    if !riderPhone.matches("\\+[0-9]{{8,15}}")
+      badPhone()
+    if from.isEmpty
+      unknownPickup()
+    if to.isEmpty
+      unknownDropoff()
+    if !quoted.found
+      noRates(vehicleClass: vehicleClass)
+    if hasErrors
+      return
+    booked(
+      name: riderName.trim(),
+      phoneNumber: riderPhone,
+      from: from.first ?? Place(label: "", lat: 0.0, lon: 0.0),
+      to: to.first ?? Place(label: "", lat: 0.0, lon: 0.0),
+      inClass: vehicleClass,
+      length: route.meters,
+      duration: route.seconds,
+      amount: quoted.amount,
+      text: (note ?? "").trim(),
+      at: now,
+    )
+
+  ## Cancel the ride, saying why
+  @when(booked, assigned, arrived)
+  command(Staff, admin) Cancel(cancelReason string)
+    if cancelReason.trim() == ""
+      reasonRequired()
+      return
+    cancelled(why: cancelReason.trim())
+
+  @when(booked)
+  command assign(driverName string, driverCallSign string)
+    driverAssigned(name: driverCallSign + " " + driverName)
+
+  @when(assigned)
+  command arrive()
+    driverArrived()
+
+  @when(arrived)
+  command board()
+    riderOnBoard()
+
+  @when(onBoard)
+  command complete()
+    rideCompleted()
+
+  event booked(
+    name string,
+    phoneNumber string,
+    from Place,
+    to Place,
+    inClass string,
+    length int,
+    duration int,
+    amount decimal,
+    text string,
+    at timestamp,
+  )
+    rider = name
+    phone = phoneNumber
+    pickup = from
+    dropoff = to
+    classCode = inClass
+    meters = length
+    seconds = duration
+    fare = amount
+    remark = text
+    bookedAt = at
+    status = booked
+
+  event driverAssigned(name string)
+    driver = name
+    status = assigned
+
+  event driverArrived()
+    status = arrived
+
+  event riderOnBoard()
+    status = onBoard
+
+  event rideCompleted()
+    status = completed
+
+  event cancelled(why string)
+    reason = why
+    status = cancelled
+
+  error nameRequired
+  error badPhone
+  error unknownPickup
+  error unknownDropoff
+  error noRates(vehicleClass string)
+  error reasonRequired
+  error notFound
+
+  ## The rides, newest first, with their counts by status
+  @sorts(bookedAtDesc: [desc(bookedAt)], bookedAt: [bookedAt])
+  query(Staff, admin) Rides(withStatus RideStatus?, order RideRidesSort?, pageReq PageRequest) page<RideRow>
+    return [Ride]
+      .filter(status: withStatus)
+      .sort(order)
+      .page(pageReq)
+      .totals(status)
+      .select(RideRow(
+        rideId: id,
+        riderName: rider,
+        pickup: pickup.label,
+        dropoff: dropoff.label,
+        classCode: classCode,
+        fare: fare,
+        status: status,
+        driver: driver,
+        bookedAt: bookedAt,
+      ))
+
+  ## A ride
+  query(Staff, admin) Details(rideId Ride.Id) RideDetails
+    let r = [rideId]
+    if r == none
+      notFound()
+      return
+    return RideDetails(
+      rideId: r.id,
+      riderName: r.rider,
+      riderPhone: r.phone ?? "",
+      pickup: r.pickup.label,
+      dropoff: r.dropoff.label,
+      classCode: r.classCode,
+      miles: round(decimal(r.meters) / 1609.344, 1),
+      minutes: (r.seconds + 59) / 60,
+      fare: r.fare,
+      note: r.remark,
+      status: r.status,
+      driver: r.driver,
+      bookedAt: r.bookedAt,
+      reason: r.reason,
+    )
+
+  ## What happened to the ride, newest first
+  query(Staff, admin) History(rideId Ride.Id, pageReq PageRequest) page<RideEvent>
+    return history(rideId, pageReq)
+
+  ## The places whose address matches the text
+  query(Staff, admin) Places(text string?) list<Place>
+    if (text ?? "").trim() == ""
+      return []
+    return Geocoder.suggest(text: text ?? "")
+
+  ## The vehicle classes a ride may be booked in
+  query(Staff, admin) Classes(text string?) list<ClassOption>
+    return classOptions()

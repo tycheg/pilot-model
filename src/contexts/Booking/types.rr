@@ -1,0 +1,22 @@
+# contexts/Booking/types.rr
+
+## A place: an address and its point
+value Place
+  label string
+  lat float
+  lon float
+
+## A route between two points: its length and the time it takes
+value Route
+  meters int
+  seconds int
+
+## The fare of a ride in dollars; found is false when the class has no rates
+value RideFare
+  found bool
+  amount decimal
+
+## A vehicle class a ride may be booked in
+value ClassOption
+  code string
+  name string

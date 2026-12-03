@@ -1,0 +1,11 @@
+# contexts/Dispatch/booking.acl.rr
+# A ride of Booking is a job here: the same uuid.
+
+acl Booking
+  ## A ride is booked: a job waits for a unit
+  on Booking.Ride.booked
+    [Job.Id(id)].open(pickupLabel: from.label, dropoffLabel: to.label, inClass: inClass, amount: amount, at: at)
+
+  ## The ride is cancelled: the job closes and frees its unit
+  on Booking.Ride.cancelled
+    [Job.Id(id)].close()

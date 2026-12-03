@@ -1,0 +1,199 @@
+# contexts/Dispatch/dispatch.test.rr
+# A ride by phone, by hand: an operator books it, a dispatcher assigns an
+# available unit, the driver goes through the steps.
+
+let maria = new Drivers.Driver.Id
+let james = new Drivers.Driver.Id
+let mariaUnit = Unit.Id(maria)
+let jamesUnit = Unit.Id(james)
+let emmaRide = new Booking.Ride.Id
+let emmaJob = Job.Id(emmaRide)
+let economyRate = Pricing.RateCard.Id("economy")
+
+test "An approved driver goes on duty and off it"
+  given
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].Approve(withCallSign: "101").as(admin)
+  when
+    [mariaUnit].GoAvailable().as(mariaUnit)
+  then
+    Unit.MyShift().as(mariaUnit).matches(callSign: "101", name: "Maria Lopez", enlisted: true, state: available)
+    Unit.Available().as(admin).contains(unitId: mariaUnit, label: "101 Maria Lopez")
+
+test "A driver not approved does not go on duty"
+  given
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+  when
+    [mariaUnit].GoAvailable().as(mariaUnit)
+  then
+    error(notEnlisted())
+
+test "Off duty, a unit is not offered to the dispatcher"
+  given
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].Approve(withCallSign: "101").as(admin)
+    [mariaUnit].GoAvailable().as(mariaUnit)
+  when
+    [mariaUnit].GoOffline().as(mariaUnit)
+  then
+    Unit.Available().as(admin).excludes(unitId: mariaUnit)
+
+test "A booked emmaRide waits on the board"
+  given
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  when
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  then
+    Job.Board(withStatus: JobStatus.open).as(admin).contains(jobId: emmaJob, fare: 27.96, classCode: "economy")
+
+test "A dispatcher assigns an available unit"
+  given
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].Approve(withCallSign: "101").as(admin)
+    [mariaUnit].GoAvailable().as(mariaUnit)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  when
+    [emmaJob].Assign(unitId: mariaUnit).as(admin)
+  then
+    Job.Details(jobId: emmaJob).as(admin).matches(status: assigned, unit: "101 Maria Lopez")
+    Booking.Ride.Details(rideId: emmaRide).as(admin).matches(status: assigned, driver: "101 Maria Lopez")
+    Unit.MyShift().as(mariaUnit).matches(
+      state: onJob,
+      job: emmaJob,
+      jobStatus: assigned,
+      pickup: "Texas State Capitol, 1100 Congress Ave, Austin, TX",
+      fare: 27.96,
+    )
+    Unit.Available().as(admin).excludes(unitId: mariaUnit)
+
+test "A unit off duty is not assigned"
+  given
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].Approve(withCallSign: "101").as(admin)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  when
+    [emmaJob].Assign(unitId: mariaUnit).as(admin)
+  then
+    error(wrongState(machine: "state", current: "offline"))
+
+test "An unknown unit is not assigned"
+  given
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  when
+    [emmaJob].Assign(unitId: jamesUnit).as(admin)
+  then
+    error(unknownUnit())
+
+test "The driver goes through the steps, and the emmaRide is completed"
+  given
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].Approve(withCallSign: "101").as(admin)
+    [mariaUnit].GoAvailable().as(mariaUnit)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+    [emmaJob].Assign(unitId: mariaUnit).as(admin)
+    [emmaJob].Arrive().as(mariaUnit)
+    [emmaJob].PickUp().as(mariaUnit)
+  when
+    [emmaJob].Complete().as(mariaUnit)
+  then
+    Booking.Ride.Details(rideId: emmaRide).as(admin).matches(status: completed)
+    Job.Details(jobId: emmaJob).as(admin).matches(status: completed)
+    Unit.MyShift().as(mariaUnit).matches(state: available, job: none)
+    Booking.Ride.History(rideId: emmaRide).as(admin).contains(name: "riderOnBoard")
+
+test "Only the assigned unit goes through the steps"
+  given
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].Approve(withCallSign: "101").as(admin)
+    [james].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(james)
+    [james].Approve(withCallSign: "102").as(admin)
+    [mariaUnit].GoAvailable().as(mariaUnit)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+    [emmaJob].Assign(unitId: mariaUnit).as(admin)
+  when
+    [emmaJob].Arrive().as(jamesUnit)
+  then
+    error(forbidden())
+
+test "A cancelled emmaRide frees its unit"
+  given
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].Approve(withCallSign: "101").as(admin)
+    [mariaUnit].GoAvailable().as(mariaUnit)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+    [emmaJob].Assign(unitId: mariaUnit).as(admin)
+    [emmaJob].Arrive().as(mariaUnit)
+  when
+    [emmaRide].Cancel(cancelReason: "No show").as(admin)
+  then
+    Job.Details(jobId: emmaJob).as(admin).matches(status: cancelled)
+    Unit.MyShift().as(mariaUnit).matches(state: available, job: none)
+
+test "The rider on board, a emmaRide is not cancelled"
+  given
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].Approve(withCallSign: "101").as(admin)
+    [mariaUnit].GoAvailable().as(mariaUnit)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+    [emmaJob].Assign(unitId: mariaUnit).as(admin)
+    [emmaJob].Arrive().as(mariaUnit)
+    [emmaJob].PickUp().as(mariaUnit)
+  when
+    [emmaRide].Cancel(cancelReason: "No show").as(admin)
+  then
+    error(wrongState(machine: "status", current: "onBoard"))

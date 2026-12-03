@@ -1,0 +1,175 @@
+# contexts/Dispatch/job.rr
+
+enum JobStatus
+  open
+  assigned
+  arrived
+  onBoard
+  completed
+  cancelled
+
+value JobRow
+  jobId Job.Id
+  pickup string
+  dropoff string
+  classCode string
+  fare decimal
+  status JobStatus
+  unit string
+  bookedAt timestamp
+
+value JobDetails
+  jobId Job.Id
+  pickup string
+  dropoff string
+  classCode string
+  fare decimal
+  status JobStatus
+  unit string
+  bookedAt timestamp
+
+## What a unit's shift shows of its job
+value JobBrief
+  status JobStatus?
+  pickup string
+  dropoff string
+  fare decimal
+
+## An event of a job's history
+value JobEvent
+  name string
+  at timestamp
+  args map<string, string>
+
+## A job: a booked ride as dispatch sees it. A dispatcher assigns it an
+## available unit; the unit's driver goes through its steps.
+aggregate Job
+  id uuid
+  pickup string
+  dropoff string
+  classCode string
+  fare decimal
+  status JobStatus
+  bookedAt timestamp
+  unit Unit.Id?
+  unitLabel string
+
+  machine(status, [
+    open: [assigned, cancelled],
+    assigned: [arrived, cancelled],
+    arrived: [onBoard, cancelled],
+    onBoard: [completed],
+  ])
+
+  index byStatus(status, desc(bookedAt))
+  index byBookedAt(desc(bookedAt))
+
+  command open(pickupLabel string, dropoffLabel string, inClass string, amount decimal, at timestamp)
+    opened(pickupLabel: pickupLabel, dropoffLabel: dropoffLabel, inClass: inClass, amount: amount, at: at)
+
+  @when(open, assigned, arrived)
+  command close()
+    [unit]?.release()
+    closed()
+
+  ## Assign the job an available unit
+  @when(open)
+  command(Staff, admin) Assign(unitId Unit.Id)
+    prepare
+      let u UnitLabel = Unit.labelOf(unitId: unitId)
+    if !u.found
+      unknownUnit()
+      return
+    [unitId].take(jobId: id)
+    if hasErrors
+      return
+    assigned(unitId: unitId, unitName: u.name, unitCallSign: u.callSign)
+
+  ## The driver is at the pickup
+  @when(assigned)
+  command(unit) Arrive()
+    arrived()
+
+  ## The rider is on board
+  @when(arrived)
+  command(unit) PickUp()
+    pickedUp()
+
+  ## The ride is over
+  @when(onBoard)
+  command(unit) Complete()
+    [unit]?.release()
+    completed()
+
+  event opened(pickupLabel string, dropoffLabel string, inClass string, amount decimal, at timestamp)
+    pickup = pickupLabel
+    dropoff = dropoffLabel
+    classCode = inClass
+    fare = amount
+    bookedAt = at
+    status = open
+
+  event assigned(unitId Unit.Id, unitName string, unitCallSign string)
+    unit = unitId
+    unitLabel = unitCallSign + " " + unitName
+    status = assigned
+
+  event arrived()
+    status = arrived
+
+  event pickedUp()
+    status = onBoard
+
+  event completed()
+    status = completed
+
+  event closed()
+    status = cancelled
+
+  error unknownUnit
+  error notFound
+
+  ## The dispatch board: the jobs, newest first, with their counts by status
+  @sorts(bookedAtDesc: [desc(bookedAt)], bookedAt: [bookedAt])
+  query(Staff, admin) Board(withStatus JobStatus?, order JobBoardSort?, pageReq PageRequest) page<JobRow>
+    return [Job]
+      .filter(status: withStatus)
+      .sort(order)
+      .page(pageReq)
+      .totals(status)
+      .select(JobRow(
+        jobId: id,
+        pickup: pickup,
+        dropoff: dropoff,
+        classCode: classCode,
+        fare: fare,
+        status: status,
+        unit: unitLabel,
+        bookedAt: bookedAt,
+      ))
+
+  ## A job
+  query(Staff, admin) Details(jobId Job.Id) JobDetails
+    let j = [jobId]
+    if j == none
+      notFound()
+      return
+    return JobDetails(
+      jobId: j.id,
+      pickup: j.pickup,
+      dropoff: j.dropoff,
+      classCode: j.classCode,
+      fare: j.fare,
+      status: j.status,
+      unit: j.unitLabel,
+      bookedAt: j.bookedAt,
+    )
+
+  ## The job as its unit's shift shows it; nothing for no job
+  query brief(jobId Job.Id?) JobBrief
+    let j = [jobId]
+    return JobBrief(status: j?.status, pickup: j?.pickup ?? "", dropoff: j?.dropoff ?? "", fare: j?.fare ?? 0)
+
+  ## What happened to the job, newest first
+  query(Staff, admin) History(jobId Job.Id, pageReq PageRequest) page<JobEvent>
+    return history(jobId, pageReq)

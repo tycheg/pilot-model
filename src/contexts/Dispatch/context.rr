@@ -1,4 +1,4 @@
 # contexts/Dispatch
-# The real-time core: units (a driver with a vehicle on duty) and their
-# work state, positions and H3 cells, jobs with offers. Matching is the
-# external system Matching. Stages T1 (manual assignment) and T3.
+# The real-time core: units (an approved driver on duty) and their work
+# state, and jobs, the rides a dispatcher assigns to units (stage T1).
+# Positions, H3 cells, offers and the Matching robot come at T3.

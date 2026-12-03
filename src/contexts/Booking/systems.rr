@@ -1,0 +1,21 @@
+# contexts/Booking/systems.rr
+# The external systems a booking reads: addresses and routes of the metro
+# area's map (OpenStreetMap through Photon and OSRM in pilot-integrations).
+
+## The address search service
+role geocoder
+
+## The routing service
+role routing
+
+## Address search
+external(geocoder) Geocoder
+  ## The places whose address matches the text, best first
+  @cache(1h)
+  query suggest(text string) list<Place>
+
+## Routes by road
+external(routing) Routing
+  ## The route by road between two points
+  @cache(1h)
+  query route(fromLat float, fromLon float, toLat float, toLon float) Route

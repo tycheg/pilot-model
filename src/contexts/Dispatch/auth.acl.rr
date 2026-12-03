@@ -1,0 +1,7 @@
+# contexts/Dispatch/auth.acl.rr
+# A signed-in user acts as a unit, a driver on duty, and as staff, whose
+# roles say what they may do here.
+
+acl Auth
+  actor Unit = Auth.User
+  actor Staff = Auth.User

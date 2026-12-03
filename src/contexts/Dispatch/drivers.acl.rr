@@ -1,0 +1,10 @@
+# contexts/Dispatch/drivers.acl.rr
+# A driver of Drivers is a unit here: the same uuid. An approved driver
+# may go on duty.
+
+acl Drivers
+  actor Unit = Drivers.Driver
+
+  ## The office approved the driver: the unit may go on duty
+  on Drivers.Driver.approved
+    [Unit.Id(id)].enlist(unitName: driverName, unitCallSign: withCallSign)

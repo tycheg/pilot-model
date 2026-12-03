@@ -1,0 +1,19 @@
+# contexts/Booking/dispatch.acl.rr
+# Dispatch's job is the ride's: the same uuid. Its steps are the ride's.
+
+acl Dispatch
+  ## A dispatcher assigned a driver
+  on Dispatch.Job.assigned
+    [Ride.Id(id)].assign(driverName: unitName, driverCallSign: unitCallSign)
+
+  ## The driver is at the pickup
+  on Dispatch.Job.arrived
+    [Ride.Id(id)].arrive()
+
+  ## The rider is on board
+  on Dispatch.Job.pickedUp
+    [Ride.Id(id)].board()
+
+  ## The driver completed the ride
+  on Dispatch.Job.completed
+    [Ride.Id(id)].complete()

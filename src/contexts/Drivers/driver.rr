@@ -1,0 +1,142 @@
+# contexts/Drivers/driver.rr
+
+enum DriverStatus
+  applied
+  approved
+  rejected
+
+value DriverRow
+  driverId Driver.Id
+  name string
+  phone string
+  callSign string
+  status DriverStatus
+  appliedAt timestamp
+
+value DriverDetails
+  driverId Driver.Id
+  driverName string
+  driverPhone string
+  callSign string
+  status DriverStatus
+  appliedAt timestamp
+  rejection string
+
+## A driver: a person who applied to drive for the company and whose
+## application the office reviews. An approved driver has a call sign,
+## unique in the company, by which dispatchers know them.
+actor Driver
+  id uuid
+  name string
+  @personal phone string?
+  callSign string?
+  status DriverStatus
+  appliedAt timestamp
+  rejection string
+
+  machine(status, [
+    applied: [approved, rejected],
+    rejected: [applied],
+  ])
+
+  @unique(callSignTaken)
+  index byCallSign(callSign)
+
+  index byStatus(status, desc(appliedAt))
+  index byAppliedAt(desc(appliedAt))
+
+  ## Apply to drive for the company; a rejected driver may apply again
+  command(self) Apply(driverName string, driverPhone string)
+    if status != applied && status != rejected && [id]
+      alreadyDriving()
+      return
+    if driverName.trim() == ""
+      nameRequired()
+    if !driverPhone.matches("\\+[0-9]{{8,15}}")
+      badPhone()
+    if hasErrors
+      return
+    applied(driverName: driverName.trim(), driverPhone: driverPhone, at: now)
+
+  ## Approve the application and give the driver a call sign
+  @when(applied)
+  command(Staff, admin) Approve(withCallSign string)
+    if !withCallSign.matches("[0-9]{{1,5}}")
+      badCallSign(callSign: withCallSign)
+      return
+    approved(withCallSign: withCallSign, driverName: name)
+
+  ## Reject the application, saying why
+  @when(applied)
+  command(Staff, admin) Reject(reason string)
+    if reason.trim() == ""
+      reasonRequired()
+      return
+    rejected(reason: reason.trim())
+
+  event applied(driverName string, driverPhone string, at timestamp)
+    name = driverName
+    phone = driverPhone
+    appliedAt = at
+    rejection = ""
+    status = applied
+
+  event approved(withCallSign string, driverName string)
+    callSign = withCallSign
+    status = approved
+
+  event rejected(reason string)
+    rejection = reason
+    status = rejected
+
+  error alreadyDriving
+  error nameRequired
+  error badPhone
+  error badCallSign(callSign string)
+  error callSignTaken
+  error reasonRequired
+  error notFound
+
+  ## The drivers and the applications, newest first
+  @sorts(appliedAtDesc: [desc(appliedAt)], appliedAt: [appliedAt])
+  query(Staff, admin) Drivers(withStatus DriverStatus?, order DriverDriversSort?, pageReq PageRequest) page<DriverRow>
+    return [Driver]
+      .filter(status: withStatus)
+      .sort(order)
+      .page(pageReq)
+      .totals(status)
+      .select(DriverRow(
+        driverId: id,
+        name: name,
+        phone: phone ?? "",
+        callSign: callSign ?? "",
+        status: status,
+        appliedAt: appliedAt,
+      ))
+
+  ## A driver
+  query(Staff, admin) Details(driverId Driver.Id) DriverDetails
+    let d = [driverId]
+    if d == none
+      notFound()
+      return
+    return details(d: d)
+
+  ## The driver's own application
+  query(Driver) Me() DriverDetails
+    let d = [me]
+    if d == none
+      notFound()
+      return
+    return details(d: d)
+
+  rule details(d Driver) DriverDetails
+    return DriverDetails(
+      driverId: d.id,
+      driverName: d.name,
+      driverPhone: d.phone ?? "",
+      callSign: d.callSign ?? "",
+      status: d.status,
+      appliedAt: d.appliedAt,
+      rejection: d.rejection,
+    )

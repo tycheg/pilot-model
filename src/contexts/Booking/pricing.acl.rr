@@ -1,0 +1,7 @@
+# contexts/Booking/pricing.acl.rr
+
+acl Pricing
+  ## The fare of a route in a vehicle class
+  query fareOf(classCode string, meters int, seconds int) RideFare
+    let f = Pricing.RateCard.fareOf(classCode: classCode, meters: meters, seconds: seconds)
+    return RideFare(found: f.found, amount: f.amount)

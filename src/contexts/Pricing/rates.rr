@@ -1,0 +1,83 @@
+# contexts/Pricing/rates.rr
+
+value RateRow
+  classCode string
+  baseFare decimal
+  perMile decimal
+  perMinute decimal
+  minimumFare decimal
+
+value RateDetails
+  classCode string
+  baseFare decimal
+  perMile decimal
+  perMinute decimal
+  minimumFare decimal
+
+## The fare of a ride: in dollars, with the distance and time it is for;
+## found is false when the class has no rates
+value Fare
+  found bool
+  amount decimal
+  meters int
+  seconds int
+
+## The rates of a vehicle class, in dollars: a base fare, per mile and per
+## minute of the route, and a minimum. The card of a class is keyed by the
+## class's code, as Fleet names it.
+aggregate RateCard
+  id string
+  base decimal
+  mile decimal
+  minute decimal
+  minimum decimal
+
+  index byClass(id)
+
+  ## Set the rates of a vehicle class
+  command(Staff, admin) Set(baseFare decimal, perMile decimal, perMinute decimal, minimumFare decimal)
+    if baseFare < 0 || perMile < 0 || perMinute < 0 || minimumFare < 0
+      negativeRate()
+      return
+    ratesSet(baseFare: baseFare, perMile: perMile, perMinute: perMinute, minimumFare: minimumFare)
+
+  event ratesSet(baseFare decimal, perMile decimal, perMinute decimal, minimumFare decimal)
+    base = baseFare
+    mile = perMile
+    minute = perMinute
+    minimum = minimumFare
+
+  error negativeRate
+  error notFound
+
+  ## The rate cards, by class
+  query(Staff, admin) Cards(pageReq PageRequest) page<RateRow>
+    return [RateCard]
+      .sort(id)
+      .page(pageReq)
+      .select(RateRow(classCode: string(id), baseFare: base, perMile: mile, perMinute: minute, minimumFare: minimum))
+
+  ## A rate card
+  query(Staff, admin) Details(classCode string) RateDetails
+    let c = [RateCard.Id(classCode)]
+    if c == none
+      notFound()
+      return
+    return RateDetails(
+      classCode: string(c.id),
+      baseFare: c.base,
+      perMile: c.mile,
+      perMinute: c.minute,
+      minimumFare: c.minimum,
+    )
+
+  ## The fare of a route of the class: the base fare, the miles and the
+  ## minutes at their rates, not under the minimum, to the cent
+  query fareOf(classCode string, meters int, seconds int) Fare
+    let c = [RateCard.Id(classCode)]
+    if c == none
+      return Fare(found: false, amount: 0, meters: meters, seconds: seconds)
+    let miles = decimal(meters) / 1609.344
+    let minutes = decimal(seconds) / 60
+    let amount = round(c.base + c.mile * miles + c.minute * minutes, 2)
+    return Fare(found: true, amount: max(amount, c.minimum), meters: meters, seconds: seconds)

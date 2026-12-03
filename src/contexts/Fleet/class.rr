@@ -238,6 +238,23 @@ aggregate VehicleClass(Archivable<Staff>)
         names = names.with(x.name)
     return Labels(names: names)
 
+  ## The classes offered for rides, by position: for the contexts that
+  ## book them
+  query offered() list<ClassRow>
+    return [VehicleClass]
+      .filter(archived: false)
+      .sort(position)
+      .limit(50)
+      .select(ClassRow(
+        classId: id,
+        code: code,
+        name: name,
+        group: group,
+        groupName: ClassGroup.nameOf(groupId: group).name,
+        position: position,
+        archived: archived,
+      ))
+
   ## Classes for a picker: the ones in use
   query(Staff, admin) Find(text string?) list<ClassRow>
     return [VehicleClass]
