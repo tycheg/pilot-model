@@ -15,7 +15,7 @@ Access: a signed-in user of the identity provider (the module `Auth`) acts as an
 
 The app is `Office` (stage T0: the company, the staff and the reference data). Every public command and query is covered by acceptance tests on `memory`, `api` and `web`, and `--coverage` reports no UI place no test went through.
 
-The model runs on the taxi platform image: the engine with its own adapters and the UI build with own primitives. `reasonr.yaml` sets the sources (`src`) and the image (`taxi-engine` of the needed version); `reasonr` takes it locally or from the platform registry, otherwise it says where to get it; [pilot-platform](https://github.com/tycheg/pilot-platform) builds it (`make images` there). A product engineer needs `reasonr` (the compiler) and Docker; `--driver web` also needs `reasonrd` with a browser (`make tools` installs both, the browser — `reasonrd web install`):
+The model runs on the Fareline platform image: the engine with its own adapters and the UI build with own primitives. `reasonr.yaml` sets the sources (`src`) and the image (`fareline-engine` of the needed version); `reasonr` takes it locally or from the platform registry, otherwise it says where to get it; [pilot-platform](https://github.com/tycheg/pilot-platform) builds it (`make images` there). A product engineer needs `reasonr` (the compiler) and Docker; `--driver web` also needs `reasonrd` with a browser (`make tools` installs both, the browser — `reasonrd web install`):
 
 ```sh
 make tools                              # reasonr and reasonrd of the released framework into $(go env GOPATH)/bin
