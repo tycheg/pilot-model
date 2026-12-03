@@ -47,7 +47,7 @@ test "An archived tag is not offered, and a restored one is"
   when
     [night].Restore().as(admin)
   then
-    Tag.Find().as(admin).contains(tagId: night)
+    Tag.Tags(showArchived: false).as(admin).contains(tagId: night)
 
 test "An archived tag is not offered"
   given
@@ -55,8 +55,16 @@ test "An archived tag is not offered"
   when
     [night].Archive().as(admin)
   then
-    Tag.Find().as(admin).excludes(tagId: night)
-    Tag.Tags(showArchived: true).as(admin).contains(tagId: night)
+    Tag.Tags(showArchived: false).as(admin).excludes(tagId: night)
+
+test "The archived tags are listed apart"
+  given
+    [night].Add(tagName: "Night shift", tagHex: "#1E40AF").as(admin)
+    [night].Archive().as(admin)
+  when
+    Tag.Tags(showArchived: true).as(admin)
+  then
+    contains(tagId: night)
 
 test "An employee is tagged"
   given
@@ -128,7 +136,15 @@ test "An archived work schedule is not offered, and a restored one is"
   when
     [weekends].Restore().as(admin)
   then
-    WorkSchedule.Find().as(admin).contains(scheduleId: weekends)
+    WorkSchedule.Schedules().as(admin).contains(scheduleId: weekends, archived: false)
+
+test "A work schedule is archived"
+  given
+    [weekends].Add(scheduleName: "Weekends", scheduleHours: []).as(admin)
+  when
+    [weekends].Archive().as(admin)
+  then
+    WorkSchedule.Details(scheduleId: weekends).as(admin).matches(archived: true)
 
 test "An employee follows a work schedule"
   given

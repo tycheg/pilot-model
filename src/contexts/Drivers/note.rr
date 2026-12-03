@@ -5,6 +5,12 @@ value NoteRow
   text string
   at timestamp
 
+value NoteDetails
+  noteId Note.Id
+  noteText string
+  writtenAt timestamp
+  driverName string
+
 ## A dispatcher's note about a driver: a complaint, a warning, a thanks
 aggregate Note
   id uuid
@@ -40,6 +46,19 @@ aggregate Note
 
   error textRequired
   error notFound
+
+  ## A note
+  query(Staff, admin) Details(noteId Note.Id) NoteDetails
+    let n = [noteId]
+    if n == none || n.removed
+      notFound()
+      return
+    return NoteDetails(
+      noteId: noteId,
+      noteText: n.text,
+      writtenAt: n.writtenAt,
+      driverName: Driver.nameOf(driverId: n.driver).name,
+    )
 
   ## The notes about a driver, newest first
   query(Staff, admin) Notes(aboutDriver Driver.Id, pageReq PageRequest) page<NoteRow>

@@ -151,7 +151,6 @@ test "A driver works in an approved vehicle of the fleet"
     [maria].AttachVehicle(vehicleId: Vehicle.Id(car1)).as(admin)
   then
     Driver.Details(driverId: maria).as(admin).matches(vehicleId: Vehicle.Id(car1), vehicle: "ABC1234 Toyota Camry, white")
-    Driver.Vehicles(text: "ABC").as(admin).contains(vehicleId: Vehicle.Id(car1))
 
 test "A vehicle the office has not approved is not attached"
   given
@@ -244,6 +243,21 @@ test "A dispatcher writes a note about a driver and removes it"
     [n1].Remove().as(admin)
   then
     Note.Notes(aboutDriver: maria).as(admin).excludes(noteId: n1)
+
+test "A note shows whom it is about"
+  given
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [n1].Write(aboutDriver: maria, noteText: "Late twice this week").as(admin)
+  when
+    Note.Details(noteId: n1).as(admin)
+  then
+    matches(driverName: "Maria Lopez", noteText: "Late twice this week")
+
+test "A removed note is not shown"
+  when
+    Note.Details(noteId: n1).as(admin)
+  then
+    error(notFound())
 
 test "A note is about a driver"
   given

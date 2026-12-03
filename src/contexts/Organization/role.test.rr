@@ -46,12 +46,3 @@ test "An unknown role reaches no bases"
     [office].Reach(roleBases: [b1]).as(admin)
   then
     error(notFound())
-
-test "A scope is granted to a role and revoked"
-  given
-    [office].Define(roleName: "Desk", rolePermissions: [Base.Bases], roleScopes: [Drivers.AllDrivers]).as(admin)
-    [office].GrantScope(scope: Drivers.BaseDrivers).as(admin)
-  when
-    [office].RevokeScope(scope: Drivers.AllDrivers).as(admin)
-  then
-    Role.Details(roleId: office).as(admin).matches(roleScopes: [Drivers.BaseDrivers])

@@ -476,6 +476,10 @@ actor Driver
   query(Driver) Me() DriverDetails
     return Driver.detailsOf(driverId: me)
 
+  ## The driver's name; none for no driver
+  query nameOf(driverId Driver.Id?) Label
+    return Label(name: [driverId]?.name ?? "")
+
   ## A driver's record; empty for no driver
   query detailsOf(driverId Driver.Id) DriverDetails
     let d = [driverId]

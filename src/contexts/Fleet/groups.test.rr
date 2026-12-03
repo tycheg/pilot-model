@@ -48,7 +48,7 @@ test "An archived pay plan is not offered"
     [carPlan].Add(planName: "Company car", planFee: 45.00).as(admin)
     [carPlan].Archive().as(admin)
   when
-    PayPlan.Find().as(admin)
+    PayPlan.Plans(showArchived: false).as(admin)
   then
     excludes(planId: carPlan)
 
@@ -59,7 +59,7 @@ test "An archived pay plan is restored"
   when
     [carPlan].Restore().as(admin)
   then
-    PayPlan.Find().as(admin).contains(planId: carPlan)
+    PayPlan.Plans(showArchived: false).as(admin).contains(planId: carPlan)
 
 test "A type of vehicle groups is added and renamed"
   given
@@ -105,7 +105,7 @@ test "An archived type is not offered, and a restored one is"
   when
     [owned].Restore().as(admin)
   then
-    VehicleGroupType.Find().as(admin).contains(typeId: owned)
+    VehicleGroupType.Types().as(admin).contains(typeId: owned, archived: false)
 
 test "A vehicle group works on its type's and plan's terms"
   given
@@ -130,7 +130,7 @@ test "A vehicle group works on its type's and plan's terms"
       groupBalanceLimit: -50.00,
       classNames: ["Economy"],
     )
-    VehicleGroup.Groups().as(admin).contains(groupId: g1, typeName: "Company-owned", planName: "Company car")
+    VehicleGroup.Groups(showArchived: false).as(admin).contains(groupId: g1, typeName: "Company-owned", planName: "Company car")
 
 test "A vehicle group has a name, a priority to 100 and terms in use"
   given
@@ -174,4 +174,28 @@ test "An archived vehicle group is not offered, and a restored one is"
   when
     [g1].Restore().as(admin)
   then
-    VehicleGroup.Find().as(admin).contains(groupId: g1)
+    VehicleGroup.Groups(showArchived: false).as(admin).contains(groupId: g1)
+
+test "A pay plan is archived"
+  given
+    [carPlan].Add(planName: "Company car", planFee: 45.00).as(admin)
+  when
+    [carPlan].Archive().as(admin)
+  then
+    PayPlan.Details(planId: carPlan).as(admin).matches(archived: true)
+
+test "A type of vehicle groups is archived"
+  given
+    [owned].Add(typeName: "Company-owned").as(admin)
+  when
+    [owned].Archive().as(admin)
+  then
+    VehicleGroupType.Details(typeId: owned).as(admin).matches(archived: true)
+
+test "A vehicle group is archived"
+  given
+    [g1].Add(groupName: "Company cars", groupPriority: 50, groupBalanceLimit: 0, allowed: []).as(admin)
+  when
+    [g1].Archive().as(admin)
+  then
+    VehicleGroup.Groups(showArchived: true).as(admin).contains(groupId: g1)

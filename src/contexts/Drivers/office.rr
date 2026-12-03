@@ -72,13 +72,20 @@ screen DriverCard(driverId Driver.Id)
   Section(label: "Notes")
     Toolbar
       Edit([new Note.Id].Write(aboutDriver: driverId), label: "Write a note")
-    Table(Note.Notes(aboutDriver: driverId), live: true)
+    Table(Note.Notes(aboutDriver: driverId), live: true, onOpen: NoteCard)
       Columns
         at
         text
-      RowActions
-        Confirm(Note.Remove, label: "Remove")
   Section(label: "History")
     Timeline(Driver.History, live: true)
       name
       at
+
+@title("Note")
+screen NoteCard(noteId Note.Id)
+  Card(Note.Details)
+    driverName
+    writtenAt
+    noteText
+    Actions
+      Confirm(Note.Remove, label: "Remove")
