@@ -96,7 +96,7 @@ test "Two makes may have models of one name"
   when
     [camry2].Add(ofMake: ford, modelName: "Transit").as(admin)
   then
-    VehicleModel.Details(modelId: camry2).as(admin).matches(ofMake: ford, modelName: "Transit")
+    VehicleModel.Details(modelId: camry2).as(admin).matches(ofMake: ford, makeName: "Ford", modelName: "Transit")
 
 test "A model is renamed"
   given
@@ -191,6 +191,7 @@ test "An administrator adds a class to a group"
       code: "economy",
       className: "Economy",
       inGroup: cars,
+      groupName: "Cars",
       atPosition: 1,
       accepted: [],
     )
@@ -247,7 +248,7 @@ test "A comfort vehicle also takes economy rides"
   when
     [comfort].Accept(accepted: [economy]).as(admin)
   then
-    VehicleClass.Details(classId: comfort).as(admin).matches(accepted: [economy])
+    VehicleClass.Details(classId: comfort).as(admin).matches(accepted: [economy], acceptedNames: ["Economy"])
 
 test "A class does not accept itself or unknown classes"
   given

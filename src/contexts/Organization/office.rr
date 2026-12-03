@@ -79,10 +79,10 @@ screen EmployeeCard(employeeId Employee.Id)
     employeeName
     email
     phone
-    toBase
+    baseName
     status
     joinedAt
-    assigned
+    roleNames
     Actions
       Edit(Employee.Rename, label: "Rename")
       Edit(Employee.MoveToBase, label: "Move to a base")
@@ -137,7 +137,7 @@ screen MyProfile
     employeeName
     email
     phone
-    toBase
+    baseName
     status
     Actions
       Edit(Employee.UpdateContacts(newEmail: email, newPhone: phone), label: "Contacts")

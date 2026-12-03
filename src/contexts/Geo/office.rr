@@ -40,7 +40,7 @@ screen CityCard(cityId City.Id)
   Card(City.Details)
     cityName
     code
-    inRegion
+    regionName
     cityCenter
     archived
     Actions

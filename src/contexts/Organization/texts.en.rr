@@ -37,3 +37,5 @@ texts en
   Role.notFound "The role is not found"
   BaseRow.cityName "City"
   EmployeeRow.baseName "Base"
+  EmployeeDetails.baseName "Base"
+  EmployeeDetails.roleNames "Roles"

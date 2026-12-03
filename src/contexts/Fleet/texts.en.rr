@@ -37,3 +37,6 @@ texts en
   VehicleClass.notArchived "The class is not archived"
   ClassRow.groupName "Group"
   ModelRow.makeName "Make"
+  ClassDetails.groupName "Group"
+  ClassDetails.acceptedNames "Also takes the rides of"
+  ModelDetails.makeName "Make"

@@ -98,8 +98,10 @@ value ClassDetails
   code string
   className string
   inGroup ClassGroup.Id?
+  groupName string
   atPosition int
   accepted set<VehicleClass.Id>
+  acceptedNames list<string>
   archived bool
 
 ## A class of service a rider books and a vehicle is approved for:
@@ -219,10 +221,21 @@ aggregate VehicleClass(Archivable<Staff>)
       code: c.code,
       className: c.name,
       inGroup: c.group,
+      groupName: ClassGroup.nameOf(groupId: c.group).name,
       atPosition: c.position,
       accepted: c.accepts,
+      acceptedNames: VehicleClass.namesOf(classIds: c.accepts).names,
       archived: c.archived,
     )
+
+  ## The classes' names, for a card; a removed class is left out
+  query namesOf(classIds set<VehicleClass.Id>) Labels
+    let names list<string> = []
+    for c in classIds
+      let x = [c]
+      if x != none
+        names = names.with(x.name)
+    return Labels(names: names)
 
   ## Classes for a picker: the ones in use
   query(Staff, admin) Find(text string?) list<ClassRow>

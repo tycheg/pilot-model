@@ -18,9 +18,9 @@ screen VehicleClassCard(classId VehicleClass.Id)
   Card(VehicleClass.Details)
     className
     code
-    inGroup
+    groupName
     atPosition
-    accepted
+    acceptedNames
     archived
     Actions
       Edit(VehicleClass.Change, label: "Edit")
@@ -84,7 +84,7 @@ screen VehicleModels
 screen VehicleModelCard(modelId VehicleModel.Id)
   Card(VehicleModel.Details)
     modelName
-    ofMake
+    makeName
     archived
     Actions
       Edit(VehicleModel.Rename, label: "Rename")

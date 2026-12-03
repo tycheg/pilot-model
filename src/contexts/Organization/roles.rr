@@ -43,6 +43,15 @@ aggregate Role(std.Role<admin>)
 
   error notFound
 
+  ## The roles' names, for a card; a removed role is left out
+  query namesOf(roleIds set<Role.Id>) Labels
+    let names list<string> = []
+    for r in roleIds
+      let x = [r]
+      if x != none
+        names = names.with(x.name)
+    return Labels(names: names)
+
   ## Roles for a picker
   query(Employee, admin) Find(text string?) list<RoleRow>
     return [Role]

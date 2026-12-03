@@ -13,6 +13,7 @@ value CityDetails
   code string
   cityName string
   inRegion Region.Id?
+  regionName string
   cityCenter GeoPoint
   archived bool
 
@@ -123,6 +124,7 @@ aggregate City(Archivable<Staff>)
       code: c.code,
       cityName: c.name,
       inRegion: c.region,
+      regionName: Region.nameOf(regionId: c.region).name,
       cityCenter: c.center,
       archived: c.archived,
     )

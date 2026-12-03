@@ -118,7 +118,7 @@ test "Assigned roles give their permissions"
   when
     [e1].AssignRoles(assigned: [hr]).as(admin)
   then
-    Employee.Details(employeeId: e1).as(e1).matches(assigned: [hr])
+    Employee.Details(employeeId: e1).as(e1).matches(assigned: [hr], roleNames: ["HR"])
 
 test "Unknown roles are not assigned"
   given
@@ -166,7 +166,7 @@ test "An employee moves to a base"
   when
     [e1].MoveToBase(toBase: north).as(admin)
   then
-    Employee.Details(employeeId: e1).as(admin).matches(toBase: north)
+    Employee.Details(employeeId: e1).as(admin).matches(toBase: north, baseName: "North Lamar")
 
 test "An employee does not move to an unknown base"
   given

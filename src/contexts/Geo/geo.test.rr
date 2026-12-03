@@ -100,7 +100,7 @@ test "A city moves to another region"
   when
     [roundRock].Change(cityName: "Round Rock", inRegion: hill, cityCenter: roundRockCenter).as(admin)
   then
-    City.Details(cityId: roundRock).as(admin).matches(inRegion: hill)
+    City.Details(cityId: roundRock).as(admin).matches(inRegion: hill, regionName: "Hill Country")
 
 test "A city stays in its region after the region is archived"
   given

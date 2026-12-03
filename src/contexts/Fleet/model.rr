@@ -10,6 +10,7 @@ value ModelRow
 value ModelDetails
   modelId VehicleModel.Id
   ofMake VehicleMake.Id?
+  makeName string
   modelName string
   archived bool
 
@@ -91,7 +92,13 @@ aggregate VehicleModel(Archivable<Staff>)
     if m == none
       notFound()
       return
-    return ModelDetails(modelId: modelId, ofMake: m.make, modelName: m.name, archived: m.archived)
+    return ModelDetails(
+      modelId: modelId,
+      ofMake: m.make,
+      makeName: VehicleMake.nameOf(makeId: m.make).name,
+      modelName: m.name,
+      archived: m.archived,
+    )
 
   ## Models for a picker: the ones in use
   query(Staff, admin) Find(text string?) list<ModelRow>

@@ -17,9 +17,11 @@ value EmployeeDetails
   @personal email string?
   @personal phone string?
   toBase Base.Id?
+  baseName string
   status EmployeeStatus
   joinedAt timestamp?
   assigned set<Role.Id>
+  roleNames list<string>
 
 ## A member of the company's staff: an identity provider user with the
 ## same id, whose roles an administrator composes
@@ -191,9 +193,11 @@ actor Employee
       email: e.email,
       phone: e.phone,
       toBase: e.base,
+      baseName: Base.nameOf(baseId: e.base).name,
       status: e.status,
       joinedAt: e.joinedAt,
       assigned: e.roles,
+      roleNames: Role.namesOf(roleIds: e.roles).names,
     )
 
   ## My record
@@ -208,9 +212,11 @@ actor Employee
       email: e.email,
       phone: e.phone,
       toBase: e.base,
+      baseName: Base.nameOf(baseId: e.base).name,
       status: e.status,
       joinedAt: e.joinedAt,
       assigned: e.roles,
+      roleNames: Role.namesOf(roleIds: e.roles).names,
     )
 
   ## Employees for a picker
