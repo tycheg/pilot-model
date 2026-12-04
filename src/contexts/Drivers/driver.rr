@@ -154,12 +154,14 @@ actor Driver
     checkPhoto(photo: licensePhoto)
     if hasErrors
       return
-    licenseSubmitted(newLicense: License(
-      number: licenseNumber.trim().upper(),
-      state: licenseState,
-      expires: licenseExpires,
-      photo: licensePhoto,
-    ))
+    licenseSubmitted(
+      newLicense: License(
+        number: licenseNumber.trim().upper(),
+        state: licenseState,
+        expires: licenseExpires,
+        photo: licensePhoto,
+      ),
+    )
 
   ## Send my passport or state ID with its photo for the office to review
   @title("Send the {idKind} {idNumber}, valid to {idExpires}")
@@ -174,7 +176,9 @@ actor Driver
     checkPhoto(photo: idPhoto)
     if hasErrors
       return
-    idDocumentSubmitted(newIdDocument: IdDocument(kind: idKind, number: idNumber.trim().upper(), expires: idExpires, photo: idPhoto))
+    idDocumentSubmitted(
+      newIdDocument: IdDocument(kind: idKind, number: idNumber.trim().upper(), expires: idExpires, photo: idPhoto),
+    )
 
   command checkPhoto(photo file)
     if !photo.media.startsWith("image/")

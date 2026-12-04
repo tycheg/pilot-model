@@ -85,10 +85,13 @@ test "An employee is tagged with the company's tags"
 
 test "A work schedule has the hours of its days"
   when
-    [dayShift].Add(scheduleName: " Day shift ", scheduleHours: [
-      DayHours(day: 1, from: time"07:00", to: time"19:00"),
-      DayHours(day: 2, from: time"07:00", to: time"19:00"),
-    ]).as(admin)
+    [dayShift].Add(
+      scheduleName: " Day shift ",
+      scheduleHours: [
+        DayHours(day: 1, from: time"07:00", to: time"19:00"),
+        DayHours(day: 2, from: time"07:00", to: time"19:00"),
+      ],
+    ).as(admin)
   then
     WorkSchedule.Details(scheduleId: dayShift).as(admin).matches(scheduleName: "Day shift", archived: false)
     WorkSchedule.Schedules().as(admin).contains(scheduleId: dayShift, name: "Day shift")
@@ -111,9 +114,14 @@ test "A work schedule's hours change"
   given
     [weekends].Add(scheduleName: "Weekends", scheduleHours: []).as(admin)
   when
-    [weekends].Change(scheduleName: "Weekends", scheduleHours: [DayHours(day: 6, from: time"08:00", to: time"20:00")]).as(admin)
+    [weekends].Change(
+      scheduleName: "Weekends",
+      scheduleHours: [DayHours(day: 6, from: time"08:00", to: time"20:00")],
+    ).as(admin)
   then
-    WorkSchedule.Details(scheduleId: weekends).as(admin).matches(scheduleHours: [DayHours(day: 6, from: time"08:00", to: time"20:00")])
+    WorkSchedule.Details(scheduleId: weekends).as(admin).matches(
+      scheduleHours: [DayHours(day: 6, from: time"08:00", to: time"20:00")],
+    )
 
 test "A work schedule changes to a name"
   given

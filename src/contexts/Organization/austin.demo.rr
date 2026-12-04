@@ -252,17 +252,23 @@ test "Fareline in Austin"
     [new Tag.Id].Add(tagName: "Trainee", tagHex: "#B45309").as(admin)
     [new Tag.Id].Add(tagName: "Airport", tagHex: "#166534").as(admin)
     let dayShift = new WorkSchedule.Id
-    [dayShift].Add(scheduleName: "Day shift", scheduleHours: [
-      DayHours(day: 1, from: time"07:00", to: time"19:00"),
-      DayHours(day: 2, from: time"07:00", to: time"19:00"),
-      DayHours(day: 3, from: time"07:00", to: time"19:00"),
-      DayHours(day: 4, from: time"07:00", to: time"19:00"),
-      DayHours(day: 5, from: time"07:00", to: time"19:00"),
-    ]).as(admin)
-    [new WorkSchedule.Id].Add(scheduleName: "Weekends", scheduleHours: [
-      DayHours(day: 6, from: time"08:00", to: time"20:00"),
-      DayHours(day: 7, from: time"08:00", to: time"20:00"),
-    ]).as(admin)
+    [dayShift].Add(
+      scheduleName: "Day shift",
+      scheduleHours: [
+        DayHours(day: 1, from: time"07:00", to: time"19:00"),
+        DayHours(day: 2, from: time"07:00", to: time"19:00"),
+        DayHours(day: 3, from: time"07:00", to: time"19:00"),
+        DayHours(day: 4, from: time"07:00", to: time"19:00"),
+        DayHours(day: 5, from: time"07:00", to: time"19:00"),
+      ],
+    ).as(admin)
+    [new WorkSchedule.Id].Add(
+      scheduleName: "Weekends",
+      scheduleHours: [
+        DayHours(day: 6, from: time"08:00", to: time"20:00"),
+        DayHours(day: 7, from: time"08:00", to: time"20:00"),
+      ],
+    ).as(admin)
     [new Employee.Id].Enroll(employeeName: faker.name(), withRoles: [hrRole]).as(admin)
     [new Invitation.Id].Invite(personName: faker.name(), toBase: southBase, withRoles: [agent]).as(admin)
     [carGroup].Add(groupName: "Cars").as(admin)
@@ -340,7 +346,14 @@ test "Fareline in Austin"
     # duty, one waiting for the office's review, one rejected.
     let models = [camryModel, priusModel, siennaModel, camryModel, priusModel, siennaModel]
     let colors = [whiteColor, blackColor, silverColor, silverColor, whiteColor, blackColor]
-    let drivers = [firstDriver, new Drivers.Driver.Id, new Drivers.Driver.Id, new Drivers.Driver.Id, new Drivers.Driver.Id, new Drivers.Driver.Id]
+    let drivers = [
+      firstDriver,
+      new Drivers.Driver.Id,
+      new Drivers.Driver.Id,
+      new Drivers.Driver.Id,
+      new Drivers.Driver.Id,
+      new Drivers.Driver.Id,
+    ]
     for k in range(6)
       let d = drivers.at(k) ?? firstDriver
       let car = new Fleet.Vehicle.Id
@@ -389,7 +402,10 @@ test "Fareline in Austin"
       else if k == 5
         [d].Reject(reason: "The license has expired").as(admin)
     [firstDriver].SetTags(tagged: [Drivers.Tag.Id(nightTag)]).as(admin)
-    [new Drivers.Note.Id].Write(aboutDriver: firstDriver, noteText: "Riders praise her: on time, the car is clean").as(admin)
+    [new Drivers.Note.Id].Write(
+      aboutDriver: firstDriver,
+      noteText: "Riders praise her: on time, the car is clean",
+    ).as(admin)
     # Rides: one assigned to the first unit, two waiting on the board.
     [firstRide].Book(
       riderName: "Emma Wilson",

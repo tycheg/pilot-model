@@ -14,10 +14,25 @@ test "An approved driver goes on duty and off it"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(maria)
-    [maria].SubmitIdDocument(idKind: Drivers.IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
   when
     [mariaUnit].GoAvailable().as(maria)
@@ -41,10 +56,25 @@ test "Off duty, a unit is not offered to the dispatcher"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(maria)
-    [maria].SubmitIdDocument(idKind: Drivers.IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [mariaUnit].GoAvailable().as(maria)
   when
@@ -70,10 +100,25 @@ test "A dispatcher assigns an available unit"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(maria)
-    [maria].SubmitIdDocument(idKind: Drivers.IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [mariaUnit].GoAvailable().as(maria)
     [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
@@ -102,10 +147,25 @@ test "A unit off duty is not assigned"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(maria)
-    [maria].SubmitIdDocument(idKind: Drivers.IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [emmaRide].Book(
@@ -139,10 +199,25 @@ test "The driver goes through the steps, and the ride is completed"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(maria)
-    [maria].SubmitIdDocument(idKind: Drivers.IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [mariaUnit].GoAvailable().as(maria)
     [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
@@ -170,10 +245,25 @@ test "The driver arrives at the pickup"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(maria)
-    [maria].SubmitIdDocument(idKind: Drivers.IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [mariaUnit].GoAvailable().as(maria)
     [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
@@ -194,10 +284,25 @@ test "The rider gets on board"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(maria)
-    [maria].SubmitIdDocument(idKind: Drivers.IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [mariaUnit].GoAvailable().as(maria)
     [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
@@ -219,14 +324,39 @@ test "Only the assigned unit goes through the steps"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(maria)
-    [maria].SubmitIdDocument(idKind: Drivers.IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [james].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(james)
-    [james].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(james)
-    [james].SubmitIdDocument(idKind: Drivers.IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(james)
+    [james].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(james)
+    [james].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(james)
     [james].Approve(withCallSign: "102", atBase: lamar).as(admin)
     [mariaUnit].GoAvailable().as(maria)
     [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
@@ -247,10 +377,25 @@ test "A cancelled ride frees its unit"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(maria)
-    [maria].SubmitIdDocument(idKind: Drivers.IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [mariaUnit].GoAvailable().as(maria)
     [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
@@ -273,10 +418,25 @@ test "The rider on board, a ride is not cancelled"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(maria)
-    [maria].SubmitIdDocument(idKind: Drivers.IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [mariaUnit].GoAvailable().as(maria)
     [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
@@ -299,10 +459,25 @@ test "A suspended driver's unit goes off duty and stays off"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(maria)
-    [maria].SubmitIdDocument(idKind: Drivers.IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [mariaUnit].GoAvailable().as(maria)
     [maria].Suspend(reason: "A rider's complaint").as(admin)
@@ -316,10 +491,25 @@ test "A reinstated driver goes on duty again"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(maria)
-    [maria].SubmitIdDocument(idKind: Drivers.IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [maria].Deactivate(reason: "Left", forGood: false).as(admin)
     [maria].Reactivate().as(admin)

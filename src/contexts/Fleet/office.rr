@@ -232,17 +232,20 @@ screen VehicleCard(vehicleId Vehicle.Id)
     Actions
       Button(Vehicle.Approve, label: "Approve", visible: review == pending)
       Edit(Vehicle.Reject, label: "Reject", visible: review == pending)
-      Edit(Vehicle.Change(
-        vehiclePlate: vehiclePlate,
-        ofModel: ofModel,
-        inColor: inColor,
-        inClass: inClass,
-        madeIn: madeIn,
-        vehicleVin: vehicleVin,
-        inGroup: inGroup,
-        atBase: atBase,
-        vehiclePhotos: vehiclePhotos,
-      ), label: "Edit")
+      Edit(
+        Vehicle.Change(
+          vehiclePlate: vehiclePlate,
+          ofModel: ofModel,
+          inColor: inColor,
+          inClass: inClass,
+          madeIn: madeIn,
+          vehicleVin: vehicleVin,
+          inGroup: inGroup,
+          atBase: atBase,
+          vehiclePhotos: vehiclePhotos,
+        ),
+        label: "Edit",
+      )
       Button(Vehicle.Archive, label: "Archive", visible: !archived)
       Button(Vehicle.Restore, label: "Restore", visible: archived)
 
@@ -282,14 +285,17 @@ screen VehicleGroupCard(groupId VehicleGroup.Id)
     classNames
     archived
     Actions
-      Edit(VehicleGroup.Change(
-        groupName: groupName,
-        ofType: ofType,
-        onPlan: onPlan,
-        groupPriority: groupPriority,
-        groupBalanceLimit: groupBalanceLimit,
-        allowed: allowed,
-      ), label: "Edit")
+      Edit(
+        VehicleGroup.Change(
+          groupName: groupName,
+          ofType: ofType,
+          onPlan: onPlan,
+          groupPriority: groupPriority,
+          groupBalanceLimit: groupBalanceLimit,
+          allowed: allowed,
+        ),
+        label: "Edit",
+      )
       Button(VehicleGroup.Archive, label: "Archive", visible: !archived)
       Button(VehicleGroup.Restore, label: "Restore", visible: archived)
 

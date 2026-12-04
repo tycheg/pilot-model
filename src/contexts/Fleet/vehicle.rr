@@ -101,8 +101,20 @@ aggregate Vehicle(Archivable<Staff>)
     vehiclePhotos list<file>,
   )
     prepare
-      let spec VehicleSpec = Vehicle.specOf(ofModel: ofModel, inColor: inColor, inClass: inClass, inGroup: inGroup, atBase: atBase)
-    validate(vehiclePlate: vehiclePlate, madeIn: madeIn, vehicleVin: vehicleVin, vehiclePhotos: vehiclePhotos, spec: spec)
+      let spec VehicleSpec = Vehicle.specOf(
+        ofModel: ofModel,
+        inColor: inColor,
+        inClass: inClass,
+        inGroup: inGroup,
+        atBase: atBase,
+      )
+    validate(
+      vehiclePlate: vehiclePlate,
+      madeIn: madeIn,
+      vehicleVin: vehicleVin,
+      vehiclePhotos: vehiclePhotos,
+      spec: spec,
+    )
     if hasErrors
       return
     added(
@@ -133,11 +145,23 @@ aggregate Vehicle(Archivable<Staff>)
     vehiclePhotos list<file>,
   )
     prepare
-      let spec VehicleSpec = Vehicle.specOf(ofModel: ofModel, inColor: inColor, inClass: inClass, inGroup: inGroup, atBase: atBase)
+      let spec VehicleSpec = Vehicle.specOf(
+        ofModel: ofModel,
+        inColor: inColor,
+        inClass: inClass,
+        inGroup: inGroup,
+        atBase: atBase,
+      )
     if ![id]
       notFound()
       return
-    validate(vehiclePlate: vehiclePlate, madeIn: madeIn, vehicleVin: vehicleVin, vehiclePhotos: vehiclePhotos, spec: spec)
+    validate(
+      vehiclePlate: vehiclePlate,
+      madeIn: madeIn,
+      vehicleVin: vehicleVin,
+      vehiclePhotos: vehiclePhotos,
+      spec: spec,
+    )
     if hasErrors
       return
     changed(

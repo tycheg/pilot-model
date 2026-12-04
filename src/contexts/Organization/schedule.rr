@@ -67,7 +67,11 @@ aggregate WorkSchedule(Archivable<Employee>)
 
   ## The schedules, by name
   @sorts(name: [name], nameDesc: [desc(name)])
-  query(Employee, admin) Schedules(showArchived bool?, order WorkScheduleSchedulesSort?, pageReq PageRequest) page<ScheduleRow>
+  query(Employee, admin) Schedules(
+    showArchived bool?,
+    order WorkScheduleSchedulesSort?,
+    pageReq PageRequest,
+  ) page<ScheduleRow>
     return [WorkSchedule]
       .filter(archived: showArchived)
       .sort(order)

@@ -34,12 +34,21 @@ test "A role's scopes by base see its bases"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [office].Define(roleName: "North desk", rolePermissions: [Base.Bases], roleScopes: [Drivers.BaseDrivers]).as(admin)
   when
     [office].Reach(roleBases: [b1]).as(admin)
   then
-    Role.Details(roleId: office).as(admin).matches(roleScopes: [Drivers.BaseDrivers], roleBases: [b1], baseNames: ["North Lamar"])
+    Role.Details(roleId: office).as(admin).matches(
+      roleScopes: [Drivers.BaseDrivers],
+      roleBases: [b1],
+      baseNames: ["North Lamar"],
+    )
 
 test "An unknown role reaches no bases"
   when

@@ -18,6 +18,18 @@ screen DriverProfile
     idReview(StateBadge)
     idRejection
     Actions
-      Edit(Driver.Apply(driverName: driverName, driverPhone: driverPhone), label: "Apply", visible: status == none || status == rejected)
-      Edit(Driver.SubmitLicense, label: "Send my license", visible: status != none && status != deactivated && licenseReview != pending && licenseReview != accepted)
-      Edit(Driver.SubmitIdDocument, label: "Send my ID", visible: status != none && status != deactivated && idReview != pending && idReview != accepted)
+      Edit(
+        Driver.Apply(driverName: driverName, driverPhone: driverPhone),
+        label: "Apply",
+        visible: status == none || status == rejected,
+      )
+      Edit(
+        Driver.SubmitLicense,
+        label: "Send my license",
+        visible: status != none && status != deactivated && licenseReview != pending && licenseReview != accepted,
+      )
+      Edit(
+        Driver.SubmitIdDocument,
+        label: "Send my ID",
+        visible: status != none && status != deactivated && idReview != pending && idReview != accepted,
+      )

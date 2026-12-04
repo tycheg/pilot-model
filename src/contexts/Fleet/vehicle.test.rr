@@ -66,9 +66,25 @@ test "Two vehicles do not share a plate"
     [camry].Add(ofMake: toyota, modelName: "Camry").as(admin)
     [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
-    [car1].Add(vehiclePlate: "ABC1234", ofModel: camry, inColor: white, inClass: economy, madeIn: 2022, vehicleVin: "", vehiclePhotos: []).as(admin)
+    [car1].Add(
+      vehiclePlate: "ABC1234",
+      ofModel: camry,
+      inColor: white,
+      inClass: economy,
+      madeIn: 2022,
+      vehicleVin: "",
+      vehiclePhotos: [],
+    ).as(admin)
   when
-    [car2].Add(vehiclePlate: "ABC1234", ofModel: camry, inColor: white, inClass: economy, madeIn: 2020, vehicleVin: "", vehiclePhotos: []).as(admin)
+    [car2].Add(
+      vehiclePlate: "ABC1234",
+      ofModel: camry,
+      inColor: white,
+      inClass: economy,
+      madeIn: 2020,
+      vehicleVin: "",
+      vehiclePhotos: [],
+    ).as(admin)
   then
     error(plateTaken())
 
@@ -78,7 +94,15 @@ test "The office approves a vehicle"
     [camry].Add(ofMake: toyota, modelName: "Camry").as(admin)
     [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
-    [car1].Add(vehiclePlate: "ABC1234", ofModel: camry, inColor: white, inClass: economy, madeIn: 2022, vehicleVin: "", vehiclePhotos: []).as(admin)
+    [car1].Add(
+      vehiclePlate: "ABC1234",
+      ofModel: camry,
+      inColor: white,
+      inClass: economy,
+      madeIn: 2022,
+      vehicleVin: "",
+      vehiclePhotos: [],
+    ).as(admin)
   when
     [car1].Approve().as(admin)
   then
@@ -91,7 +115,15 @@ test "A rejected vehicle goes to the office again once changed"
     [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [black].Add(colorName: "Black", colorHex: "#111111").as(admin)
     [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
-    [car1].Add(vehiclePlate: "ABC1234", ofModel: camry, inColor: white, inClass: economy, madeIn: 2022, vehicleVin: "", vehiclePhotos: []).as(admin)
+    [car1].Add(
+      vehiclePlate: "ABC1234",
+      ofModel: camry,
+      inColor: white,
+      inClass: economy,
+      madeIn: 2022,
+      vehicleVin: "",
+      vehiclePhotos: [],
+    ).as(admin)
     [car1].Reject(reason: " The color differs from the papers ").as(admin)
   when
     [car1].Change(
@@ -112,7 +144,15 @@ test "A rejection of a vehicle says why"
     [camry].Add(ofMake: toyota, modelName: "Camry").as(admin)
     [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
-    [car1].Add(vehiclePlate: "ABC1234", ofModel: camry, inColor: white, inClass: economy, madeIn: 2022, vehicleVin: "", vehiclePhotos: []).as(admin)
+    [car1].Add(
+      vehiclePlate: "ABC1234",
+      ofModel: camry,
+      inColor: white,
+      inClass: economy,
+      madeIn: 2022,
+      vehicleVin: "",
+      vehiclePhotos: [],
+    ).as(admin)
   when
     [car1].Reject(reason: "").as(admin)
   then
@@ -120,7 +160,15 @@ test "A rejection of a vehicle says why"
 
 test "An unknown vehicle is not changed"
   when
-    [car1].Change(vehiclePlate: "ABC1234", ofModel: camry, inColor: white, inClass: economy, madeIn: 2022, vehicleVin: "", vehiclePhotos: []).as(admin)
+    [car1].Change(
+      vehiclePlate: "ABC1234",
+      ofModel: camry,
+      inColor: white,
+      inClass: economy,
+      madeIn: 2022,
+      vehicleVin: "",
+      vehiclePhotos: [],
+    ).as(admin)
   then
     error(notFound())
 
@@ -130,7 +178,15 @@ test "An archived vehicle is restored"
     [camry].Add(ofMake: toyota, modelName: "Camry").as(admin)
     [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
-    [car1].Add(vehiclePlate: "ABC1234", ofModel: camry, inColor: white, inClass: economy, madeIn: 2022, vehicleVin: "", vehiclePhotos: []).as(admin)
+    [car1].Add(
+      vehiclePlate: "ABC1234",
+      ofModel: camry,
+      inColor: white,
+      inClass: economy,
+      madeIn: 2022,
+      vehicleVin: "",
+      vehiclePhotos: [],
+    ).as(admin)
     [car1].Archive().as(admin)
   when
     [car1].Restore().as(admin)
@@ -141,7 +197,12 @@ test "A vehicle is kept at a base and in a group"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [toyota].Add(makeName: "Toyota").as(admin)
     [camry].Add(ofMake: toyota, modelName: "Camry").as(admin)
     [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
@@ -161,20 +222,51 @@ test "A vehicle is kept at a base and in a group"
     ).as(admin)
   then
     Vehicle.Details(vehicleId: car1).as(admin).matches(groupName: "Company cars", baseName: "North Lamar")
-    Vehicle.Vehicles(atBase: lamarFleet, inClass: economy, showArchived: false).as(admin).contains(vehicleId: car1, baseName: "North Lamar")
+    Vehicle.Vehicles(atBase: lamarFleet, inClass: economy, showArchived: false).as(admin).contains(
+      vehicleId: car1,
+      baseName: "North Lamar",
+    )
 
 test "A role by base sees the vehicles of its bases"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
-    [b2].Open(baseName: "South Congress", baseCity: "austin", baseAddress: "2400 S Congress Ave", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "2400 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
     [toyota].Add(makeName: "Toyota").as(admin)
     [camry].Add(ofMake: toyota, modelName: "Camry").as(admin)
     [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
-    [car1].Add(vehiclePlate: "ABC1234", ofModel: camry, inColor: white, inClass: economy, madeIn: 2022, vehicleVin: "", atBase: lamarFleet, vehiclePhotos: []).as(admin)
-    [car2].Add(vehiclePlate: "XYZ9876", ofModel: camry, inColor: white, inClass: economy, madeIn: 2021, vehicleVin: "", atBase: congressFleet, vehiclePhotos: []).as(admin)
+    [car1].Add(
+      vehiclePlate: "ABC1234",
+      ofModel: camry,
+      inColor: white,
+      inClass: economy,
+      madeIn: 2022,
+      vehicleVin: "",
+      atBase: lamarFleet,
+      vehiclePhotos: [],
+    ).as(admin)
+    [car2].Add(
+      vehiclePlate: "XYZ9876",
+      ofModel: camry,
+      inColor: white,
+      inClass: economy,
+      madeIn: 2021,
+      vehicleVin: "",
+      atBase: congressFleet,
+      vehiclePhotos: [],
+    ).as(admin)
     [fleetDesk].Define(roleName: "North fleet", rolePermissions: [FleetDesk], roleScopes: [BaseVehicles]).as(admin)
     [fleetDesk].Reach(roleBases: [b1]).as(admin)
     [e1].Enroll(employeeName: "Ava Brooks", withRoles: [fleetDesk]).as(admin)
@@ -188,12 +280,26 @@ test "A role with every base's vehicles approves any"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b2].Open(baseName: "South Congress", baseCity: "austin", baseAddress: "2400 S Congress Ave", basePoint: downtown).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "2400 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
     [toyota].Add(makeName: "Toyota").as(admin)
     [camry].Add(ofMake: toyota, modelName: "Camry").as(admin)
     [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
-    [car2].Add(vehiclePlate: "XYZ9876", ofModel: camry, inColor: white, inClass: economy, madeIn: 2021, vehicleVin: "", atBase: congressFleet, vehiclePhotos: []).as(admin)
+    [car2].Add(
+      vehiclePlate: "XYZ9876",
+      ofModel: camry,
+      inColor: white,
+      inClass: economy,
+      madeIn: 2021,
+      vehicleVin: "",
+      atBase: congressFleet,
+      vehiclePhotos: [],
+    ).as(admin)
     [fleetDesk].Define(roleName: "Fleet", rolePermissions: [FleetDesk], roleScopes: [AllVehicles]).as(admin)
     [e1].Enroll(employeeName: "Ava Brooks", withRoles: [fleetDesk]).as(admin)
   when
@@ -207,7 +313,15 @@ test "A vehicle is archived"
     [camry].Add(ofMake: toyota, modelName: "Camry").as(admin)
     [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
-    [car1].Add(vehiclePlate: "ABC1234", ofModel: camry, inColor: white, inClass: economy, madeIn: 2022, vehicleVin: "", vehiclePhotos: []).as(admin)
+    [car1].Add(
+      vehiclePlate: "ABC1234",
+      ofModel: camry,
+      inColor: white,
+      inClass: economy,
+      madeIn: 2022,
+      vehicleVin: "",
+      vehiclePhotos: [],
+    ).as(admin)
   when
     [car1].Archive().as(admin)
   then

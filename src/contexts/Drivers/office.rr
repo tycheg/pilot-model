@@ -47,10 +47,18 @@ screen DriverCard(driverId Driver.Id)
     Actions
       Edit(Driver.Approve, label: "Approve", visible: status == applied)
       Edit(Driver.Reject, label: "Reject", visible: status == applied)
-      Edit(Driver.MoveToBase(atBase: atBase), label: "Move to a base", visible: status == approved || status == suspended)
+      Edit(
+        Driver.MoveToBase(atBase: atBase),
+        label: "Move to a base",
+        visible: status == approved || status == suspended,
+      )
       Edit(Driver.SetTags(tagged: tagged), label: "Tags")
       Edit(Driver.AttachVehicle, label: "Attach a vehicle", visible: status != rejected && status != deactivated)
-      Confirm(Driver.DetachVehicle, label: "Detach the vehicle", visible: vehicleId != none && status != rejected && status != deactivated)
+      Confirm(
+        Driver.DetachVehicle,
+        label: "Detach the vehicle",
+        visible: vehicleId != none && status != rejected && status != deactivated,
+      )
       Edit(Driver.Suspend, label: "Suspend", visible: status == approved)
       Confirm(Driver.Reinstate, label: "Reinstate", visible: status == suspended)
       Edit(Driver.Deactivate, label: "Deactivate", visible: status == approved || status == suspended)
@@ -65,7 +73,11 @@ screen DriverCard(driverId Driver.Id)
       idReview(StateBadge)
       idRejection
       Actions
-        Button(Driver.AcceptLicense, label: "Accept the license", visible: licenseReview == pending && status != applied)
+        Button(
+          Driver.AcceptLicense,
+          label: "Accept the license",
+          visible: licenseReview == pending && status != applied,
+        )
         Edit(Driver.RejectLicense, label: "Reject the license", visible: licenseReview == pending)
         Button(Driver.AcceptIdDocument, label: "Accept the ID", visible: idReview == pending && status != applied)
         Edit(Driver.RejectIdDocument, label: "Reject the ID", visible: idReview == pending)

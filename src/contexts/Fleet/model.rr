@@ -118,11 +118,7 @@ aggregate VehicleModel(Archivable<Staff>)
     let m = [modelId]
     if m == none
       return PartState(usable: false, name: "", code: "")
-    return PartState(
-      usable: !m.archived,
-      name: VehicleMake.nameOf(makeId: m.make).name + " " + m.name,
-      code: "",
-    )
+    return PartState(usable: !m.archived, name: VehicleMake.nameOf(makeId: m.make).name + " " + m.name, code: "")
 
   ## Models for a picker: the ones in use
   query(Staff, admin) Find(text string?) list<ModelOption>

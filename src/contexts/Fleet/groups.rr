@@ -154,7 +154,11 @@ aggregate VehicleGroupType(Archivable<Staff>)
 
   ## The types of vehicle groups, by name
   @sorts(name: [name], nameDesc: [desc(name)])
-  query(Staff, admin) Types(showArchived bool?, order VehicleGroupTypeTypesSort?, pageReq PageRequest) page<GroupTypeRow>
+  query(Staff, admin) Types(
+    showArchived bool?,
+    order VehicleGroupTypeTypesSort?,
+    pageReq PageRequest,
+  ) page<GroupTypeRow>
     return [VehicleGroupType]
       .filter(archived: showArchived)
       .sort(order)
@@ -335,7 +339,11 @@ aggregate VehicleGroup(Archivable<Staff>)
 
   ## The vehicle groups, by name
   @sorts(name: [name], nameDesc: [desc(name)], priority: [priority, name], priorityDesc: [desc(priority), desc(name)])
-  query(Staff, admin) Groups(showArchived bool?, order VehicleGroupGroupsSort?, pageReq PageRequest) page<VehicleGroupRow>
+  query(Staff, admin) Groups(
+    showArchived bool?,
+    order VehicleGroupGroupsSort?,
+    pageReq PageRequest,
+  ) page<VehicleGroupRow>
     return [VehicleGroup]
       .filter(archived: showArchived)
       .sort(order)

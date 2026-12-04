@@ -13,10 +13,25 @@ test "A suspended driver is reinstated"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(maria)
-    [maria].SubmitIdDocument(idKind: IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [maria].Suspend(reason: " A rider's complaint ").as(admin)
   when
@@ -28,10 +43,25 @@ test "A suspension says why"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(maria)
-    [maria].SubmitIdDocument(idKind: IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
   when
     [maria].Suspend(reason: "").as(admin)
@@ -42,10 +72,25 @@ test "A suspended driver sees why"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(maria)
-    [maria].SubmitIdDocument(idKind: IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
   when
     [maria].Suspend(reason: "A rider's complaint").as(admin)
@@ -57,10 +102,25 @@ test "A driver deactivated for good is not taken back"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(maria)
-    [maria].SubmitIdDocument(idKind: IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [maria].Deactivate(reason: "Fraud", forGood: true).as(admin)
   when
@@ -72,10 +132,25 @@ test "A deactivated driver is taken back"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(maria)
-    [maria].SubmitIdDocument(idKind: IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [maria].Suspend(reason: "A rider's complaint").as(admin)
     [maria].Deactivate(reason: "Left for another company", forGood: false).as(admin)
@@ -88,10 +163,25 @@ test "A deactivation says why"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(maria)
-    [maria].SubmitIdDocument(idKind: IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
   when
     [maria].Deactivate(reason: " ", forGood: false).as(admin)
@@ -102,11 +192,31 @@ test "A driver moves to another base"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
-    [b2].Open(baseName: "South Congress", baseCity: "austin", baseAddress: "2400 S Congress Ave", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "2400 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
     [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(maria)
-    [maria].SubmitIdDocument(idKind: IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
   when
     [maria].MoveToBase(atBase: congress).as(admin)
@@ -150,7 +260,10 @@ test "A driver works in an approved vehicle of the fleet"
   when
     [maria].AttachVehicle(vehicleId: Vehicle.Id(car1)).as(admin)
   then
-    Driver.Details(driverId: maria).as(admin).matches(vehicleId: Vehicle.Id(car1), vehicle: "ABC1234 Toyota Camry, white")
+    Driver.Details(driverId: maria).as(admin).matches(
+      vehicleId: Vehicle.Id(car1),
+      vehicle: "ABC1234 Toyota Camry, white",
+    )
 
 test "A vehicle the office has not approved is not attached"
   given
@@ -293,11 +406,26 @@ test "A role by base sees the drivers of its bases"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
-    [b2].Open(baseName: "South Congress", baseCity: "austin", baseAddress: "2400 S Congress Ave", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "2400 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
     for d in [maria, james]
       [d].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d)
-      [d].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(d)
+      [d].SubmitLicense(
+        licenseNumber: "TX1234567",
+        licenseState: "TX",
+        licenseExpires: expires,
+        licensePhoto: licensePhoto,
+      ).as(d)
       [d].SubmitIdDocument(idKind: IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(d)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [james].Approve(withCallSign: "102", atBase: congress).as(admin)
@@ -319,11 +447,31 @@ test "A role by base does not act on another base's driver"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
-    [b2].Open(baseName: "South Congress", baseCity: "austin", baseAddress: "2400 S Congress Ave", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "2400 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
     [james].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(james)
-    [james].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(james)
-    [james].SubmitIdDocument(idKind: IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(james)
+    [james].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(james)
+    [james].SubmitIdDocument(
+      idKind: IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(james)
     [james].Approve(withCallSign: "102", atBase: congress).as(admin)
     [northDesk].Define(
       roleName: "North desk",
@@ -341,10 +489,25 @@ test "A role that may not suspend does not"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(maria)
-    [maria].SubmitIdDocument(idKind: IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [northDesk].Define(
       roleName: "North desk",
@@ -362,11 +525,26 @@ test "A role with every base's drivers sees them all"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
-    [b2].Open(baseName: "South Congress", baseCity: "austin", baseAddress: "2400 S Congress Ave", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "2400 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
     for d in [maria, james]
       [d].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(d)
-      [d].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(d)
+      [d].SubmitLicense(
+        licenseNumber: "TX1234567",
+        licenseState: "TX",
+        licenseExpires: expires,
+        licensePhoto: licensePhoto,
+      ).as(d)
       [d].SubmitIdDocument(idKind: IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(d)
     [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [james].Approve(withCallSign: "102", atBase: congress).as(admin)

@@ -130,14 +130,25 @@ test "A vehicle group works on its type's and plan's terms"
       groupBalanceLimit: -50.00,
       classNames: ["Economy"],
     )
-    VehicleGroup.Groups(showArchived: false).as(admin).contains(groupId: g1, typeName: "Company-owned", planName: "Company car")
+    VehicleGroup.Groups(showArchived: false).as(admin).contains(
+      groupId: g1,
+      typeName: "Company-owned",
+      planName: "Company car",
+    )
 
 test "A vehicle group has a name, a priority to 100 and terms in use"
   given
     [owned].Add(typeName: "Company-owned").as(admin)
     [owned].Archive().as(admin)
   when
-    [g1].Add(groupName: "", ofType: owned, onPlan: carPlan, groupPriority: 101, groupBalanceLimit: 0, allowed: []).as(admin)
+    [g1].Add(
+      groupName: "",
+      ofType: owned,
+      onPlan: carPlan,
+      groupPriority: 101,
+      groupBalanceLimit: 0,
+      allowed: [],
+    ).as(admin)
   then
     error(nameRequired())
     error(badPriority())
@@ -157,9 +168,19 @@ test "A vehicle group's terms change"
     [carPlan].Add(planName: "Company car", planFee: 45.00).as(admin)
     [g1].Add(groupName: "Company cars", groupPriority: 50, groupBalanceLimit: 0, allowed: []).as(admin)
   when
-    [g1].Change(groupName: "Company cars", onPlan: carPlan, groupPriority: 60, groupBalanceLimit: -20.00, allowed: []).as(admin)
+    [g1].Change(
+      groupName: "Company cars",
+      onPlan: carPlan,
+      groupPriority: 60,
+      groupBalanceLimit: -20.00,
+      allowed: [],
+    ).as(admin)
   then
-    VehicleGroup.Details(groupId: g1).as(admin).matches(planName: "Company car", groupPriority: 60, groupBalanceLimit: -20.00)
+    VehicleGroup.Details(groupId: g1).as(admin).matches(
+      planName: "Company car",
+      groupPriority: 60,
+      groupBalanceLimit: -20.00,
+    )
 
 test "An unknown vehicle group does not change"
   when
