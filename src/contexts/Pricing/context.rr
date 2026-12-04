@@ -1,4 +1,4 @@
 # contexts/Pricing
-# Rate cards and the fare of a ride: per mile and per minute with a base
-# fare and a minimum (stage T1); out-of-area bands, extras, surcharges and
-# surges come at T4, the commission at T6.
+# Rate cards and the price of a ride: per mile and per minute with a base
+# fare and a minimum (stage T1); out-of-area bands, extras, surcharges,
+# scheduled surges and the surge service (T4); the commission at T6.

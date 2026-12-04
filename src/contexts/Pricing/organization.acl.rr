@@ -8,3 +8,11 @@ acl Organization
   query staffGrants(staff Staff.Id) RoleGrants
     let g = Organization.Employee.grants(actorId: Organization.Employee.Id(staff))
     return RoleGrants(permissions: g.permissions, scopes: g.scopes)
+
+  ## The company lets the surge service raise prices, or not
+  on Organization.Company.dynamicSurgeSet
+    [SurgePolicy.Id("policy")].follow(dynamic: enabled)
+
+  ## The schedules of surcharges and surges are in the company's time zone
+  on Organization.Company.configured
+    [SurgePolicy.Id("policy")].locate(companyZone: companyZone)

@@ -1,0 +1,19 @@
+# contexts/Payments/booking.acl.rr
+# A card ride's payment has the ride's uuid: its fare is held when the ride
+# is booked, captured when it is completed, released when it is cancelled.
+
+acl Booking
+  ## A card ride is booked: hold its fare on the rider's card
+  on Booking.Ride.booked
+    if pay == Booking.PayBy.card && customerId != none
+      [Rider.Id(customerId)].payRide(paymentId: Payment.Id(id), fare: amount)
+
+  ## A card ride is completed: capture its fare
+  on Booking.Ride.rideCompleted
+    if pay == Booking.PayBy.card
+      [Payment.Id(id)]?.capture(fare: amount)
+
+  ## A card ride is cancelled: release the hold
+  on Booking.Ride.cancelled
+    if pay == Booking.PayBy.card
+      [Payment.Id(id)]?.cancel()

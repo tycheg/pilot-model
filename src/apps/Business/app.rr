@@ -1,0 +1,11 @@
+# apps/Business/app.rr
+# The business portal: a member books work rides within their limit; a
+# manager also runs the account's members.
+
+@title("Fareline Business") @language(en) @platforms(web)
+app(Auth.User, Corporate.Member) Business
+  Menu
+    WorkBook
+    WorkRides
+    Membership
+    ManagedAccount

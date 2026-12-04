@@ -1,0 +1,45 @@
+# contexts/Corporate/types.rr
+
+## The hours of a week day an account's members may ride: day 1 is
+## Monday, 7 Sunday, in the company's time zone
+value DayHours
+  day int
+  from time
+  to time
+
+  check(day >= 1 && day <= 7)
+  check(from < to)
+
+## The hours of a week
+value Week
+  hours list<DayHours>
+
+  ## Whether a moment falls in the hours; no hours is any time
+  allows(at timestamp, z zone) bool
+    if hours.isEmpty
+      return true
+    let day = at.weekdayIn(z)
+    let t = at.timeIn(z)
+    for h in hours
+      if h.day == day && h.from <= t && t < h.to
+        return true
+    return false
+
+## The company's time zone, followed from Organization: one record,
+## HomeZone.Id("home")
+aggregate HomeZone
+  id string
+  timeZone zone
+
+  command locate(companyZone zone)
+    located(companyZone: companyZone)
+
+  command checkHours(accountHours list<DayHours>, at timestamp)
+    if !Week(hours: accountHours).allows(at: at, z: timeZone)
+      outOfHours()
+
+  event located(companyZone zone)
+    timeZone = companyZone
+
+  @title("The business account's members do not ride at this hour")
+  error outOfHours

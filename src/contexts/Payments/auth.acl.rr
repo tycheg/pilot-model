@@ -1,0 +1,7 @@
+# contexts/Payments/auth.acl.rr
+# A signed-in user acts as a rider, who saves cards, and as staff, whose
+# roles say what they may do here.
+
+acl Auth
+  actor Rider = Auth.User
+  actor Staff = Auth.User

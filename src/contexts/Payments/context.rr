@@ -1,3 +1,5 @@
 # contexts/Payments
-# Payments as state machines over Stripe payment intents: authorize,
-# capture, cancel, refund; saved cards. Stages T4 and T6.
+# Riders' cards and the payments of card rides on Stripe (stage T4):
+# a card is saved to the rider's Stripe customer; a ride's payment is
+# authorized when it is booked, captured when it is completed, cancelled
+# when the ride is, refunded by the office. Drivers' top-ups come at T6.

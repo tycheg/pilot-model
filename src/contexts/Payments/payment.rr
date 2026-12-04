@@ -1,0 +1,281 @@
+# contexts/Payments/payment.rr
+
+## Where a card payment stands with Stripe
+enum PaymentStatus
+  authorizing
+  authorized
+  declined
+  capturing
+  captured
+  failed
+  cancelled
+  refunded
+
+value PaymentRow
+  paymentId Payment.Id
+  card string
+  amount decimal
+  captured decimal
+  refunded decimal
+  status PaymentStatus
+  reason string
+  createdAt timestamp
+
+value PaymentDetails
+  paymentId Payment.Id
+  card string
+  intent string
+  amount decimal
+  captured decimal
+  refunded decimal
+  status PaymentStatus
+  reason string
+  createdAt timestamp
+
+value PaymentEvent
+  name string
+  text string
+  at timestamp
+  args map<string, string>
+
+## The payment of a card ride: the same uuid as the ride. Booked, the fare
+## is held on the rider's card (a Stripe payment intent with a manual
+## capture); completed, it is captured; cancelled, the hold is released.
+## The office refunds a captured payment in part or in full, and retries
+## a capture that failed.
+aggregate Payment
+  id uuid
+  rider Rider.Id?
+  card string
+  method string
+  customer string
+  intent string
+  amount decimal
+  capturedSum decimal
+  refundedSum decimal
+  status PaymentStatus
+  reason string
+  createdAt timestamp
+  ## The capture asked while the authorization was still pending
+  pending decimal
+
+  machine(status, [
+    authorizing: [authorized, declined, cancelled, capturing],
+    authorized: [capturing, cancelled],
+    capturing: [captured, failed],
+    failed: [capturing],
+    captured: [refunded],
+  ])
+
+  index byCreatedAt(desc(createdAt))
+  index byStatus(status, desc(createdAt))
+
+  ## Hold the fare of a ride on the rider's card
+  command authorize(owner Rider.Id, cardLabel string, paymentMethod string, customerId string, fare decimal)
+    let t = schedule(at: now + 2m, run: noAnswer())
+    authorizing(
+      owner: owner,
+      cardLabel: cardLabel,
+      paymentMethod: paymentMethod,
+      customerId: customerId,
+      fare: fare,
+      at: now,
+    )
+    Stripe.authorize(
+      paymentId: id,
+      customer: customerId,
+      paymentMethod: paymentMethod,
+      cents: int(round(fare * 100, 0)),
+      timeout: t,
+    )
+
+  ## Stripe holds the amount
+  @title("Stripe holds the fare: {paymentIntent}")
+  command(stripe) Authorized(paymentIntent string)
+    if status == cancelled
+      Stripe.cancel(paymentId: id, intent: paymentIntent)
+      intentKept(paymentIntent: paymentIntent)
+      return
+    if status != authorizing
+      return
+    authorized(paymentIntent: paymentIntent)
+    if pending > 0
+      startCapture(fare: pending)
+
+  ## Stripe declined the card
+  @title("Stripe declined the card: {declineReason}")
+  command(stripe) Declined(declineReason string)
+    if status != authorizing
+      return
+    declined(why: declineReason)
+
+  command noAnswer()
+    if status == authorizing
+      declined(why: "Stripe did not answer")
+
+  ## The ride is completed: capture its fare
+  command capture(fare decimal)
+    if status == authorizing
+      captureAsked(fare: fare)
+      return
+    if status == authorized
+      startCapture(fare: fare)
+
+  command startCapture(fare decimal)
+    capturing(fare: min(fare, amount))
+    Stripe.capture(paymentId: id, intent: intent, cents: int(round(min(fare, amount) * 100, 0)))
+
+  ## Stripe captured the payment
+  @when(capturing)
+  @title("Stripe captured {capturedAmount}")
+  command(stripe) Captured(capturedAmount decimal)
+    capturedAll(capturedAmount: capturedAmount)
+
+  ## Stripe could not capture the payment
+  @when(capturing)
+  @title("The capture failed: {failReason}")
+  command(stripe) CaptureFailed(failReason string)
+    captureFailed(why: failReason)
+
+  ## Try the failed capture again
+  @when(failed)
+  @title("Retry the capture")
+  command(Staff, admin) RetryCapture()
+    startCapture(fare: amount)
+
+  ## The ride is cancelled: release the hold
+  command cancel()
+    if status == authorized
+      Stripe.cancel(paymentId: id, intent: intent)
+      cancelled()
+      return
+    if status == authorizing
+      cancelled()
+
+  ## Give an amount of a captured payment back
+  @when(captured, refunded)
+  @title("Refund {refundAmount}: {refundReason}")
+  command(Staff, admin) Refund(refundAmount decimal, refundReason string)
+    if refundAmount <= 0 || refundAmount > capturedSum - refundedSum
+      badRefund(available: capturedSum - refundedSum)
+    if refundReason.trim() == ""
+      reasonRequired()
+    if hasErrors
+      return
+    refundAsked(why: refundReason.trim())
+    Stripe.refund(paymentId: id, intent: intent, cents: int(round(refundAmount * 100, 0)))
+
+  ## Stripe gave the amount back
+  @when(captured, refunded)
+  @title("Stripe refunded {refundedAmount}")
+  command(stripe) Refunded(refundedAmount decimal)
+    refundedPart(refundedAmount: refundedAmount)
+
+  @title("The fare of {fare} is held on {cardLabel}")
+  event authorizing(
+    owner Rider.Id,
+    cardLabel string,
+    paymentMethod string,
+    customerId string,
+    fare decimal,
+    at timestamp,
+  )
+    rider = owner
+    card = cardLabel
+    method = paymentMethod
+    customer = customerId
+    amount = fare
+    createdAt = at
+    status = authorizing
+
+  @title("Authorized")
+  event authorized(paymentIntent string)
+    intent = paymentIntent
+    status = authorized
+
+  event intentKept(paymentIntent string)
+    intent = paymentIntent
+
+  @title("Declined: {why}")
+  event declined(why string)
+    reason = why
+    status = declined
+
+  event captureAsked(fare decimal)
+    pending = fare
+
+  @title("Capturing {fare}")
+  event capturing(fare decimal)
+    pending = fare
+    status = capturing
+
+  @title("Captured {capturedAmount}")
+  event capturedAll(capturedAmount decimal)
+    capturedSum = capturedAmount
+    pending = 0
+    status = captured
+
+  @title("The capture failed: {why}")
+  event captureFailed(why string)
+    reason = why
+    status = failed
+
+  @title("Cancelled")
+  event cancelled()
+    status = cancelled
+
+  @title("A refund is asked: {why}")
+  event refundAsked(why string)
+    reason = why
+
+  @title("Refunded {refundedAmount}")
+  event refundedPart(refundedAmount decimal)
+    refundedSum = refundedSum + refundedAmount
+    status = refunded
+
+  @title("A refund is more than zero and at most {available}")
+  error badRefund(available decimal)
+  @title("Say why")
+  error reasonRequired
+  @title("The payment is not found")
+  error notFound
+
+  ## The card payments, newest first
+  query(Staff, admin) Payments(withStatus PaymentStatus?, pageReq PageRequest) page<PaymentRow>
+    return [Payment]
+      .filter(status: withStatus)
+      .sort(desc(createdAt))
+      .page(pageReq)
+      .totals(status)
+      .select(PaymentRow(
+        paymentId: id,
+        card: card,
+        amount: amount,
+        captured: capturedSum,
+        refunded: refundedSum,
+        status: status,
+        reason: reason,
+        createdAt: createdAt,
+      ))
+
+  ## A payment
+  query(Staff, admin) Details(paymentId Payment.Id) PaymentDetails
+    let p = [paymentId]
+    if p == none
+      notFound()
+      return
+    return PaymentDetails(
+      paymentId: paymentId,
+      card: p.card,
+      intent: p.intent,
+      amount: p.amount,
+      captured: p.capturedSum,
+      refunded: p.refundedSum,
+      status: p.status,
+      reason: p.reason,
+      createdAt: p.createdAt,
+    )
+
+  ## What happened to the payment, newest first
+  query(Staff, admin) History(paymentId Payment.Id, pageReq PageRequest) page<PaymentEvent>
+    return history(paymentId, pageReq)

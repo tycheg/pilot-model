@@ -1,0 +1,8 @@
+# contexts/Corporate/auth.acl.rr
+# A signed-in user acts as a member of a business account, as a newcomer
+# who accepts an invitation, and as staff.
+
+acl Auth
+  actor Member = Auth.User
+  actor Newcomer = Auth.User
+  actor Staff = Auth.User

@@ -1,3 +1,5 @@
 # contexts/Corporate
-# Business accounts with members, spending limits, schedules and a
-# balance; the business portal. Stage T4.
+# Business accounts (stage T4): a company that pays for its people's
+# rides from a balance with a credit limit, in its hours, at its discount;
+# its members book within their monthly limits in the business portal,
+# and its managers invite and remove members.

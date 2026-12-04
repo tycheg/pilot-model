@@ -1,9 +1,12 @@
 # contexts/Organization/austin.demo.rr
-# Demo data (RFC §27.5): the company in the Austin metro area at stage T2 —
-# its settings, regions and cities, bases, legal entities, roles (one of
-# them sees one base) and staff, tags and work schedules, the fleet's
-# reference data, groups, pay plans and vehicles, the rates, drivers with
-# their documents (on duty, to review, rejected) and rides.
+# Demo data (RFC §27.5): the company in the Austin metro area — its
+# settings, regions and cities, bases, legal entities, roles (one of them
+# sees one base) and staff, tags and work schedules, the fleet's reference
+# data, groups, pay plans and vehicles, the rates and the prices of extras,
+# out-of-area bands, surcharges and surges, drivers with their documents
+# (on duty, to review, rejected), rides, riders with cards, points, promo
+# codes and vouchers, a business account with its members. The demo
+# answers for Stripe and the robot.
 # reasonrd demo load "Fareline in Austin" --tenant demo --config engine.yaml
 
 test "Fareline in Austin"
@@ -466,3 +469,133 @@ test "Fareline in Austin"
     ).as(admin)
     [comfortClass].Accept(accepted: [economyClass]).as(admin)
     [xlClass].Accept(accepted: [economyClass, comfortClass]).as(admin)
+    # Pricing (T4): extras, the airport band, a night surcharge for the
+    # comfort and xl classes, the Friday evening surge for xl and van.
+    [Pricing.RateCard.Id("economy")].SetExtras(childSeat: 5.00, booster: 3.00, pet: 4.00, luggage: 2.00).as(admin)
+    [Pricing.RateCard.Id("comfort")].SetExtras(childSeat: 5.00, booster: 3.00, pet: 5.00, luggage: 2.00).as(admin)
+    [Pricing.RateCard.Id("xl")].SetExtras(childSeat: 5.00, booster: 3.00, pet: 5.00, luggage: 0).as(admin)
+    [Pricing.RateCard.Id("van")].SetExtras(childSeat: 5.00, booster: 3.00, pet: 6.00, luggage: 0).as(admin)
+    [new Pricing.OutOfAreaBand.Id].Add(
+      bandName: "Airport",
+      bandArea: Pricing.Area(lats: [30.17, 30.17, 30.23, 30.23], lons: [-97.70, -97.63, -97.63, -97.70]),
+      pickupFare: 5.00,
+      dropoffFare: 3.00,
+    ).as(admin)
+    [new Pricing.OutOfAreaBand.Id].Add(
+      bandName: "Lake Travis",
+      bandArea: Pricing.Area(lats: [30.33, 30.33, 30.48, 30.48], lons: [-98.05, -97.90, -97.90, -98.05]),
+      pickupFare: 12.00,
+      dropoffFare: 8.00,
+    ).as(admin)
+    let nights list<Pricing.DayHours> = []
+    let fridayEvening list<Pricing.DayHours> = [Pricing.DayHours(day: 5, from: time"17:00", to: time"20:00")]
+    for d in range(7)
+      nights = nights.with(Pricing.DayHours(day: d + 1, from: time"00:00", to: time"05:00"))
+      nights = nights.with(Pricing.DayHours(day: d + 1, from: time"23:00", to: time"23:59"))
+    [new Pricing.Surcharge.Id].Add(
+      surchargeName: "Night",
+      surchargeAmount: 4.00,
+      forClasses: [Pricing.RateCard.Id("comfort"), Pricing.RateCard.Id("xl")],
+      surchargeHours: nights,
+    ).as(admin)
+    [new Pricing.ScheduledSurge.Id].Add(
+      surgeName: "Friday evening",
+      surgeMultiplier: 1.3,
+      forClasses: [Pricing.RateCard.Id("xl"), Pricing.RateCard.Id("van")],
+      surgeHours: fridayEvening,
+      forBusiness: false,
+    ).as(admin)
+    [Pricing.SurgePolicy.Id("policy")].SetCap(surgeCap: 2.5).as(admin)
+    # Riders (T4): promo codes and a voucher; Sophia with saved places, a
+    # card and points, who rode by card with a promo code; Liam with the
+    # voucher and a cash ride ahead; Noah, blocked.
+    let promotions = Riders.Promotions.Id("promotions")
+    [promotions].CreateCode(
+      code: "WELCOME10",
+      percentOff: 10,
+      amountOff: 0,
+      validFrom: today,
+      validTo: today.addDays(90),
+      maxUses: 1000,
+    ).as(admin)
+    [promotions].CreateCode(
+      code: "AIRPORT5",
+      percentOff: 0,
+      amountOff: 5.00,
+      validFrom: today,
+      validTo: today.addDays(30),
+      maxUses: 0,
+    ).as(admin)
+    [promotions].IssueVoucher(voucherNumber: "GOLD10", discount: 10, maxRiders: 2).as(admin)
+    let sophia = new Riders.Rider.Id
+    let liam = new Riders.Rider.Id
+    let noah = new Riders.Rider.Id
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophia].SavePlace(placeName: "Home", address: "6th Street").as(sophia)
+    [sophia].SavePlace(placeName: "Work", address: "The Domain").as(sophia)
+    [sophia].GrantPoints(amount: 5.00, reason: "Welcome to Fareline").as(admin)
+    let sophiaCard = new Payments.Card.Id
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+    [sophiaCard].CardAttached(
+      customer: "cus_demo_sophia",
+      cardBrand: "visa",
+      cardLast4: "4242",
+      expMonth: 12,
+      expYear: 2030,
+    ).as(stripe)
+    let cardRide = new Booking.Ride.Id
+    [cardRide].Request(
+      pickupAddress: "6th Street",
+      dropoffAddress: "The Domain",
+      vehicleClass: "economy",
+      paidBy: Booking.PayBy.card,
+      promoCode: "WELCOME10",
+    ).as(sophia)
+    [Payments.Payment.Id(cardRide)].Authorized(paymentIntent: "pi_demo_sophia_1").as(stripe)
+    [Dispatch.Job.Id(cardRide)].Assign(unitId: fourthUnit).as(admin)
+    [Dispatch.Job.Id(cardRide)].Confirm().as(fourthDriver)
+    [Dispatch.Job.Id(cardRide)].Arrive().as(fourthDriver)
+    [Dispatch.Job.Id(cardRide)].PickUp().as(fourthDriver)
+    [Dispatch.Job.Id(cardRide)].Complete().as(fourthDriver)
+    [Payments.Payment.Id(cardRide)].Captured(capturedAmount: 25.39).as(stripe)
+    [liam].SignUp(riderName: "Liam Carter", riderPhone: "+15125550141").as(liam)
+    [liam].UseVoucher(voucherNumber: "GOLD10").as(liam)
+    [new Booking.Ride.Id].Request(
+      pickupAddress: "The Domain",
+      dropoffAddress: "Texas State Capitol",
+      vehicleClass: "comfort",
+      paidBy: Booking.PayBy.cash,
+      pickupTime: now + 5h,
+      note: "Gate code 1234",
+    ).as(liam)
+    [noah].SignUp(riderName: "Noah Brown", riderPhone: "+15125550142").as(noah)
+    [noah].Block(reason: "Two rides not paid in cash").as(admin)
+    # A business account (T4): Acme with a balance and a credit, Grace its
+    # manager, Henry a member within $300 a month who booked a work ride.
+    let acme = new Corporate.BusinessAccount.Id
+    let grace = new Auth.User.Id
+    let henry = new Auth.User.Id
+    let graceInvite = new Corporate.MemberInvitation.Id
+    let henryInvite = new Corporate.MemberInvitation.Id
+    [acme].Open(
+      accountName: "Acme Corp",
+      contactEmail: "billing@acme.test",
+      creditLimit: 200.00,
+      accountDiscount: 10,
+    ).as(admin)
+    [acme].TopUp(amount: 500.00, note: "Invoice 2026-12").as(admin)
+    [graceInvite].Invite(toAccount: acme, personName: "Grace Hall", monthlyLimit: 0, asManager: true).as(admin)
+    [graceInvite].Accept(memberPhone: "+15125550160").as(grace)
+    [henryInvite].InviteMember(personName: "Henry Ford", monthlyLimit: 300.00, asManager: false).as(grace)
+    [henryInvite].Accept(memberPhone: "+15125550161").as(henry)
+    [new Corporate.MemberInvitation.Id].InviteMember(
+      personName: "Ivy Lane",
+      monthlyLimit: 150.00,
+      asManager: false,
+    ).as(grace)
+    [new Booking.Ride.Id].RequestForWork(
+      pickupAddress: "The Domain",
+      dropoffAddress: "Austin airport",
+      vehicleClass: "comfort",
+      pickupTime: now + 2h,
+    ).as(henry)

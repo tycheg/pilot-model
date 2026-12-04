@@ -1,0 +1,510 @@
+# contexts/Booking/request.test.rr
+# Rides a rider books in the rider app: cash or card, promo codes, points
+# and vouchers. From the Capitol to the airport the fakes route 16,783 m in
+# 1,864 s: $27.96 at the economy rates. The Stripe fake saves pm_card_visa
+# as a Visa ending in 4242 and holds, captures and refunds what it is
+# asked.
+
+let sophia = new Riders.Rider.Id
+let sophiaCard = new Payments.Card.Id
+let mia = new Riders.Rider.Id
+let promotions = Riders.Promotions.Id("promotions")
+let sophiaRide = new Ride.Id
+let sophiaJob = Dispatch.Job.Id(sophiaRide)
+let sophiaPayment = Payments.Payment.Id(sophiaRide)
+let oliver = new Drivers.Driver.Id
+let oliverUnit = Dispatch.Unit.Id(oliver)
+
+test "A rider sees the fare of every class"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  when
+    Ride.Quote(pickupAddress: "Capitol", dropoffAddress: "Airport").as(sophia)
+  then
+    contains(vehicleClass: "economy", className: "Economy", fare: 27.96, miles: 10.4, minutes: 32)
+
+test "No fares for an address the map does not know"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  when
+    Ride.Quote(pickupAddress: "nowhere", dropoffAddress: "Airport").as(sophia)
+  then
+    excludes(vehicleClass: "economy")
+
+test "A rider books a ride paid in cash"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+  when
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+    ).as(sophia)
+  then
+    Ride.MyRide(rideId: sophiaRide).as(sophia).matches(
+      riderName: "Sophia Reed",
+      riderPhone: "+15125550140",
+      fare: 27.96,
+      status: booked,
+      payBy: cash,
+      payment: cash,
+    )
+    Ride.MyRides().as(sophia).contains(rideId: sophiaRide, fare: 27.96)
+    Dispatch.Job.Details(jobId: sophiaJob).as(admin).matches(status: searching)
+
+test "A user signs up before booking"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  when
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+    ).as(sophia)
+  then
+    error(signUpFirst())
+
+test "A blocked rider does not book"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophia].Block(reason: "Did not pay").as(admin)
+  when
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+    ).as(sophia)
+  then
+    error(riderBlocked())
+
+test "A rider's booking needs addresses the map knows, rates and a time ahead, and is not on an account"
+  given
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+  when
+    [sophiaRide].Request(
+      pickupAddress: "nowhere",
+      dropoffAddress: "",
+      vehicleClass: "limo",
+      paidBy: PayBy.account,
+      pickupTime: now - 1h,
+    ).as(sophia)
+  then
+    error(notForRiders())
+    error(unknownPickup())
+    error(unknownDropoff())
+    error(noRates(vehicleClass: "limo"))
+    error(pickupInPast())
+
+test "A rider pays by card: the fare is held on the card"
+  given
+    Stripe.Setup(failCapture: [])
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+  when
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.card,
+    ).as(sophia)
+  then
+    Ride.MyRide(rideId: sophiaRide).as(sophia).matches(payBy: card, payment: authorized, fare: 27.96)
+    Payments.Payment.Details(paymentId: sophiaPayment).as(admin).matches(
+      card: "visa •••• 4242",
+      amount: 27.96,
+      status: authorized,
+    )
+    request(Stripe.authorize(
+      paymentId: sophiaPayment,
+      customer: "cus_test",
+      paymentMethod: "pm_card_visa",
+      cents: 2796,
+    ))
+
+test "A rider without a card does not book a card ride"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+  when
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.card,
+    ).as(sophia)
+  then
+    error(noCard())
+
+test "A card Stripe declines cancels the ride"
+  given
+    Stripe.Setup(failCapture: [])
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophiaCard].Add(paymentMethod: "pm_card_visa_chargeDeclined").as(sophia)
+  when
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.card,
+    ).as(sophia)
+  then
+    Ride.MyRide(rideId: sophiaRide).as(sophia).matches(
+      status: cancelled,
+      payment: declined,
+      paymentNote: "Your card was declined.",
+      reason: "The card was declined",
+    )
+    Dispatch.Job.Details(jobId: sophiaJob).as(admin).matches(status: cancelled)
+    Payments.Payment.Details(paymentId: sophiaPayment).as(admin).matches(status: declined)
+
+test "A promo code takes its percent off, once per rider"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [promotions].CreateCode(
+      code: "SPRING25",
+      percentOff: 25,
+      amountOff: 0,
+      validFrom: today,
+      validTo: today.addDays(30),
+      maxUses: 0,
+    ).as(admin)
+  when
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+      promoCode: "spring25",
+    ).as(sophia)
+  then
+    Ride.MyRide(rideId: sophiaRide).as(sophia).matches(quoted: 27.96, discount: 6.99, fare: 20.97, promo: "SPRING25")
+    Riders.PromoCode.Codes().as(admin).contains(code: "SPRING25", uses: 1)
+
+test "A promo code is not used twice by a rider"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [promotions].CreateCode(
+      code: "SPRING25",
+      percentOff: 25,
+      amountOff: 0,
+      validFrom: today,
+      validTo: today.addDays(30),
+      maxUses: 0,
+    ).as(admin)
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+      promoCode: "SPRING25",
+    ).as(sophia)
+  when
+    [new Ride.Id].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+      promoCode: "SPRING25",
+    ).as(sophia)
+  then
+    error(badPromo(reason: "You have used this promo code already"))
+
+test "A promo code used up, expired or unknown takes nothing off"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [promotions].CreateCode(
+      code: "OLD",
+      percentOff: 0,
+      amountOff: 5.00,
+      validFrom: today.addDays(-30),
+      validTo: today.addDays(-1),
+      maxUses: 0,
+    ).as(admin)
+  when
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+      promoCode: "OLD",
+    ).as(sophia)
+  then
+    error(badPromo(reason: "The promo code is not valid"))
+
+test "The last use of a promo code goes to the first rider"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [promotions].CreateCode(
+      code: "ONCE",
+      percentOff: 0,
+      amountOff: 5.00,
+      validFrom: today,
+      validTo: today.addDays(1),
+      maxUses: 1,
+    ).as(admin)
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+      promoCode: "ONCE",
+    ).as(sophia)
+  when
+    Riders.PromoCode.Codes().as(admin)
+  then
+    contains(code: "ONCE", uses: 1, maxUses: 1)
+
+test "A cancelled ride gives the promo code and the points back"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophia].GrantPoints(amount: 10.00, reason: "Welcome").as(admin)
+    [promotions].CreateCode(
+      code: "ONCE",
+      percentOff: 0,
+      amountOff: 5.00,
+      validFrom: today,
+      validTo: today.addDays(1),
+      maxUses: 1,
+    ).as(admin)
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+      promoCode: "ONCE",
+      usePoints: 3.00,
+    ).as(sophia)
+  when
+    [sophiaRide].Withdraw().as(sophia)
+  then
+    Ride.MyRide(rideId: sophiaRide).as(sophia).matches(status: cancelled, reason: "The rider cancelled")
+    Riders.PromoCode.Codes().as(admin).contains(code: "ONCE", uses: 0)
+    Riders.Rider.Me().as(sophia).matches(points: 10.00)
+    Dispatch.Job.Details(jobId: sophiaJob).as(admin).matches(status: cancelled)
+
+test "A rider spends points on up to 15% of a ride"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophia].GrantPoints(amount: 10.00, reason: "Welcome").as(admin)
+  when
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+      usePoints: 4.00,
+    ).as(sophia)
+  then
+    Ride.MyRide(rideId: sophiaRide).as(sophia).matches(points: 4.00, fare: 23.96)
+    Riders.Rider.Me().as(sophia).matches(points: 6.00)
+
+test "Points pay up to 15% of a ride, from the rider's balance"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophia].GrantPoints(amount: 4.50, reason: "Welcome").as(admin)
+  when
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+      usePoints: 5.00,
+    ).as(sophia)
+  then
+    error(notEnoughPoints(available: 4.50))
+    error(tooManyPoints(most: 4.19))
+
+test "Points pay for rides of $10 or more"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophia].GrantPoints(amount: 5.00, reason: "Welcome").as(admin)
+  when
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Congress Ave",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+      usePoints: 1.00,
+    ).as(sophia)
+  then
+    error(fareTooLowForPoints())
+
+test "A voucher takes its percent off every ride; a promo code worth more replaces it"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [promotions].IssueVoucher(voucherNumber: "GOLD10", discount: 10, maxRiders: 1).as(admin)
+    [sophia].UseVoucher(voucherNumber: "GOLD10").as(sophia)
+    [promotions].CreateCode(
+      code: "FIVE",
+      percentOff: 0,
+      amountOff: 5.00,
+      validFrom: today,
+      validTo: today.addDays(1),
+      maxUses: 0,
+    ).as(admin)
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+    ).as(sophia)
+  when
+    [new Ride.Id].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+      promoCode: "FIVE",
+    ).as(sophia)
+  then
+    Ride.MyRide(rideId: sophiaRide).as(sophia).matches(discount: 2.80, fare: 25.16)
+    Ride.MyRides().as(sophia).contains(fare: 22.96)
+
+test "A rider cancels before the driver arrives, not after"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [oliver].Apply(driverName: "Oliver Grant", driverPhone: "+15125550150").as(oliver)
+    [oliver].SubmitLicense(
+      licenseNumber: "TX7654321",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(oliver)
+    [oliver].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S1234567",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(oliver)
+    [oliver].Approve(withCallSign: "150", atBase: lamar).as(admin)
+    [oliverUnit].GoAvailable().as(oliver)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+    ).as(sophia)
+    [sophiaJob].Assign(unitId: oliverUnit).as(admin)
+    [sophiaJob].Confirm().as(oliver)
+    [sophiaJob].Arrive().as(oliver)
+  when
+    [sophiaRide].Withdraw().as(sophia)
+  then
+    error(wrongState(machine: "status", current: "arrived"))
+
+test "Only the rider cancels their ride"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+    ).as(sophia)
+  when
+    [sophiaRide].Withdraw().as(mia)
+  then
+    error(forbidden())
+
+test "A rider sees only their rides"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+    ).as(sophia)
+  when
+    Ride.MyRide(rideId: sophiaRide).as(mia)
+  then
+    error(notFound())
+
+test "A rider books by card with a promo code; the card is charged on completion and the ride earns points"
+  given
+    Stripe.Setup(failCapture: [])
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [oliver].Apply(driverName: "Oliver Grant", driverPhone: "+15125550150").as(oliver)
+    [oliver].SubmitLicense(
+      licenseNumber: "TX7654321",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(oliver)
+    [oliver].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S1234567",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(oliver)
+    [oliver].Approve(withCallSign: "150", atBase: lamar).as(admin)
+    [oliverUnit].GoAvailable().as(oliver)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [promotions].CreateCode(
+      code: "SPRING25",
+      percentOff: 25,
+      amountOff: 0,
+      validFrom: today,
+      validTo: today.addDays(30),
+      maxUses: 0,
+    ).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.card,
+      promoCode: "SPRING25",
+    ).as(sophia)
+    [sophiaJob].Assign(unitId: oliverUnit).as(admin)
+    [sophiaJob].Confirm().as(oliver)
+    [sophiaJob].Arrive().as(oliver)
+    [sophiaJob].PickUp().as(oliver)
+  when
+    [sophiaJob].Complete().as(oliver)
+  then
+    Ride.MyRide(rideId: sophiaRide).as(sophia).matches(status: completed, fare: 20.97, payment: paid)
+    Payments.Payment.Details(paymentId: sophiaPayment).as(admin).matches(
+      status: captured,
+      amount: 20.97,
+      captured: 20.97,
+    )
+    request(Stripe.capture(paymentId: sophiaPayment, intent: "pi_pm_card_visa", cents: 2097))
+    Riders.Rider.Me().as(sophia).matches(points: 1.04, rides: 1)

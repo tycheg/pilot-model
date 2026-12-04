@@ -1,3 +1,4 @@
 # contexts/Riders
-# The rider with saved places and reward points, vouchers and promo
-# codes. Stage T4.
+# The rider: signs up in the rider app, saves places, holds reward points
+# and a voucher, redeems promo codes (stage T4). Riders are recognized by
+# their phone in the office; the office blocks and unblocks them.

@@ -1,0 +1,25 @@
+# contexts/Riders/booking.acl.rr
+# A rider's rides spend and earn points and use promo codes, in the unit
+# of work of the ride's step.
+
+acl Booking
+  ## A rider booked: the points are spent, the promo code is used
+  on Booking.Ride.booked
+    if customerId != none
+      [Rider.Id(customerId)].spend(amount: price.points)
+      if price.promo != ""
+        [Rider.Id(customerId)].redeem(code: price.promo)
+        [PromoCode.Id(price.promo)].take()
+
+  ## The ride is cancelled: the points and the promo code come back
+  on Booking.Ride.cancelled
+    if customerId != none
+      [Rider.Id(customerId)].refund(amount: spentPoints)
+      if usedPromo != ""
+        [Rider.Id(customerId)].release(code: usedPromo)
+        [PromoCode.Id(usedPromo)].giveBack()
+
+  ## The ride is completed: it earns points
+  on Booking.Ride.rideCompleted
+    if customerId != none
+      [Rider.Id(customerId)].earn(fare: amount)

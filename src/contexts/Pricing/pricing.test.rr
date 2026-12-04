@@ -30,3 +30,333 @@ test "Rates are not negative"
     [economyRates].Set(baseFare: 3.00, perMile: -1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
   then
     error(negativeRate())
+
+# The quotes: from the Capitol to the airport the fakes route 16,783 m in
+# 1,864 s, $27.96 at the economy rates. Monday 2030-12-02, 22:30 UTC, is a
+# night; Saturday 2030-12-07, 12:00 UTC, a day.
+let mondayLate = timestamp"2030-12-02T22:30:00Z"
+let saturday = timestamp"2030-12-07T12:00:00Z"
+let airportBand = new OutOfAreaBand.Id
+let nightSurcharge = new Surcharge.Id
+let eveningPeak = new ScheduledSurge.Id
+let policy = SurgePolicy.Id("policy")
+let airportArea = Area(lats: [30.15, 30.15, 30.25, 30.25], lons: [-97.72, -97.62, -97.62, -97.72])
+let mondayNight = [DayHours(day: 1, from: time"22:00", to: time"23:59")]
+
+test "Extras cost their prices"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  when
+    [economyRates].SetExtras(childSeat: 5.00, booster: 3.00, pet: 4.00, luggage: 2.00).as(admin)
+  then
+    Booking.Ride.Quote(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      rideExtras: [Booking.Extra.childSeat, Booking.Extra.pet],
+      pickupTime: saturday,
+    ).as(admin).contains(vehicleClass: "economy", fare: 36.96)
+    RateCard.Cards().as(admin).contains(classCode: "economy", childSeat: 5.00, pet: 4.00)
+
+test "Extras are not below zero"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+  when
+    [economyRates].SetExtras(childSeat: -5.00, booster: 3.00, pet: 4.00, luggage: 2.00).as(admin)
+  then
+    error(negativeRate())
+
+test "A ride that ends in an out-of-area band costs its dropoff fare more"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  when
+    [airportBand].Add(bandName: "Airport", bandArea: airportArea, pickupFare: 6.00, dropoffFare: 4.00).as(admin)
+  then
+    Booking.Ride.Quote(pickupAddress: "Capitol", dropoffAddress: "Airport", pickupTime: saturday).as(admin).contains(
+      vehicleClass: "economy",
+      fare: 31.96,
+    )
+    Booking.Ride.Quote(pickupAddress: "Airport", dropoffAddress: "Capitol", pickupTime: saturday).as(admin).contains(
+      vehicleClass: "economy",
+      fare: 33.96,
+    )
+    OutOfAreaBand.Bands().as(admin).contains(name: "Airport", pickupFare: 6.00, dropoffFare: 4.00)
+
+test "An archived band costs nothing more"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [airportBand].Add(bandName: "Airport", bandArea: airportArea, pickupFare: 6.00, dropoffFare: 4.00).as(admin)
+  when
+    [airportBand].Archive().as(admin)
+  then
+    Booking.Ride.Quote(pickupAddress: "Capitol", dropoffAddress: "Airport", pickupTime: saturday).as(admin).contains(
+      vehicleClass: "economy",
+      fare: 27.96,
+    )
+
+test "A band is drawn with three corners at least, and its fares are not negative"
+  when
+    [airportBand].Add(
+      bandName: " ",
+      bandArea: Area(lats: [30.15, 30.25], lons: [-97.72, -97.62]),
+      pickupFare: -1.00,
+      dropoffFare: 4.00,
+    ).as(admin)
+  then
+    error(nameRequired())
+    error(badArea())
+    error(negativeFare())
+
+test "An administrator redraws a band"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [airportBand].Add(bandName: "Airport", bandArea: airportArea, pickupFare: 6.00, dropoffFare: 4.00).as(admin)
+  when
+    [airportBand].Change(bandName: "Airport", bandArea: airportArea, pickupFare: 6.00, dropoffFare: 7.50).as(admin)
+  then
+    OutOfAreaBand.Details(bandId: airportBand).as(admin).matches(bandName: "Airport", dropoffFare: 7.50)
+    Booking.Ride.Quote(pickupAddress: "Capitol", dropoffAddress: "Airport", pickupTime: saturday).as(admin).contains(
+      vehicleClass: "economy",
+      fare: 35.46,
+    )
+
+test "A surcharge applies in its hours"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  when
+    [nightSurcharge].Add(
+      surchargeName: "Night",
+      surchargeAmount: 5.00,
+      forClasses: [],
+      surchargeHours: mondayNight,
+    ).as(admin)
+  then
+    Booking.Ride.Quote(pickupAddress: "Capitol", dropoffAddress: "Airport", pickupTime: mondayLate).as(admin).contains(
+      vehicleClass: "economy",
+      fare: 32.96,
+    )
+    Booking.Ride.Quote(pickupAddress: "Capitol", dropoffAddress: "Airport", pickupTime: saturday).as(admin).contains(
+      vehicleClass: "economy",
+      fare: 27.96,
+    )
+    Surcharge.Surcharges().as(admin).contains(name: "Night", amount: 5.00)
+
+test "A surcharge for other classes does not apply"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [nightSurcharge].Add(
+      surchargeName: "Night",
+      surchargeAmount: 5.00,
+      forClasses: [RateCard.Id("comfort")],
+      surchargeHours: mondayNight,
+    ).as(admin)
+  when
+    [nightSurcharge].Change(
+      surchargeName: "Night",
+      surchargeAmount: 6.00,
+      forClasses: [RateCard.Id("comfort")],
+      surchargeHours: mondayNight,
+    ).as(admin)
+  then
+    Booking.Ride.Quote(pickupAddress: "Capitol", dropoffAddress: "Airport", pickupTime: mondayLate).as(admin).contains(
+      vehicleClass: "economy",
+      fare: 27.96,
+    )
+    Surcharge.Details(surchargeId: nightSurcharge).as(admin).matches(surchargeAmount: 6.00)
+
+test "A surcharge has a name, an amount and hours"
+  when
+    [nightSurcharge].Add(surchargeName: "", surchargeAmount: 0, forClasses: [], surchargeHours: []).as(admin)
+  then
+    error(nameRequired())
+    error(badAmount())
+    error(hoursRequired())
+
+test "A scheduled surge multiplies the fare in its hours"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  when
+    [eveningPeak].Add(
+      surgeName: "Monday night",
+      surgeMultiplier: 1.5,
+      forClasses: [],
+      surgeHours: mondayNight,
+      forBusiness: false,
+    ).as(admin)
+  then
+    Booking.Ride.Quote(pickupAddress: "Capitol", dropoffAddress: "Airport", pickupTime: mondayLate).as(admin).contains(
+      vehicleClass: "economy",
+      fare: 41.94,
+      surge: 1.5,
+    )
+    ScheduledSurge.Surges().as(admin).contains(name: "Monday night", multiplier: 1.5)
+
+test "A scheduled surge multiplies by more than 1 and at most 5"
+  given
+    [eveningPeak].Add(
+      surgeName: "Monday night",
+      surgeMultiplier: 1.5,
+      forClasses: [],
+      surgeHours: mondayNight,
+      forBusiness: false,
+    ).as(admin)
+  when
+    [eveningPeak].Change(
+      surgeName: "Monday night",
+      surgeMultiplier: 6,
+      forClasses: [],
+      surgeHours: mondayNight,
+      forBusiness: true,
+    ).as(admin)
+  then
+    error(badMultiplier())
+
+test "The surge service raises the fare only when the company allows it, up to the cap"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    Surge.Setup(surgeMultiplier: 2.5)
+    [policy].SetCap(surgeCap: 2).as(admin)
+  when
+    [company].SetDynamicSurge(dynamicSurge: true).as(admin)
+  then
+    Booking.Ride.Quote(pickupAddress: "Capitol", dropoffAddress: "Airport", pickupTime: saturday).as(admin).contains(
+      vehicleClass: "economy",
+      fare: 55.92,
+      surge: 2,
+    )
+    SurgePolicy.Policy().as(admin).matches(dynamic: true, cap: 2)
+
+test "Without the company's leave the surge service changes nothing"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [company].SetDynamicSurge(dynamicSurge: true).as(admin)
+  when
+    [company].SetDynamicSurge(dynamicSurge: false).as(admin)
+  then
+    Booking.Ride.Quote(pickupAddress: "Capitol", dropoffAddress: "Airport", pickupTime: saturday).as(admin).contains(
+      vehicleClass: "economy",
+      fare: 27.96,
+      surge: 1,
+    )
+
+test "A cap is 1 or more, or none"
+  when
+    [policy].SetCap(surgeCap: 0.5).as(admin)
+  then
+    error(badCap())
+
+test "Surcharges and surges follow the company's time zone"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [nightSurcharge].Add(
+      surchargeName: "Night",
+      surchargeAmount: 5.00,
+      forClasses: [],
+      surchargeHours: mondayNight,
+    ).as(admin)
+  when
+    [company].Configure(
+      companyName: "Fareline",
+      companyPhone: "+15125550100",
+      companyEmail: "office@fareline.example",
+      companyWebsite: "https://fareline.example",
+      companyZone: zone"America/Chicago",
+    ).as(admin)
+  then
+    Booking.Ride.Quote(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      pickupTime: timestamp"2030-12-03T04:30:00Z",
+    ).as(admin).contains(vehicleClass: "economy", fare: 32.96)
+
+test "A band's area is H3 cells on the map"
+  given
+    [airportBand].Add(bandName: "Airport", bandArea: airportArea, pickupFare: 6.00, dropoffFare: 4.00).as(admin)
+  when
+    OutOfAreaBand.Areas().as(admin)
+  then
+    contains(bandId: airportBand, name: "Airport")
+    OutOfAreaBand.Cells(bandId: airportBand).as(admin).contains(cell: H3.cell(lat: 30.2, lon: -97.67, res: 7))
+
+test "An archived band is restored"
+  given
+    [airportBand].Add(bandName: "Airport", bandArea: airportArea, pickupFare: 6.00, dropoffFare: 4.00).as(admin)
+    [airportBand].Archive().as(admin)
+  when
+    [airportBand].Restore().as(admin)
+  then
+    OutOfAreaBand.Bands().as(admin).contains(bandId: airportBand, archived: false)
+
+test "A surcharge is archived and restored"
+  given
+    [nightSurcharge].Add(
+      surchargeName: "Night",
+      surchargeAmount: 5.00,
+      forClasses: [],
+      surchargeHours: mondayNight,
+    ).as(admin)
+    [nightSurcharge].Archive().as(admin)
+  when
+    [nightSurcharge].Restore().as(admin)
+  then
+    Surcharge.Surcharges().as(admin).contains(surchargeId: nightSurcharge, archived: false)
+
+test "An archived surcharge does not apply"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [nightSurcharge].Add(
+      surchargeName: "Night",
+      surchargeAmount: 5.00,
+      forClasses: [],
+      surchargeHours: mondayNight,
+    ).as(admin)
+  when
+    [nightSurcharge].Archive().as(admin)
+  then
+    Booking.Ride.Quote(pickupAddress: "Capitol", dropoffAddress: "Airport", pickupTime: mondayLate).as(admin).contains(
+      vehicleClass: "economy",
+      fare: 27.96,
+    )
+
+test "A scheduled surge is archived and restored"
+  given
+    [eveningPeak].Add(
+      surgeName: "Monday night",
+      surgeMultiplier: 1.5,
+      forClasses: [],
+      surgeHours: mondayNight,
+      forBusiness: false,
+    ).as(admin)
+    [eveningPeak].Archive().as(admin)
+  when
+    [eveningPeak].Restore().as(admin)
+  then
+    ScheduledSurge.Surges().as(admin).contains(surgeId: eveningPeak, archived: false)
+
+test "An archived scheduled surge does not apply"
+  given
+    [eveningPeak].Add(
+      surgeName: "Monday night",
+      surgeMultiplier: 1.5,
+      forClasses: [],
+      surgeHours: mondayNight,
+      forBusiness: true,
+    ).as(admin)
+  when
+    [eveningPeak].Archive().as(admin)
+  then
+    ScheduledSurge.Details(surgeId: eveningPeak).as(admin).matches(
+      surgeName: "Monday night",
+      forBusiness: true,
+      archived: true,
+    )

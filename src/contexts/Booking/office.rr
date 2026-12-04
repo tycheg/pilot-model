@@ -1,7 +1,8 @@
 # contexts/Booking/office.rr
 
 ## The booking form of an operator: the rider, the addresses with
-## suggestions from the map, the class, and a pickup time for a ride ahead
+## suggestions from the map, the class, and a pickup time for a ride ahead;
+## the fare of each class for a route
 @title("Book a ride")
 screen BookRide
   Form(Ride.Book, onDone: Rides)
@@ -11,7 +12,18 @@ screen BookRide
     dropoffAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
     vehicleClass(EntityPicker(search: Ride.Classes(text: text), key: code, label: name))
     pickupTime(label: "Pickup time (empty for now)")
+    rideExtras(label: "Extras")
     note
+  List(Ride.Quote, label: "Fares")
+    Filters
+      pickupAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
+      dropoffAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
+      rideExtras(label: "Extras")
+      pickupTime(label: "Pickup time (empty for now)")
+    className
+    fare
+    surge
+    minutes
 
 @title("Rides")
 screen Rides
@@ -27,6 +39,7 @@ screen Rides
       classCode
       fare
       status(StateBadge)
+      payment(StateBadge)
       driver
 
 @title("Ride")
@@ -39,9 +52,19 @@ screen RideCard(rideId Ride.Id)
     classCode
     miles
     minutes
+    extras
+    quoted
+    surge
+    discount
+    points
+    promo
     fare
     note
     status(StateBadge)
+    payBy
+    payment(StateBadge)
+    paymentNote
+    accountName
     driver
     reason
     Actions

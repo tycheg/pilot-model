@@ -1,0 +1,23 @@
+# contexts/Payments/stripe.rr
+
+role stripe
+
+## Stripe: cards saved to customers, payment intents with a manual capture
+## (an authorization held when a ride is booked and captured when it is
+## completed), refunds. The integration service answers each request with
+## a command of the role stripe; a request it cannot finish in time is the
+## model's timeout. In test mode a fake declines the test card
+## pm_card_chargeDeclined.
+external(stripe) Stripe
+  ## Attach a payment method made by the card form to the rider's customer,
+  ## creating the customer if the rider has none
+  request attachCard(cardId Card.Id, customer string, riderId Rider.Id, paymentMethod string)
+  ## Hold an amount on a card: a payment intent confirmed with a manual
+  ## capture
+  request authorize(paymentId Payment.Id, customer string, paymentMethod string, cents int, timeout Timer.Id)
+  ## Capture an authorized intent, up to its amount
+  request capture(paymentId Payment.Id, intent string, cents int)
+  ## Release an authorization
+  request cancel(paymentId Payment.Id, intent string)
+  ## Give an amount of a captured payment back
+  request refund(paymentId Payment.Id, intent string, cents int)

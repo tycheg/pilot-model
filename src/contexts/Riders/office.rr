@@ -1,0 +1,85 @@
+# contexts/Riders/office.rr
+
+## The riders: by name or by phone, their points and standing
+@title("Riders")
+screen Riders
+  List(Rider.ByPhone, label: "Find by phone")
+    Filters
+      riderPhone
+    name
+    phone
+    status(StateBadge)
+    points
+    RowActions
+      Link(RiderCard, label: "Open")
+  Table(Rider.Riders, tone: status, onOpen: RiderCard)
+    Filters
+      term
+      withStatus
+    Columns
+      joinedAt
+      name
+      phone
+      status(StateBadge)
+      points
+      rides
+
+@title("Rider")
+screen RiderCard(riderId Rider.Id)
+  Card(Rider.Details, live: true)
+    riderName
+    riderPhone
+    status(StateBadge)
+    blockReason
+    points
+    rides
+    voucherNumber
+    voucherDiscount
+    joinedAt
+    Actions
+      Edit(Rider.GrantPoints, label: "Grant points")
+      Edit(Rider.Block, label: "Block")
+      Confirm(Rider.Unblock, label: "Unblock")
+  Timeline(Rider.History, live: true)
+    text
+    at
+
+## Promo codes riders enter when booking
+@title("Promo codes")
+screen PromoCodes
+  Toolbar
+    Edit([Promotions.Id("promotions")].CreateCode, label: "Create a promo code")
+  Table(PromoCode.Codes)
+    Filters
+      showArchived
+    Columns
+      code
+      percentOff
+      amountOff
+      validFrom
+      validTo
+      uses
+      maxUses
+      archived
+    RowActions
+      Confirm(PromoCode.Archive, label: "Archive")
+      Confirm(PromoCode.Restore, label: "Restore")
+
+## Discount cards the office issues to riders
+@title("Vouchers")
+screen Vouchers
+  Toolbar
+    Edit([Promotions.Id("promotions")].IssueVoucher, label: "Issue a voucher")
+  Table(Voucher.Vouchers)
+    Filters
+      showArchived
+    Columns
+      number
+      discount
+      riderCount
+      maxRiders
+      archived
+    RowActions
+      Edit(Voucher.Change(discount: discount, maxRiders: maxRiders), label: "Change")
+      Confirm(Voucher.Archive, label: "Archive")
+      Confirm(Voucher.Restore, label: "Restore")

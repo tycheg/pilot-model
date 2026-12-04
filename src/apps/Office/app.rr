@@ -2,8 +2,9 @@
 # The office of the company: the staff's app. Stage T0 has the company,
 # its staff and the reference data; T1 the booking form, the dispatch
 # board, the rides, the drivers and the rates; T2 the review of drivers and
-# vehicles, the fleet, tags and work schedules. What an employee sees
-# follows the permissions and the scopes of their roles.
+# vehicles, the fleet, tags and work schedules; T4 riders, promo codes,
+# vouchers, card payments, business accounts and the full pricing. What
+# an employee sees follows the permissions and the scopes of their roles.
 
 @title("Fareline Office") @language(en) @platforms(web)
 app(Auth.User, Organization.Employee, admin) Office
@@ -28,17 +29,34 @@ app(Auth.User, Organization.Employee, admin) Office
   default(set<Organization.Tag.Id>, EntityPicker(search: Organization.Tag.Find(text: text)))
   default(Organization.WorkSchedule.Id, EntityPicker(search: WorkSchedule.Find(text: text)))
   default(list<Organization.DayHours>, WeekScheduleInput)
+  default(list<Pricing.DayHours>, WeekScheduleInput)
+  default(list<Corporate.DayHours>, WeekScheduleInput)
+  default(set<Pricing.RateCard.Id>, EntityPicker(search: RateCard.Find(text: text), label: classCode))
+  default(Pricing.Area, PolygonEditor)
+  default(Corporate.BusinessAccount.Id, EntityPicker(search: BusinessAccount.Find(text: text), label: name))
   Menu
     BookRide
     Board
     DispatchMap
     Units
     Rides
+    Riders
     RideReport
     MenuGroup(label: "Drivers and fleet")
       Drivers
       DriverReview
       Vehicles
+    MenuGroup(label: "Prices and payments")
+      Payments
+      BusinessAccounts
+      BusinessInvitations
+      PromoCodes
+      Vouchers
+    MenuGroup(collapsed: true, label: "Pricing")
+      Rates
+      Surcharges
+      Surges
+      OutOfAreaBands
     MenuGroup(collapsed: true, label: "Company")
       Settings
       Bases
@@ -47,7 +65,6 @@ app(Auth.User, Organization.Employee, admin) Office
       Roles
       Tags
       WorkSchedules
-      Rates
       LegalEntities
     MenuGroup(collapsed: true, label: "Reference data")
       Regions

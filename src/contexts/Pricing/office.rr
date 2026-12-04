@@ -1,6 +1,6 @@
 # contexts/Pricing/office.rr
 
-## The rates of each vehicle class, in dollars
+## The rates of each vehicle class and the prices of the extras, in dollars
 @title("Rates")
 screen Rates
   Table(RateCard.Cards)
@@ -10,8 +10,105 @@ screen Rates
       perMile
       perMinute
       minimumFare
+      childSeat
+      booster
+      pet
+      luggage
     RowActions
       Edit(
         RateCard.Set(baseFare: baseFare, perMile: perMile, perMinute: perMinute, minimumFare: minimumFare),
         label: "Edit",
       )
+      Edit(RateCard.SetExtras(childSeat: childSeat, booster: booster, pet: pet, luggage: luggage), label: "Extras")
+
+## Areas out of town drawn on the map, with what they add to a ride
+@title("Out-of-area bands")
+screen OutOfAreaBands
+  Toolbar
+    Edit(OutOfAreaBand.Add, label: "Draw a band")
+  ZoneMap(OutOfAreaBand.Areas, lats: lats, lons: lons, label: name, onOpen: BandCard)
+  Table(OutOfAreaBand.Bands, onOpen: BandCard)
+    Filters
+      showArchived
+    Columns
+      name
+      pickupFare
+      dropoffFare
+      cellCount
+      archived
+    RowActions
+      Confirm(OutOfAreaBand.Archive, label: "Archive")
+      Confirm(OutOfAreaBand.Restore, label: "Restore")
+
+@title("Out-of-area band")
+screen BandCard(bandId OutOfAreaBand.Id)
+  Card(OutOfAreaBand.Details)
+    bandName
+    pickupFare
+    dropoffFare
+    archived
+    Actions
+      Edit(OutOfAreaBand.Change, label: "Change")
+  CellMap(OutOfAreaBand.Cells, cell: cell)
+
+## Fixed amounts added in some hours of the week
+@title("Surcharges")
+screen Surcharges
+  Toolbar
+    Edit(Surcharge.Add, label: "Add a surcharge")
+  Table(Surcharge.Surcharges, onOpen: SurchargeCard)
+    Filters
+      showArchived
+    Columns
+      name
+      amount
+      archived
+    RowActions
+      Confirm(Surcharge.Archive, label: "Archive")
+      Confirm(Surcharge.Restore, label: "Restore")
+
+@title("Surcharge")
+screen SurchargeCard(surchargeId Surcharge.Id)
+  Card(Surcharge.Details)
+    surchargeName
+    surchargeAmount
+    forClasses
+    surchargeHours
+    archived
+    Actions
+      Edit(Surcharge.Change, label: "Change")
+
+## Surges planned by the hours of the week, the surge service's leave and
+## the cap
+@title("Surges")
+screen Surges
+  Card(SurgePolicy.Policy)
+    dynamic(label: "The surge service may raise prices (set in the company's settings)")
+    cap(label: "The largest surge, 0 for none")
+    Actions
+      Edit([SurgePolicy.Id("policy")].SetCap(surgeCap: cap), label: "Cap the surge")
+  Toolbar
+    Edit(ScheduledSurge.Add, label: "Plan a surge")
+  Table(ScheduledSurge.Surges, onOpen: SurgeCard)
+    Filters
+      showArchived
+    Columns
+      name
+      multiplier
+      forBusiness
+      archived
+    RowActions
+      Confirm(ScheduledSurge.Archive, label: "Archive")
+      Confirm(ScheduledSurge.Restore, label: "Restore")
+
+@title("Scheduled surge")
+screen SurgeCard(surgeId ScheduledSurge.Id)
+  Card(ScheduledSurge.Details)
+    surgeName
+    surgeMultiplier
+    forClasses
+    surgeHours
+    forBusiness
+    archived
+    Actions
+      Edit(ScheduledSurge.Change, label: "Change")

@@ -1,0 +1,10 @@
+# contexts/Riders/geo.acl.rr
+# A saved place's address is found on the map of Geo.
+
+acl Geo
+  ## The places whose address matches the text, best first
+  query places(text string) list<SavedPlace>
+    let out list<SavedPlace> = []
+    for p in Geo.City.placesOf(text: text)
+      out = out.with(SavedPlace(name: "", label: p.label, lat: p.lat, lon: p.lon))
+    return out

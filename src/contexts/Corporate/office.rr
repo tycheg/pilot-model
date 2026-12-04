@@ -1,0 +1,67 @@
+# contexts/Corporate/office.rr
+
+## The business accounts: their balance, credit and members
+@title("Business accounts")
+screen BusinessAccounts
+  Toolbar
+    Edit(BusinessAccount.Open, label: "Open an account")
+  Table(BusinessAccount.Accounts, tone: status, onOpen: AccountCard)
+    Columns
+      name
+      balance
+      creditLimit
+      discount
+      members
+      status(StateBadge)
+      openedAt
+
+@title("Business account")
+screen AccountCard(accountId BusinessAccount.Id)
+  Card(BusinessAccount.Details, live: true)
+    accountName
+    contactEmail
+    balance
+    creditLimit
+    accountDiscount
+    accountHours
+    members
+    status(StateBadge)
+    blockReason
+    Actions
+      Edit(BusinessAccount.Change, label: "Change")
+      Edit(BusinessAccount.SetHours, label: "Hours")
+      Edit(BusinessAccount.TopUp, label: "Top up")
+      Edit(BusinessAccount.Withdraw, label: "Withdraw")
+      Edit(BusinessAccount.Block, label: "Block")
+      Confirm(BusinessAccount.Unblock, label: "Unblock")
+  Table(Member.AccountMembers, live: true, label: "Members")
+    Columns
+      name
+      phone
+      monthlyLimit
+      spent
+      manager
+      status(StateBadge)
+  Timeline(BusinessAccount.History, live: true)
+    text
+    at
+
+## The invitations to business accounts: the office invites an account's
+## first manager; the link of an invitation opens it for the person
+@title("Business invitations")
+screen BusinessInvitations
+  Toolbar
+    Edit(MemberInvitation.Invite, label: "Invite to an account")
+  Table(MemberInvitation.Invitations, live: true, tone: status, onOpen: JoinAccount)
+    Filters
+      accountId
+      withStatus
+    Columns
+      invitedAt
+      accountName
+      name
+      monthlyLimit
+      manager
+      status(StateBadge)
+    RowActions
+      Confirm(MemberInvitation.Revoke, label: "Revoke")

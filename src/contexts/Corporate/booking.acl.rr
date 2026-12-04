@@ -1,0 +1,15 @@
+# contexts/Corporate/booking.acl.rr
+# A member's ride is charged to the account when it is booked and given
+# back when it is cancelled, in the unit of work of the booking: a ride
+# over the limit, out of the hours or beyond the credit is not booked.
+
+acl Booking
+  ## A member booked a ride
+  on Booking.Ride.booked
+    if memberId != none
+      [Member.Id(memberId)].charge(fare: amount, at: pickupWhen)
+
+  ## A member's ride is cancelled
+  on Booking.Ride.cancelled
+    if memberId != none
+      [Member.Id(memberId)].refund(fare: charged, at: pickupWhen)

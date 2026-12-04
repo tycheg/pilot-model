@@ -1,0 +1,342 @@
+# contexts/Booking/request.rr
+# Rides the riders and the business accounts' members book themselves.
+
+## A ride as its rider sees it
+value MyRideRow
+  rideId Ride.Id
+  pickup string
+  dropoff string
+  classCode string
+  fare decimal
+  status RideStatus
+  payment RidePayment
+  driver string
+  pickupAt timestamp
+
+aggregate Ride
+  ## Book a ride in the rider app: paid in cash or by the rider's card,
+  ## with a promo code or points off
+  @create
+  @title("Book a {vehicleClass} ride from {pickupAddress} to {dropoffAddress}, paid by {paidBy}")
+  command(Rider) Request(
+    pickupAddress string,
+    dropoffAddress string,
+    vehicleClass string,
+    paidBy PayBy,
+    rideExtras set<Extra>?,
+    pickupTime timestamp?,
+    note string?,
+    promoCode string?,
+    usePoints decimal?,
+  )
+    prepare
+      let from list<Place> = places(text: pickupAddress)
+      let to list<Place> = places(text: dropoffAddress)
+      let route Route = routeBetween(
+        fromLat: from.first?.lat ?? 0.0,
+        fromLon: from.first?.lon ?? 0.0,
+        toLat: to.first?.lat ?? 0.0,
+        toLon: to.first?.lon ?? 0.0,
+      )
+      let quote RideQuote = quoteOf(
+        classCode: vehicleClass,
+        meters: route.meters,
+        seconds: route.seconds,
+        from: from.first,
+        to: to.first,
+        rideExtras: rideExtras ?? [],
+        at: pickupTime ?? now,
+        business: false,
+      )
+      let terms RiderTerms = riderTerms(riderId: me)
+      let offer PromoTerms = promoTerms(code: promoCode ?? "", riderId: me, day: today)
+    if !terms.known
+      signUpFirst()
+      return
+    if terms.blocked
+      riderBlocked()
+      return
+    if paidBy == PayBy.account
+      notForRiders()
+    checkTrip(from: from, to: to, quote: quote, vehicleClass: vehicleClass, pickupTime: pickupTime)
+    let code = (promoCode ?? "").trim().upper()
+    if code != "" && !offer.valid
+      badPromo(reason: offer.reason)
+    if hasErrors
+      return
+    let off = round(quote.amount * decimal(terms.discount) / 100, 2)
+    if code != ""
+      off = max(off, max(round(quote.amount * decimal(offer.percentOff) / 100, 2), offer.amountOff))
+    let afterDiscount = max(quote.amount - off, 0)
+    let points = usePoints ?? 0
+    if points < 0 || points > terms.points
+      notEnoughPoints(available: terms.points)
+    if points > 0 && afterDiscount < 10
+      fareTooLowForPoints()
+    if points > round(afterDiscount * 15 / 100, 2)
+      tooManyPoints(most: round(afterDiscount * 15 / 100, 2))
+    if hasErrors
+      return
+    let state = RidePayment.cash
+    if paidBy == PayBy.card
+      state = RidePayment.authorizing
+    booked(
+      name: terms.name,
+      phoneNumber: terms.phone,
+      from: from.first ?? Place(label: "", lat: 0.0, lon: 0.0),
+      to: to.first ?? Place(label: "", lat: 0.0, lon: 0.0),
+      inClass: vehicleClass,
+      withExtras: rideExtras ?? [],
+      length: route.meters,
+      duration: route.seconds,
+      price: Price(
+        quoted: quote.amount,
+        discount: quote.amount - afterDiscount,
+        points: points,
+        surge: quote.surge,
+        promo: code,
+      ),
+      amount: afterDiscount - points,
+      text: (note ?? "").trim(),
+      at: now,
+      pickupWhen: pickupTime ?? now,
+      customerId: me,
+      memberId: none,
+      accountId: none,
+      pay: paidBy,
+      paymentState: state,
+    )
+
+  ## Book a ride in the business portal: the account pays, at its discount,
+  ## within the member's monthly limit and the account's hours
+  @create
+  @title("Book a {vehicleClass} work ride from {pickupAddress} to {dropoffAddress}")
+  command(Member) RequestForWork(
+    pickupAddress string,
+    dropoffAddress string,
+    vehicleClass string,
+    rideExtras set<Extra>?,
+    pickupTime timestamp?,
+    note string?,
+  )
+    prepare
+      let from list<Place> = places(text: pickupAddress)
+      let to list<Place> = places(text: dropoffAddress)
+      let route Route = routeBetween(
+        fromLat: from.first?.lat ?? 0.0,
+        fromLon: from.first?.lon ?? 0.0,
+        toLat: to.first?.lat ?? 0.0,
+        toLon: to.first?.lon ?? 0.0,
+      )
+      let quote RideQuote = quoteOf(
+        classCode: vehicleClass,
+        meters: route.meters,
+        seconds: route.seconds,
+        from: from.first,
+        to: to.first,
+        rideExtras: rideExtras ?? [],
+        at: pickupTime ?? now,
+        business: true,
+      )
+      let terms MemberTerms = memberTerms(memberId: me)
+    let accountId = terms.accountId
+    if !terms.known || accountId == none
+      notAMember()
+      return
+    checkTrip(from: from, to: to, quote: quote, vehicleClass: vehicleClass, pickupTime: pickupTime)
+    if hasErrors
+      return
+    let fareDue = round(quote.amount * decimal(100 - terms.discount) / 100, 2)
+    booked(
+      name: terms.name,
+      phoneNumber: terms.phone,
+      from: from.first ?? Place(label: "", lat: 0.0, lon: 0.0),
+      to: to.first ?? Place(label: "", lat: 0.0, lon: 0.0),
+      inClass: vehicleClass,
+      withExtras: rideExtras ?? [],
+      length: route.meters,
+      duration: route.seconds,
+      price: Price(quoted: quote.amount, discount: quote.amount - fareDue, points: 0, surge: quote.surge, promo: ""),
+      amount: fareDue,
+      text: (note ?? "").trim(),
+      at: now,
+      pickupWhen: pickupTime ?? now,
+      customerId: none,
+      memberId: me,
+      accountId: accountId,
+      pay: PayBy.account,
+      paymentState: RidePayment.account,
+    )
+
+  @title("Sign up before booking")
+  error signUpFirst
+  @title("Your account is blocked: call the company")
+  error riderBlocked
+  @title("Riders pay in cash or by card")
+  error notForRiders
+  @title("{reason}")
+  error badPromo(reason string)
+  @title("Not enough points: {available} available")
+  error notEnoughPoints(available decimal)
+  @title("Points pay for rides of $10 or more")
+  error fareTooLowForPoints
+  @title("Points pay up to 15% of a ride: {most}")
+  error tooManyPoints(most decimal)
+  @title("You are not a member of a business account")
+  error notAMember
+
+  ## The fare of every class for a route, in the classes' order; nothing
+  ## until both addresses are given
+  query(Rider, Staff, admin) Quote(
+    pickupAddress string?,
+    dropoffAddress string?,
+    rideExtras set<Extra>?,
+    pickupTime timestamp?,
+  ) list<QuoteRow>
+    return Ride.quotes(
+      pickupAddress: pickupAddress ?? "",
+      dropoffAddress: dropoffAddress ?? "",
+      rideExtras: rideExtras ?? [],
+      at: pickupTime ?? now,
+      business: false,
+      percentOff: 0,
+    )
+
+  ## The fare of every class for a member's route, at the account's discount
+  query(Member) WorkQuote(
+    pickupAddress string?,
+    dropoffAddress string?,
+    rideExtras set<Extra>?,
+    pickupTime timestamp?,
+  ) list<QuoteRow>
+    return Ride.quotes(
+      pickupAddress: pickupAddress ?? "",
+      dropoffAddress: dropoffAddress ?? "",
+      rideExtras: rideExtras ?? [],
+      at: pickupTime ?? now,
+      business: true,
+      percentOff: memberTerms(memberId: me).discount,
+    )
+
+  query quotes(
+    pickupAddress string,
+    dropoffAddress string,
+    rideExtras set<Extra>,
+    at timestamp,
+    business bool,
+    percentOff int,
+  ) list<QuoteRow>
+    if pickupAddress.trim() == "" || dropoffAddress.trim() == ""
+      return []
+    let from = places(text: pickupAddress)
+    let to = places(text: dropoffAddress)
+    if from.isEmpty || to.isEmpty
+      return []
+    let route = routeBetween(
+      fromLat: from.first?.lat ?? 0.0,
+      fromLon: from.first?.lon ?? 0.0,
+      toLat: to.first?.lat ?? 0.0,
+      toLon: to.first?.lon ?? 0.0,
+    )
+    let out list<QuoteRow> = []
+    for c in classOptions()
+      let q = quoteOf(
+        classCode: c.code,
+        meters: route.meters,
+        seconds: route.seconds,
+        from: from.first,
+        to: to.first,
+        rideExtras: rideExtras,
+        at: at,
+        business: business,
+      )
+      if q.found && q.amount > 0
+        out = out.with(
+          QuoteRow(
+            vehicleClass: c.code,
+            className: c.name,
+            fare: round(q.amount * decimal(100 - percentOff) / 100, 2),
+            surge: q.surge,
+            miles: round(decimal(route.meters) / 1609.344, 1),
+            minutes: (route.seconds + 59) / 60,
+            pickupAddress: pickupAddress,
+            dropoffAddress: dropoffAddress,
+          ),
+        )
+    return out
+
+  ## The rider's rides, newest first
+  query(Rider) MyRides(pageReq PageRequest) page<MyRideRow>
+    return [Ride]
+      .where(customer == me)
+      .sort(desc(bookedAt))
+      .page(pageReq)
+      .select(MyRideRow(
+        rideId: id,
+        pickup: pickup.label,
+        dropoff: dropoff.label,
+        classCode: classCode,
+        fare: fare,
+        status: status,
+        payment: payment,
+        driver: driver,
+        pickupAt: pickupAt,
+      ))
+
+  ## One of the rider's rides
+  query(Rider) MyRide(rideId Ride.Id) RideDetails
+    let r = [rideId]
+    if r == none || r.customer != me
+      notFound()
+      return
+    return Ride.detailsOf(rideId: rideId)
+
+  ## The member's rides, or the account's for a manager, newest first
+  query(Member) WorkRides(pageReq PageRequest) page<RideRow>
+    let p = Member.profileOf(memberId: me)
+    if p.manager
+      return [Ride]
+        .where(account == p.account)
+        .sort(desc(bookedAt))
+        .page(pageReq)
+        .select(RideRow(
+          rideId: id,
+          riderName: rider,
+          pickup: pickup.label,
+          dropoff: dropoff.label,
+          classCode: classCode,
+          fare: fare,
+          status: status,
+          payBy: payBy,
+          payment: payment,
+          driver: driver,
+          bookedAt: bookedAt,
+          pickupAt: pickupAt,
+        ))
+    return [Ride]
+      .where(member == me)
+      .sort(desc(bookedAt))
+      .page(pageReq)
+      .select(RideRow(
+        rideId: id,
+        riderName: rider,
+        pickup: pickup.label,
+        dropoff: dropoff.label,
+        classCode: classCode,
+        fare: fare,
+        status: status,
+        payBy: payBy,
+        payment: payment,
+        driver: driver,
+        bookedAt: bookedAt,
+        pickupAt: pickupAt,
+      ))
+
+  ## One of the member's rides, or of the account's for a manager
+  query(Member) WorkRide(rideId Ride.Id) RideDetails
+    let r = [rideId]
+    let p = Member.profileOf(memberId: me)
+    if r == none || r.member != me && !(p.manager && r.account == p.account)
+      notFound()
+      return
+    return Ride.detailsOf(rideId: rideId)

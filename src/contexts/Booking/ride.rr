@@ -16,6 +16,8 @@ value RideRow
   classCode string
   fare decimal
   status RideStatus
+  payBy PayBy
+  payment RidePayment
   driver string
   bookedAt timestamp
   pickupAt timestamp
@@ -29,9 +31,19 @@ value RideDetails
   classCode string
   miles decimal
   minutes int
+  quoted decimal
+  surge decimal
+  discount decimal
+  points decimal
+  promo string
   fare decimal
+  extras set<Extra>
   note string
   status RideStatus
+  payBy PayBy
+  payment RidePayment
+  paymentNote string
+  accountName string
   driver string
   bookedAt timestamp
   pickupAt timestamp
@@ -44,10 +56,15 @@ value RideEvent
   at timestamp
   args map<string, string>
 
-## A ride: booked by an operator for a rider from one address to another in
-## a vehicle class. The route and the fare are prepared before the unit of
-## work from the map and the class's rates; dispatch reports the driver's
-## steps.
+## A ride from one address to another in a vehicle class: booked by an
+## operator for a caller, by a rider in the rider app or by a member of a
+## business account in the business portal. The route and the price are
+## prepared before the unit of work from the map, the class's rates and
+## the rider's discounts; dispatch reports the driver's steps. A ride has
+## two machines: its life cycle and its payment. Cash rides are paid to
+## the driver, account rides by the business account, card rides on the
+## rider's card: held when booked, taken when completed, released when
+## cancelled.
 aggregate Ride
   id uuid
   rider string
@@ -55,8 +72,14 @@ aggregate Ride
   pickup Place
   dropoff Place
   classCode string
+  extras set<Extra>
   meters int
   seconds int
+  quoted decimal
+  surge decimal
+  discount decimal
+  pointsUsed decimal
+  promo string
   fare decimal
   remark string
   status RideStatus
@@ -65,6 +88,12 @@ aggregate Ride
   pickupAt timestamp
   driver string
   reason string
+  customer Rider.Id?
+  member Member.Id?
+  account Account.Id?
+  payBy PayBy
+  payment RidePayment
+  paymentNote string
 
   machine(status, [
     booked: [assigned, cancelled],
@@ -72,6 +101,11 @@ aggregate Ride
     arrived: [onBoard, cancelled],
     onBoard: [completed],
   ])
+  machine(payment, [
+    authorizing: [authorized, declined, released],
+    authorized: [paid, failed, released],
+    failed: [paid],
+  ], start: [cash, account, authorizing])
 
   index byStatus(status, desc(bookedAt))
   index byBookedAt(desc(bookedAt))
@@ -79,9 +113,13 @@ aggregate Ride
   index byStatusFare(status, fare)
   index byStatusRider(status, rider)
   index byPickupAt(desc(pickupAt))
+  index byCustomer(customer, desc(bookedAt))
+  index byMember(member, desc(bookedAt))
+  index byAccount(account, desc(bookedAt))
 
   ## Book a ride, now or for a time: the addresses are found on the map, the
-  ## route and the fare of the class are prepared
+  ## route and the price of the class are prepared; the rider pays the
+  ## driver
   @create
   @title("Book a {vehicleClass} ride for {riderName} from {pickupAddress} to {dropoffAddress}")
   command(Staff, admin) Book(
@@ -92,6 +130,7 @@ aggregate Ride
     vehicleClass string,
     note string?,
     pickupTime timestamp?,
+    rideExtras set<Extra>?,
   )
     prepare
       let from list<Place> = places(text: pickupAddress)
@@ -102,19 +141,21 @@ aggregate Ride
         toLat: to.first?.lat ?? 0.0,
         toLon: to.first?.lon ?? 0.0,
       )
-      let quoted RideFare = fareOf(classCode: vehicleClass, meters: route.meters, seconds: route.seconds)
+      let quote RideQuote = quoteOf(
+        classCode: vehicleClass,
+        meters: route.meters,
+        seconds: route.seconds,
+        from: from.first,
+        to: to.first,
+        rideExtras: rideExtras ?? [],
+        at: pickupTime ?? now,
+        business: false,
+      )
     if riderName.trim() == ""
       nameRequired()
     if !riderPhone.matches("\\+[0-9]{{8,15}}")
       badPhone()
-    if from.isEmpty
-      unknownPickup()
-    if to.isEmpty
-      unknownDropoff()
-    if !quoted.found
-      noRates(vehicleClass: vehicleClass)
-    if pickupTime != none && pickupTime < now
-      pickupInPast()
+    checkTrip(from: from, to: to, quote: quote, vehicleClass: vehicleClass, pickupTime: pickupTime)
     if hasErrors
       return
     booked(
@@ -123,13 +164,31 @@ aggregate Ride
       from: from.first ?? Place(label: "", lat: 0.0, lon: 0.0),
       to: to.first ?? Place(label: "", lat: 0.0, lon: 0.0),
       inClass: vehicleClass,
+      withExtras: rideExtras ?? [],
       length: route.meters,
       duration: route.seconds,
-      amount: quoted.amount,
+      price: Price(quoted: quote.amount, discount: 0, points: 0, surge: quote.surge, promo: ""),
+      amount: quote.amount,
       text: (note ?? "").trim(),
       at: now,
       pickupWhen: pickupTime ?? now,
+      customerId: none,
+      memberId: none,
+      accountId: none,
+      pay: PayBy.cash,
+      paymentState: RidePayment.cash,
     )
+
+  ## The trip is on the map, the class has rates, the pickup is not past
+  command checkTrip(from list<Place>, to list<Place>, quote RideQuote, vehicleClass string, pickupTime timestamp?)
+    if from.isEmpty
+      unknownPickup()
+    if to.isEmpty
+      unknownDropoff()
+    if !quote.found
+      noRates(vehicleClass: vehicleClass)
+    if pickupTime != none && pickupTime < now
+      pickupInPast()
 
   ## Cancel the ride, saying why
   @when(booked, assigned, arrived)
@@ -138,7 +197,31 @@ aggregate Ride
     if cancelReason.trim() == ""
       reasonRequired()
       return
-    cancelled(why: cancelReason.trim(), inClass: classCode, at: now)
+    close(why: cancelReason.trim())
+
+  ## Cancel my ride before the driver arrives
+  @when(booked, assigned)
+  @title("Cancel my ride")
+  command(customer, member) Withdraw()
+    close(why: "The rider cancelled")
+
+  command close(why string)
+    let settled = payment
+    if payment == authorizing || payment == authorized
+      settled = RidePayment.released
+    cancelled(
+      why: why,
+      inClass: classCode,
+      at: now,
+      customerId: customer,
+      memberId: member,
+      spentPoints: pointsUsed,
+      usedPromo: promo,
+      charged: fare,
+      pickupWhen: pickupAt,
+      pay: payBy,
+      paymentState: settled,
+    )
 
   @when(booked)
   command assign(driverName string, driverCallSign string)
@@ -159,7 +242,41 @@ aggregate Ride
 
   @when(onBoard)
   command complete()
-    rideCompleted(amount: fare, inClass: classCode, at: now)
+    rideCompleted(amount: fare, inClass: classCode, at: now, customerId: customer, pay: payBy)
+
+  ## Stripe holds the fare on the card
+  @when(payment: authorizing)
+  command paymentHeld()
+    held()
+
+  ## Stripe declined the card: the ride is cancelled
+  @when(payment: authorizing)
+  command paymentDeclined(declineReason string)
+    declined(why: declineReason)
+    if status == booked || status == assigned || status == arrived
+      cancelled(
+        why: "The card was declined",
+        inClass: classCode,
+        at: now,
+        customerId: customer,
+        memberId: member,
+        spentPoints: pointsUsed,
+        usedPromo: promo,
+        charged: fare,
+        pickupWhen: pickupAt,
+        pay: payBy,
+        paymentState: RidePayment.declined,
+      )
+
+  ## Stripe took the fare
+  @when(payment: authorized, failed)
+  command paymentTaken(capturedAmount decimal)
+    paid(capturedAmount: capturedAmount)
+
+  ## Stripe could not take the fare
+  @when(payment: authorized)
+  command paymentFailed(failReason string)
+    unpaid(why: failReason)
 
   @title("Booked for {name}")
   event booked(
@@ -168,24 +285,42 @@ aggregate Ride
     from Place,
     to Place,
     inClass string,
+    withExtras set<Extra>,
     length int,
     duration int,
+    price Price,
     amount decimal,
     text string,
     at timestamp,
     pickupWhen timestamp,
+    customerId Rider.Id?,
+    memberId Member.Id?,
+    accountId Account.Id?,
+    pay PayBy,
+    paymentState RidePayment,
   )
     rider = name
     phone = phoneNumber
     pickup = from
     dropoff = to
     classCode = inClass
+    extras = withExtras
     meters = length
     seconds = duration
+    quoted = price.quoted
+    surge = price.surge
+    discount = price.discount
+    pointsUsed = price.points
+    promo = price.promo
     fare = amount
     remark = text
     bookedAt = at
     pickupAt = pickupWhen
+    customer = customerId
+    member = memberId
+    account = accountId
+    payBy = pay
+    payment = paymentState
     status = booked
 
   @title("{name} is on the way")
@@ -207,13 +342,45 @@ aggregate Ride
     status = onBoard
 
   @title("The ride is completed")
-  event rideCompleted(amount decimal, inClass string, at timestamp)
+  event rideCompleted(amount decimal, inClass string, at timestamp, customerId Rider.Id?, pay PayBy)
     status = completed
 
   @title("Cancelled: {why}")
-  event cancelled(why string, inClass string, at timestamp)
+  event cancelled(
+    why string,
+    inClass string,
+    at timestamp,
+    customerId Rider.Id?,
+    memberId Member.Id?,
+    spentPoints decimal,
+    usedPromo string,
+    charged decimal,
+    pickupWhen timestamp,
+    pay PayBy,
+    paymentState RidePayment,
+  )
     reason = why
+    payment = paymentState
     status = cancelled
+
+  @title("The fare is held on the card")
+  event held()
+    payment = authorized
+
+  @title("The card is declined: {why}")
+  event declined(why string)
+    paymentNote = why
+    payment = declined
+
+  @title("The card is charged {capturedAmount}")
+  event paid(capturedAmount decimal)
+    paymentNote = ""
+    payment = paid
+
+  @title("The card could not be charged: {why}")
+  event unpaid(why string)
+    paymentNote = why
+    payment = failed
 
   @title("Enter the rider's name")
   error nameRequired
@@ -248,6 +415,8 @@ aggregate Ride
         classCode: classCode,
         fare: fare,
         status: status,
+        payBy: payBy,
+        payment: payment,
         driver: driver,
         bookedAt: bookedAt,
         pickupAt: pickupAt,
@@ -255,10 +424,41 @@ aggregate Ride
 
   ## A ride
   query(Staff, admin) Details(rideId Ride.Id) RideDetails
-    let r = [rideId]
-    if r == none
+    if ![rideId]
       notFound()
       return
+    return Ride.detailsOf(rideId: rideId)
+
+  query detailsOf(rideId Ride.Id) RideDetails
+    let r = [rideId]
+    if r == none
+      return RideDetails(
+        rideId: rideId,
+        riderName: "",
+        riderPhone: "",
+        pickup: "",
+        dropoff: "",
+        classCode: "",
+        miles: 0,
+        minutes: 0,
+        quoted: 0,
+        surge: 1,
+        discount: 0,
+        points: 0,
+        promo: "",
+        fare: 0,
+        extras: [],
+        note: "",
+        status: RideStatus.cancelled,
+        payBy: PayBy.cash,
+        payment: RidePayment.cash,
+        paymentNote: "",
+        accountName: "",
+        driver: "",
+        bookedAt: now,
+        pickupAt: now,
+        reason: "",
+      )
     return RideDetails(
       rideId: r.id,
       riderName: r.rider,
@@ -268,9 +468,19 @@ aggregate Ride
       classCode: r.classCode,
       miles: round(decimal(r.meters) / 1609.344, 1),
       minutes: (r.seconds + 59) / 60,
+      quoted: r.quoted,
+      surge: r.surge,
+      discount: r.discount,
+      points: r.pointsUsed,
+      promo: r.promo,
       fare: r.fare,
+      extras: r.extras,
       note: r.remark,
       status: r.status,
+      payBy: r.payBy,
+      payment: r.payment,
+      paymentNote: r.paymentNote,
+      accountName: Account.nameOf(accountId: r.account).name,
       driver: r.driver,
       bookedAt: r.bookedAt,
       pickupAt: r.pickupAt,
@@ -282,9 +492,9 @@ aggregate Ride
     return history(rideId, pageReq)
 
   ## The places whose address matches the text
-  query(Staff, admin) Places(text string?) list<Place>
+  query(Staff, admin, Rider, Member) Places(text string?) list<Place>
     return places(text: text ?? "")
 
   ## The vehicle classes a ride may be booked in
-  query(Staff, admin) Classes(text string?) list<ClassOption>
+  query(Staff, admin, Rider, Member) Classes(text string?) list<ClassOption>
     return classOptions()

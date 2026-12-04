@@ -1,7 +1,38 @@
 # contexts/Booking/pricing.acl.rr
 
 acl Pricing
-  ## The fare of a route in a vehicle class
-  query fareOf(classCode string, meters int, seconds int) RideFare
-    let f = Pricing.RateCard.fareOf(classCode: classCode, meters: meters, seconds: seconds)
-    return RideFare(found: f.found, amount: f.amount)
+  ## What a ride of the class costs from one place to another
+  query quoteOf(
+    classCode string,
+    meters int,
+    seconds int,
+    from Place?,
+    to Place?,
+    rideExtras set<Extra>,
+    at timestamp,
+    business bool,
+  ) RideQuote
+    let asked set<Pricing.Extra> = []
+    for e in rideExtras
+      asked = asked.with(Pricing.Extra(e))
+    let q = Pricing.RateCard.quoteOf(
+      classCode: classCode,
+      meters: meters,
+      seconds: seconds,
+      fromLat: from?.lat ?? 0.0,
+      fromLon: from?.lon ?? 0.0,
+      toLat: to?.lat ?? 0.0,
+      toLon: to?.lon ?? 0.0,
+      extras: asked,
+      at: at,
+      business: business,
+    )
+    return RideQuote(
+      found: q.found,
+      routeFare: q.routeFare,
+      bandFare: q.bandFare,
+      extrasFare: q.extrasFare,
+      surcharge: q.surcharge,
+      surge: q.surge,
+      amount: q.amount,
+    )

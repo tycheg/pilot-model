@@ -1,6 +1,8 @@
 # contexts/Booking/auth.acl.rr
-# A signed-in user acts as staff; the roles of their employee record say
-# what they may do here.
+# A signed-in user acts as staff, whose roles say what they may do here,
+# as a rider of the rider app and as a member of a business account.
 
 acl Auth
   actor Staff = Auth.User
+  actor Rider = Auth.User
+  actor Member = Auth.User

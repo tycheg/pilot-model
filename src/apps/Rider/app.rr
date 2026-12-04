@@ -1,0 +1,12 @@
+# apps/Rider/app.rr
+# The rider app (mobile web): booking with the fare of each class, the
+# ride followed live, the history, the cards and the account.
+
+@title("Fareline") @language(en) @platforms(web)
+app(Auth.User, Riders.Rider) Rider
+  default(set<Booking.Extra>, MultiSelect)
+  Menu
+    RiderBook
+    RiderRides
+    RiderCards
+    RiderAccount
