@@ -1,7 +1,7 @@
 # contexts/Booking/office.rr
 
 ## The booking form of an operator: the rider, the addresses with
-## suggestions from the map, the class
+## suggestions from the map, the class, and a pickup time for a ride ahead
 @title("Book a ride")
 screen BookRide
   Form(Ride.Book, onDone: Rides)
@@ -10,6 +10,7 @@ screen BookRide
     pickupAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
     dropoffAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
     vehicleClass(EntityPicker(search: Ride.Classes(text: text), key: code, label: name))
+    pickupTime(label: "Pickup time (empty for now)")
     note
 
 @title("Rides")
@@ -19,6 +20,7 @@ screen Rides
   Table(Ride.Rides, live: true, tone: status, onOpen: RideCard)
     Columns
       bookedAt
+      pickupAt
       riderName
       pickup
       dropoff

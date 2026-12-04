@@ -6,6 +6,14 @@ acl Dispatch
   on Dispatch.Job.assigned
     [Ride.Id(id)].assign(driverName: unitName, driverCallSign: unitCallSign)
 
+  ## A driver took the robot's offer
+  on Dispatch.Job.accepted
+    [Ride.Id(id)].assign(driverName: unitName, driverCallSign: unitCallSign)
+
+  ## The assigned driver did not confirm: another is looked for
+  on Dispatch.Job.unassigned
+    [Ride.Id(id)].unassign()
+
   ## The driver is at the pickup
   on Dispatch.Job.arrived
     [Ride.Id(id)].arrive()

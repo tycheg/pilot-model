@@ -1,0 +1,9 @@
+# contexts/Dispatch/matching.rr
+
+role matching
+
+## The dispatch robot: finds a unit for a job near its pickup and answers
+## with DriverFound or NoDriverFound. Fake now; a Go port of the legacy
+## robot at T7.
+external(matching) Matching
+  request findDriver(jobId Job.Id, near H3.Cell?, inClass string, exclude set<Unit.Id>)

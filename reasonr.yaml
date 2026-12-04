@@ -5,7 +5,9 @@
 src: src
 platform:
   image: fareline-engine:0.6.0
-# Modules (RFC §23): authentication through Keycloak, system Auth.
-# reasonr mod download puts it into the module cache (reasonr.lock).
+# Modules (RFC §23): authentication through Keycloak, system Auth; the H3
+# grid for positions and nearby search (its native code is in reasonrd).
+# reasonr mod download puts them into the module cache (reasonr.lock).
 requires:
   github.com/tycheg/reasonr-auth: v0.3.0
+  github.com/tycheg/reasonr-h3: v0.1.0

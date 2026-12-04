@@ -1,6 +1,7 @@
 # contexts/Dispatch/dispatch.test.rr
-# A ride by phone, by hand: an operator books it, a dispatcher assigns an
-# available unit, the driver goes through the steps.
+# Dispatch: units on duty and their positions, rides for now and ahead, the
+# robot's offers, a dispatcher's assignment and the driver's confirmation,
+# the time a job keeps, and the driver's steps.
 
 let maria = new Drivers.Driver.Id
 let james = new Drivers.Driver.Id
@@ -82,7 +83,7 @@ test "Off duty, a unit is not offered to the dispatcher"
   then
     Unit.Units(withState: UnitState.available).as(admin).excludes(unitId: mariaUnit)
 
-test "A booked emmaRide waits on the board"
+test "A ride for now looks for a unit at once"
   given
     [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
   when
@@ -94,7 +95,372 @@ test "A booked emmaRide waits on the board"
       vehicleClass: "economy",
     ).as(admin)
   then
-    Job.Board(withStatus: JobStatus.open).as(admin).contains(jobId: emmaJob, fare: 27.96, classCode: "economy")
+    Job.Board(withStatus: JobStatus.searching).as(admin).contains(
+      jobId: emmaJob,
+      fare: 27.96,
+      classCode: "economy",
+      timing: onTime,
+    )
+    request(Matching.findDriver(jobId: emmaJob, inClass: "economy"))
+
+test "A ride booked ahead waits for its time"
+  given
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  when
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      pickupTime: now + 2h,
+    ).as(admin)
+  then
+    Job.Details(jobId: emmaJob).as(admin).matches(status: scheduled, timing: ahead)
+    Booking.Ride.Details(rideId: emmaRide).as(admin).matches(status: booked)
+
+test "Twenty minutes before the pickup a ride ahead looks for a unit"
+  given
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      pickupTime: now + 2h,
+    ).as(admin)
+  when
+    clock(+102m)
+  then
+    Job.Details(jobId: emmaJob).as(admin).matches(status: searching)
+    request(Matching.findDriver(jobId: emmaJob))
+
+test "A ride is not booked for a time that has passed"
+  given
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  when
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      pickupTime: now - 1h,
+    ).as(admin)
+  then
+    error(pickupInPast())
+
+test "The robot offers the job to a unit for 31 seconds"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
+    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [mariaUnit].GoAvailable().as(maria)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    Matching.Setup(freeUnits: [mariaUnit])
+  when
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  then
+    Job.Details(jobId: emmaJob).as(admin).matches(status: offered)
+    Unit.MyShift().as(maria).matches(
+      offer: emmaJob,
+      offerPickup: "Texas State Capitol, 1100 Congress Ave, Austin, TX",
+      offerFare: 27.96,
+    )
+    notification(offerArrived(jobId: emmaJob), to: mariaUnit)
+
+test "The driver takes the offer"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
+    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [mariaUnit].GoAvailable().as(maria)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    Matching.Setup(freeUnits: [mariaUnit])
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  when
+    [emmaJob].Accept().as(maria)
+  then
+    Job.Details(jobId: emmaJob).as(admin).matches(status: confirmed, unit: "101 Maria Lopez")
+    Booking.Ride.Details(rideId: emmaRide).as(admin).matches(status: assigned, driver: "101 Maria Lopez")
+    Unit.MyShift().as(maria).matches(state: onJob, job: emmaJob, jobStatus: confirmed, offer: none)
+    Job.History(jobId: emmaJob).as(admin).contains(text: "The driver took the job")
+
+test "A declined offer goes to the next unit"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
+    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [james].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(james)
+    [james].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(james)
+    [james].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(james)
+    [james].Approve(withCallSign: "102", atBase: lamar).as(admin)
+    [mariaUnit].GoAvailable().as(maria)
+    [jamesUnit].GoAvailable().as(james)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    Matching.Setup(freeUnits: [mariaUnit, jamesUnit])
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  when
+    [emmaJob].Decline().as(maria)
+  then
+    Job.Details(jobId: emmaJob).as(admin).matches(status: offered)
+    Unit.MyShift().as(james).matches(offer: emmaJob)
+    Unit.MyShift().as(maria).matches(offer: none, state: available)
+
+test "An offer not answered in 31 seconds goes to the next unit"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
+    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [james].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(james)
+    [james].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(james)
+    [james].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(james)
+    [james].Approve(withCallSign: "102", atBase: lamar).as(admin)
+    [mariaUnit].GoAvailable().as(maria)
+    [jamesUnit].GoAvailable().as(james)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    Matching.Setup(freeUnits: [mariaUnit, jamesUnit])
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  when
+    clock(+31s)
+  then
+    Unit.MyShift().as(james).matches(offer: emmaJob)
+    Unit.MyShift().as(maria).matches(offer: none)
+    Job.History(jobId: emmaJob).as(admin).contains(text: "The offer was not answered in time")
+
+test "Only the unit offered the job takes it"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
+    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [james].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(james)
+    [james].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(james)
+    [james].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(james)
+    [james].Approve(withCallSign: "102", atBase: lamar).as(admin)
+    [mariaUnit].GoAvailable().as(maria)
+    [jamesUnit].GoAvailable().as(james)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    Matching.Setup(freeUnits: [mariaUnit])
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  when
+    [emmaJob].Accept().as(james)
+  then
+    error(forbidden())
+
+test "No unit found, the robot asks again in a minute"
+  given
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    Matching.Setup(freeUnits: [])
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  when
+    clock(+1m)
+  then
+    request(Matching.findDriver(jobId: emmaJob))
+    Job.Details(jobId: emmaJob).as(admin).matches(status: searching)
+    Job.History(jobId: emmaJob).as(admin).contains(text: "No unit found")
+
+test "A unit that declined is not offered the job again"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
+    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [mariaUnit].GoAvailable().as(maria)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    Matching.Setup(freeUnits: [mariaUnit])
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+    [emmaJob].Decline().as(maria)
+  when
+    clock(+1m)
+  then
+    request(Matching.findDriver(jobId: emmaJob, exclude: [mariaUnit]))
+    Job.Details(jobId: emmaJob).as(admin).matches(status: searching)
 
 test "A dispatcher assigns an available unit"
   given
@@ -134,68 +500,9 @@ test "A dispatcher assigns an available unit"
   then
     Job.Details(jobId: emmaJob).as(admin).matches(status: assigned, unit: "101 Maria Lopez")
     Booking.Ride.Details(rideId: emmaRide).as(admin).matches(status: assigned, driver: "101 Maria Lopez")
-    Unit.MyShift().as(maria).matches(
-      state: onJob,
-      job: emmaJob,
-      jobStatus: assigned,
-      pickup: "Texas State Capitol, 1100 Congress Ave, Austin, TX",
-      fare: 27.96,
-    )
-    Unit.Units(withState: UnitState.available).as(admin).excludes(unitId: mariaUnit)
+    notification(confirmationAsked(jobId: emmaJob), to: mariaUnit)
 
-test "A unit off duty is not assigned"
-  given
-    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
-    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(
-      baseName: "North Lamar",
-      baseCity: "austin",
-      baseAddress: "8500 N Lamar Blvd",
-      basePoint: downtown,
-    ).as(admin)
-    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-    [maria].SubmitLicense(
-      licenseNumber: "TX1234567",
-      licenseState: "TX",
-      licenseExpires: expires,
-      licensePhoto: licensePhoto,
-    ).as(maria)
-    [maria].SubmitIdDocument(
-      idKind: Drivers.IdKind.stateId,
-      idNumber: "S7654321",
-      idExpires: expires,
-      idPhoto: idPhoto,
-    ).as(maria)
-    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
-    [emmaRide].Book(
-      riderName: "Emma Wilson",
-      riderPhone: "+15125550123",
-      pickupAddress: "Capitol",
-      dropoffAddress: "Airport",
-      vehicleClass: "economy",
-    ).as(admin)
-  when
-    [emmaJob].Assign(unitId: mariaUnit).as(admin)
-  then
-    error(wrongState(machine: "state", current: "offline"))
-
-test "An unknown unit is not assigned"
-  given
-    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
-    [emmaRide].Book(
-      riderName: "Emma Wilson",
-      riderPhone: "+15125550123",
-      pickupAddress: "Capitol",
-      dropoffAddress: "Airport",
-      vehicleClass: "economy",
-    ).as(admin)
-  when
-    [emmaJob].Assign(unitId: jamesUnit).as(admin)
-  then
-    error(unknownUnit())
-
-test "The driver goes through the steps, and the ride is completed"
+test "The driver confirms the job assigned to them"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
@@ -229,17 +536,302 @@ test "The driver goes through the steps, and the ride is completed"
       vehicleClass: "economy",
     ).as(admin)
     [emmaJob].Assign(unitId: mariaUnit).as(admin)
-    [emmaJob].Arrive().as(maria)
-    [emmaJob].PickUp().as(maria)
   when
-    [emmaJob].Complete().as(maria)
+    [emmaJob].Confirm().as(maria)
   then
-    Booking.Ride.Details(rideId: emmaRide).as(admin).matches(status: completed)
-    Job.Details(jobId: emmaJob).as(admin).matches(status: completed)
-    Unit.MyShift().as(maria).matches(state: available, job: none)
-    Booking.Ride.History(rideId: emmaRide).as(admin).contains(name: "riderOnBoard")
-    Job.History(jobId: emmaJob).as(admin).contains(name: "completed", text: "Completed")
-    Job.History(jobId: emmaJob).as(admin).contains(text: "Assigned to 101 Maria Lopez")
+    Job.Details(jobId: emmaJob).as(admin).matches(status: confirmed)
+    Unit.MyShift().as(maria).matches(
+      state: onJob,
+      job: emmaJob,
+      jobStatus: confirmed,
+      pickup: "Texas State Capitol, 1100 Congress Ave, Austin, TX",
+      fare: 27.96,
+    )
+
+test "A dispatcher assigns a unit during an offer"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
+    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [james].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(james)
+    [james].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(james)
+    [james].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(james)
+    [james].Approve(withCallSign: "102", atBase: lamar).as(admin)
+    [mariaUnit].GoAvailable().as(maria)
+    [jamesUnit].GoAvailable().as(james)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    Matching.Setup(freeUnits: [mariaUnit])
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  when
+    [emmaJob].Assign(unitId: jamesUnit).as(admin)
+  then
+    Job.Details(jobId: emmaJob).as(admin).matches(status: assigned, unit: "102 James Carter")
+    Unit.MyShift().as(maria).matches(offer: none)
+
+test "Unconfirmed in 31 seconds, the job looks for a unit again"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
+    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [mariaUnit].GoAvailable().as(maria)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+    [emmaJob].Assign(unitId: mariaUnit).as(admin)
+  when
+    clock(+31s)
+  then
+    Job.Details(jobId: emmaJob).as(admin).matches(status: searching, unit: "")
+    Booking.Ride.Details(rideId: emmaRide).as(admin).matches(status: booked, driver: "")
+    request(Matching.findDriver(jobId: emmaJob, exclude: [mariaUnit]))
+
+test "A unit off duty is not assigned a ride for now"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
+    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  when
+    [emmaJob].Assign(unitId: mariaUnit).as(admin)
+  then
+    error(unitNotAvailable())
+
+test "An unknown unit is not assigned"
+  given
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  when
+    [emmaJob].Assign(unitId: jamesUnit).as(admin)
+  then
+    error(unknownUnit())
+
+test "A unit assigned ahead is reminded 15 minutes before the pickup"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
+    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      pickupTime: now + 2h,
+    ).as(admin)
+    [emmaJob].Assign(unitId: mariaUnit).as(admin)
+  when
+    clock(+106m)
+  then
+    notification(confirmationAsked(jobId: emmaJob), to: mariaUnit)
+    Job.Details(jobId: emmaJob).as(admin).matches(status: assigned)
+
+test "Unconfirmed 10 minutes before the pickup, the unit assigned ahead loses the job"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
+    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      pickupTime: now + 2h,
+    ).as(admin)
+    [emmaJob].Assign(unitId: mariaUnit).as(admin)
+  when
+    clock(+111m)
+  then
+    Job.Details(jobId: emmaJob).as(admin).matches(status: searching)
+    Job.History(jobId: emmaJob).as(admin).contains(text: "The driver did not confirm in time")
+
+test "A ride no unit took in ten minutes is overdue"
+  given
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  when
+    clock(+10m)
+  then
+    Job.Details(jobId: emmaJob).as(admin).matches(status: searching, timing: overdue)
+
+test "A driver late for the pickup is overdue until they arrive"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
+    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [mariaUnit].GoAvailable().as(maria)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+    [emmaJob].Assign(unitId: mariaUnit).as(admin)
+    [emmaJob].Confirm().as(maria)
+    clock(+10m)
+  when
+    [emmaJob].Arrive().as(maria)
+  then
+    Job.Details(jobId: emmaJob).as(admin).matches(status: arrived, timing: onTime)
+    Job.History(jobId: emmaJob).as(admin).contains(text: "Overdue")
 
 test "The driver arrives at the pickup"
   given
@@ -275,9 +867,11 @@ test "The driver arrives at the pickup"
       vehicleClass: "economy",
     ).as(admin)
     [emmaJob].Assign(unitId: mariaUnit).as(admin)
+    [emmaJob].Confirm().as(maria)
   when
     [emmaJob].Arrive().as(maria)
   then
+    Job.Details(jobId: emmaJob).as(admin).matches(status: arrived)
     Booking.Ride.Details(rideId: emmaRide).as(admin).matches(status: arrived)
 
 test "The rider gets on board"
@@ -314,11 +908,60 @@ test "The rider gets on board"
       vehicleClass: "economy",
     ).as(admin)
     [emmaJob].Assign(unitId: mariaUnit).as(admin)
+    [emmaJob].Confirm().as(maria)
     [emmaJob].Arrive().as(maria)
   when
     [emmaJob].PickUp().as(maria)
   then
+    Job.Details(jobId: emmaJob).as(admin).matches(status: onBoard)
     Booking.Ride.Details(rideId: emmaRide).as(admin).matches(status: onBoard)
+
+test "The driver completes the ride, and the unit is free"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
+    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [mariaUnit].GoAvailable().as(maria)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+    [emmaJob].Assign(unitId: mariaUnit).as(admin)
+    [emmaJob].Confirm().as(maria)
+    [emmaJob].Arrive().as(maria)
+    [emmaJob].PickUp().as(maria)
+  when
+    [emmaJob].Complete().as(maria)
+  then
+    Booking.Ride.Details(rideId: emmaRide).as(admin).matches(status: completed)
+    Job.Details(jobId: emmaJob).as(admin).matches(status: completed)
+    Unit.MyShift().as(maria).matches(state: available, job: none)
+    Booking.Ride.History(rideId: emmaRide).as(admin).contains(name: "riderOnBoard")
+    Job.History(jobId: emmaJob).as(admin).contains(name: "completed", text: "Completed")
+    Job.History(jobId: emmaJob).as(admin).contains(text: "Assigned to 101 Maria Lopez")
 
 test "Only the assigned unit goes through the steps"
   given
@@ -368,10 +1011,121 @@ test "Only the assigned unit goes through the steps"
       vehicleClass: "economy",
     ).as(admin)
     [emmaJob].Assign(unitId: mariaUnit).as(admin)
+    [emmaJob].Confirm().as(maria)
   when
     [emmaJob].Arrive().as(james)
   then
     error(forbidden())
+
+test "A ride ahead is cancelled before its time"
+  given
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      pickupTime: now + 2h,
+    ).as(admin)
+  when
+    [emmaRide].Cancel(cancelReason: "Plans changed").as(admin)
+  then
+    Job.Details(jobId: emmaJob).as(admin).matches(status: cancelled)
+
+test "A ride is cancelled while a unit is looked for"
+  given
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  when
+    [emmaRide].Cancel(cancelReason: "The rider called back").as(admin)
+  then
+    Job.Details(jobId: emmaJob).as(admin).matches(status: cancelled)
+
+test "A ride cancelled during an offer takes the offer back"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
+    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [mariaUnit].GoAvailable().as(maria)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    Matching.Setup(freeUnits: [mariaUnit])
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  when
+    [emmaRide].Cancel(cancelReason: "The rider called back").as(admin)
+  then
+    Job.Details(jobId: emmaJob).as(admin).matches(status: cancelled)
+    Unit.MyShift().as(maria).matches(offer: none, state: available)
+
+test "A ride cancelled before the driver confirms"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
+    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [mariaUnit].GoAvailable().as(maria)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+    [emmaJob].Assign(unitId: mariaUnit).as(admin)
+  when
+    [emmaRide].Cancel(cancelReason: "The rider called back").as(admin)
+  then
+    Job.Details(jobId: emmaJob).as(admin).matches(status: cancelled)
 
 test "A cancelled ride frees its unit"
   given
@@ -407,12 +1161,54 @@ test "A cancelled ride frees its unit"
       vehicleClass: "economy",
     ).as(admin)
     [emmaJob].Assign(unitId: mariaUnit).as(admin)
-    [emmaJob].Arrive().as(maria)
+    [emmaJob].Confirm().as(maria)
   when
-    [emmaRide].Cancel(cancelReason: "No show").as(admin)
+    [emmaRide].Cancel(cancelReason: "The rider called back").as(admin)
   then
     Job.Details(jobId: emmaJob).as(admin).matches(status: cancelled)
     Unit.MyShift().as(maria).matches(state: available, job: none)
+
+test "A ride is cancelled with the driver at the pickup"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
+    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [mariaUnit].GoAvailable().as(maria)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+    [emmaJob].Assign(unitId: mariaUnit).as(admin)
+    [emmaJob].Confirm().as(maria)
+    [emmaJob].Arrive().as(maria)
+  when
+    [emmaRide].Cancel(cancelReason: "The rider did not come").as(admin)
+  then
+    Job.Details(jobId: emmaJob).as(admin).matches(status: cancelled)
+    Booking.Ride.Details(rideId: emmaRide).as(admin).matches(status: cancelled)
 
 test "The rider on board, a ride is not cancelled"
   given
@@ -448,12 +1244,129 @@ test "The rider on board, a ride is not cancelled"
       vehicleClass: "economy",
     ).as(admin)
     [emmaJob].Assign(unitId: mariaUnit).as(admin)
+    [emmaJob].Confirm().as(maria)
     [emmaJob].Arrive().as(maria)
     [emmaJob].PickUp().as(maria)
   when
-    [emmaRide].Cancel(cancelReason: "No show").as(admin)
+    [emmaRide].Cancel(cancelReason: "Too late").as(admin)
   then
     error(wrongState(machine: "status", current: "onBoard"))
+
+test "A unit reports its position, which the dispatch map shows"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
+    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [mariaUnit].GoAvailable().as(maria)
+  when
+    [mariaUnit].Locate(atLat: 30.2747, atLon: -97.7404).as(maria)
+  then
+    Unit.Positions().as(admin).contains(unitId: mariaUnit, lat: 30.2747, lon: -97.7404, state: available)
+
+test "A position off the globe is refused"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
+    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [mariaUnit].GoAvailable().as(maria)
+  when
+    [mariaUnit].Locate(atLat: 91.0, atLon: 0.0).as(maria)
+  then
+    error(badPosition())
+
+test "The units near the pickup are listed with the job"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
+    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [james].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(james)
+    [james].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(james)
+    [james].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(james)
+    [james].Approve(withCallSign: "102", atBase: lamar).as(admin)
+    [mariaUnit].GoAvailable().as(maria)
+    [jamesUnit].GoAvailable().as(james)
+    [mariaUnit].Locate(atLat: 30.2747, atLon: -97.7404).as(maria)
+    [jamesUnit].Locate(atLat: 30.5000, atLon: -97.6000).as(james)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  when
+    Unit.Near(jobId: emmaJob).as(admin)
+  then
+    contains(unitId: mariaUnit, label: "101 Maria Lopez")
+    excludes(unitId: jamesUnit)
 
 test "A suspended driver's unit goes off duty and stays off"
   given

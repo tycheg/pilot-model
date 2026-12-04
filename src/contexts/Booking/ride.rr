@@ -18,6 +18,7 @@ value RideRow
   status RideStatus
   driver string
   bookedAt timestamp
+  pickupAt timestamp
 
 value RideDetails
   rideId Ride.Id
@@ -33,6 +34,7 @@ value RideDetails
   status RideStatus
   driver string
   bookedAt timestamp
+  pickupAt timestamp
   reason string
 
 ## An event of a ride's history
@@ -59,12 +61,14 @@ aggregate Ride
   remark string
   status RideStatus
   bookedAt timestamp
+  ## When the rider is picked up: the booking time for a ride now
+  pickupAt timestamp
   driver string
   reason string
 
   machine(status, [
     booked: [assigned, cancelled],
-    assigned: [arrived, cancelled],
+    assigned: [booked, arrived, cancelled],
     arrived: [onBoard, cancelled],
     onBoard: [completed],
   ])
@@ -74,9 +78,10 @@ aggregate Ride
   index byStatusClassCodeBookedAt(status, classCode, desc(bookedAt))
   index byStatusFare(status, fare)
   index byStatusRider(status, rider)
+  index byPickupAt(desc(pickupAt))
 
-  ## Book a ride: the addresses are found on the map, the route and the
-  ## fare of the class are prepared
+  ## Book a ride, now or for a time: the addresses are found on the map, the
+  ## route and the fare of the class are prepared
   @create
   @title("Book a {vehicleClass} ride for {riderName} from {pickupAddress} to {dropoffAddress}")
   command(Staff, admin) Book(
@@ -86,6 +91,7 @@ aggregate Ride
     dropoffAddress string,
     vehicleClass string,
     note string?,
+    pickupTime timestamp?,
   )
     prepare
       let from list<Place> = places(text: pickupAddress)
@@ -107,6 +113,8 @@ aggregate Ride
       unknownDropoff()
     if !quoted.found
       noRates(vehicleClass: vehicleClass)
+    if pickupTime != none && pickupTime < now
+      pickupInPast()
     if hasErrors
       return
     booked(
@@ -120,6 +128,7 @@ aggregate Ride
       amount: quoted.amount,
       text: (note ?? "").trim(),
       at: now,
+      pickupWhen: pickupTime ?? now,
     )
 
   ## Cancel the ride, saying why
@@ -135,6 +144,11 @@ aggregate Ride
   command assign(driverName string, driverCallSign string)
     driverAssigned(name: driverCallSign + " " + driverName)
 
+  ## The driver did not confirm: the ride waits for another
+  @when(assigned)
+  command unassign()
+    driverRemoved()
+
   @when(assigned)
   command arrive()
     driverArrived()
@@ -145,7 +159,7 @@ aggregate Ride
 
   @when(onBoard)
   command complete()
-    rideCompleted()
+    rideCompleted(amount: fare, at: now)
 
   @title("Booked for {name}")
   event booked(
@@ -159,6 +173,7 @@ aggregate Ride
     amount decimal,
     text string,
     at timestamp,
+    pickupWhen timestamp,
   )
     rider = name
     phone = phoneNumber
@@ -170,12 +185,18 @@ aggregate Ride
     fare = amount
     remark = text
     bookedAt = at
+    pickupAt = pickupWhen
     status = booked
 
   @title("{name} is on the way")
   event driverAssigned(name string)
     driver = name
     status = assigned
+
+  @title("The driver did not confirm; another is looked for")
+  event driverRemoved()
+    driver = ""
+    status = booked
 
   @title("The driver arrived")
   event driverArrived()
@@ -186,7 +207,7 @@ aggregate Ride
     status = onBoard
 
   @title("The ride is completed")
-  event rideCompleted()
+  event rideCompleted(amount decimal, at timestamp)
     status = completed
 
   @title("Cancelled: {why}")
@@ -208,6 +229,8 @@ aggregate Ride
   error reasonRequired
   @title("The ride is not found")
   error notFound
+  @title("The pickup time has passed")
+  error pickupInPast
 
   ## The rides, newest first, with their counts by status
   @sorts(bookedAtDesc: [desc(bookedAt)], bookedAt: [bookedAt], riderName: [rider], riderNameDesc: [desc(rider)], classCode: [classCode, desc(bookedAt)], classCodeDesc: [desc(classCode), bookedAt], fare: [fare], fareDesc: [desc(fare)], status: [status, desc(bookedAt)], statusDesc: [desc(status), bookedAt])
@@ -227,6 +250,7 @@ aggregate Ride
         status: status,
         driver: driver,
         bookedAt: bookedAt,
+        pickupAt: pickupAt,
       ))
 
   ## A ride
@@ -249,6 +273,7 @@ aggregate Ride
       status: r.status,
       driver: r.driver,
       bookedAt: r.bookedAt,
+      pickupAt: r.pickupAt,
       reason: r.reason,
     )
 

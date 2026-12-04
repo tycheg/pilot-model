@@ -1,18 +1,30 @@
 # contexts/Dispatch/driver.rr
 
-## The driver's shift: going on and off duty, and the current job step by step
+## The driver's shift: going on and off duty, the offer with its countdown,
+## and the current job step by step
 @title("Shift")
 screen Duty
   Card(Unit.MyShift, live: true)
     callSign
     state(StateBadge)
+    offerUntil(Countdown, label: "Offer ends in", visible: offer != none)
+    offerPickup(label: "Offered pickup", visible: offer != none)
+    offerDropoff(label: "Offered dropoff", visible: offer != none)
+    offerFare(label: "Offered fare", visible: offer != none)
+    upcomingPickup(label: "Assigned ride's pickup", visible: upcoming != none)
+    upcomingAt(label: "Assigned ride's time", visible: upcoming != none)
     jobStatus(Stepper)
+    pickupAt
     pickup
     dropoff
     fare
     Actions
       Button(Unit.GoAvailable, label: "Go on duty", visible: enlisted && state == offline)
-      Button(Unit.GoOffline, label: "Go off duty", visible: state == available)
-      Button(Job.Arrive, label: "I have arrived", visible: jobStatus == assigned)
-      Button(Job.PickUp, label: "The rider is on board", visible: jobStatus == arrived)
-      Button(Job.Complete, label: "Complete the ride", visible: jobStatus == onBoard)
+      Button(Unit.GoOffline, label: "Go off duty", visible: state == available && offer == none)
+      Edit(Unit.Locate, label: "Set my position", visible: state != offline)
+      Button([offer].Accept, label: "Take the ride", visible: offer != none)
+      Button([offer].Decline, label: "Decline", visible: offer != none)
+      Button([upcoming].Confirm, label: "Confirm the ride", visible: upcoming != none)
+      Button([job].Arrive, label: "I have arrived", visible: jobStatus == confirmed)
+      Button([job].PickUp, label: "The rider is on board", visible: jobStatus == arrived)
+      Button([job].Complete, label: "Complete the ride", visible: jobStatus == onBoard)

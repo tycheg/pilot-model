@@ -1,0 +1,20 @@
+# contexts/Dispatch/matching.fake.rr
+# The robot in tests and demos: it offers the units it was given, in order,
+# skipping the ones a job excludes.
+
+fake Matching
+  units list<Unit.Id>
+
+  ## The units the robot offers, in order
+  command Setup(freeUnits list<Unit.Id>)
+    configured(freeUnits: freeUnits)
+
+  event configured(freeUnits list<Unit.Id>)
+    units = freeUnits
+
+  request findDriver(jobId Job.Id, near H3.Cell?, inClass string, exclude set<Unit.Id>)
+    for u in units
+      if u !in exclude
+        [jobId].DriverFound(unitId: u)
+        return
+    [jobId].NoDriverFound()

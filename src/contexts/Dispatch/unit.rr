@@ -17,11 +17,26 @@ value UnitRow
   name string
   state UnitState
 
+## An available unit near a point: how many grid steps away it is
+value NearbyUnit
+  unitId Unit.Id
+  label string
+  steps int
+
+## A unit on the dispatch map
+value UnitSpot
+  unitId Unit.Id
+  label string
+  state UnitState
+  lat float
+  lon float
+
 ## A unit's call sign and name; found is false for no unit
 value UnitLabel
   found bool
   name string
   callSign string
+  state UnitState
 
 ## The driver's shift: their state and the current job
 value Shift
@@ -35,6 +50,17 @@ value Shift
   pickup string
   dropoff string
   fare decimal
+  pickupAt timestamp?
+  ## A job assigned to the unit to confirm, and where and when it is
+  upcoming Job.Id?
+  upcomingPickup string
+  upcomingAt timestamp?
+  ## A job offered to the unit, until when it may take it, and where it is
+  offer Job.Id?
+  offerUntil timestamp?
+  offerPickup string
+  offerDropoff string
+  offerFare decimal
 
 ## A unit: an approved driver on duty or off it. Going on duty makes the
 ## unit available; a dispatcher assigns an available unit a job.
@@ -45,6 +71,16 @@ actor Unit
   enlisted bool
   state UnitState
   job Job.Id?
+  ## A job offered to the unit and until when it may take it
+  offer Job.Id?
+  offerUntil timestamp
+  ## A job a dispatcher assigned that the driver has yet to confirm
+  upcoming Job.Id?
+  ## Where the driver was last, and its H3 cell at resolution 9
+  lat float
+  lon float
+  cell H3.Cell?
+  locatedAt timestamp
 
   machine(state, [
     offline: [available],
@@ -56,6 +92,8 @@ actor Unit
   index byEnlistedState(enlisted, state, callSign)
   index byEnlisted(enlisted, callSign)
   index byEnlistedStateName(enlisted, state, name)
+  index byStateCell(state, cell)
+  index byStateCellCallSign(state, cell, callSign)
 
   command enlist(unitName string, unitCallSign string)
     enlisted(unitName: unitName, unitCallSign: unitCallSign)
@@ -90,6 +128,45 @@ actor Unit
   command(self) GoOffline()
     wentOffline()
 
+  ## The driver's position, which the app reports as it moves
+  @title("Report the position {atLat}, {atLon}")
+  command(self) Locate(atLat float, atLon float)
+    if atLat < -90.0 || atLat > 90.0 || atLon < -180.0 || atLon > 180.0
+      badPosition()
+      return
+    located(atLat: atLat, atLon: atLon, at: now, here: H3.cell(lat: atLat, lon: atLon, res: 9))
+
+  ## A job is offered: the driver has until the time to take it
+  @when(available)
+  command offerJob(jobId Job.Id, until timestamp)
+    jobOffered(jobId: jobId, until: until)
+    offerArrived(jobId: jobId, until: until, to: id)
+
+  ## The offer is gone: taken back, declined or expired
+  command withdraw(jobId Job.Id)
+    if offer == jobId
+      offerWithdrawn()
+
+  ## The driver takes the offered job
+  @when(available)
+  command accept(jobId Job.Id)
+    if offer != jobId
+      noSuchOffer()
+      return
+    tookJob(jobId: jobId)
+    [jobId].takenBy(unitId: id, unitName: name, unitCallSign: callSign)
+
+  ## A dispatcher assigned the unit a job: it waits for the driver's
+  ## confirmation
+  command reserve(jobId Job.Id)
+    reserved(jobId: jobId)
+
+  ## The assigned job went away unconfirmed: cancelled or given to another
+  command unreserve(jobId Job.Id)
+    if upcoming == jobId
+      unreserved()
+
+  ## A job assigned by a dispatcher and confirmed by the driver
   @when(available)
   command take(jobId Job.Id)
     tookJob(jobId: jobId)
@@ -117,7 +194,28 @@ actor Unit
 
   event tookJob(jobId Job.Id)
     job = jobId
+    offer = none
+    upcoming = none
     state = onJob
+
+  event reserved(jobId Job.Id)
+    upcoming = jobId
+
+  event unreserved()
+    upcoming = none
+
+  event located(atLat float, atLon float, at timestamp, here H3.Cell)
+    lat = atLat
+    lon = atLon
+    locatedAt = at
+    cell = here
+
+  event jobOffered(jobId Job.Id, until timestamp)
+    offer = jobId
+    offerUntil = until
+
+  event offerWithdrawn()
+    offer = none
 
   event released()
     job = none
@@ -125,14 +223,45 @@ actor Unit
 
   @title("You are not on the dispatch list yet")
   error notEnlisted
+  @title("The offer is gone")
+  error noSuchOffer
+  @title("The position is not on the globe")
+  error badPosition
 
-  ## The available units by call sign, for a dispatcher to assign
-  query(Staff, admin) Available(text string?) list<UnitOption>
+  @title("A ride is offered to you")
+  notification offerArrived(jobId Job.Id, until timestamp)
+
+  ## The available units by call sign, for a dispatcher to assign; with a
+  ## job, the ones within 5 grid steps of its pickup
+  query(Staff, admin) Available(text string?, nearJob Job.Id?) list<UnitOption>
+    let near = Job.cellOf(jobId: nearJob)
+    let cells set<H3.Cell>? = none
+    if near.cell != none
+      cells = H3.ring(origin: near.cell, k: 5)
     return [Unit]
-      .filter(state: UnitState.available)
+      .filter(state: UnitState.available, cell: cells)
       .sort(callSign)
       .limit(50)
       .select(UnitOption(unitId: id, label: callSign + " " + name))
+
+  ## The available units near a job's pickup, within 3 grid steps (about a
+  ## mile), with how far each is
+  query(Staff, admin) Near(jobId Job.Id) list<NearbyUnit>
+    let here = Job.cellOf(jobId: jobId).cell
+    if here == none
+      return []
+    return [Unit]
+      .filter(state: UnitState.available, cell: H3.ring(origin: here, k: 3))
+      .limit(50)
+      .select(NearbyUnit(unitId: id, label: callSign + " " + name, steps: H3.distance(from: here, to: cell ?? here)))
+
+  ## The units on duty that reported a position, for the dispatch map
+  query(Staff, admin) Positions() list<UnitSpot>
+    return [Unit]
+      .where(enlisted == true)
+      .filter(state: [UnitState.available, UnitState.onJob])
+      .limit(100)
+      .select(UnitSpot(unitId: id, label: callSign + " " + name, state: state, lat: lat, lon: lon))
 
   ## The units, by call sign, with their counts by state
   @sorts(callSign: [callSign], callSignDesc: [desc(callSign)], name: [name], nameDesc: [desc(name)], state: [state, callSign], stateDesc: [desc(state), desc(callSign)])
@@ -148,7 +277,12 @@ actor Unit
   ## A unit's call sign and name
   query labelOf(unitId Unit.Id) UnitLabel
     let u = [unitId]
-    return UnitLabel(found: u != none, name: u?.name ?? "", callSign: u?.callSign ?? "")
+    return UnitLabel(
+      found: u != none,
+      name: u?.name ?? "",
+      callSign: u?.callSign ?? "",
+      state: u?.state ?? UnitState.offline,
+    )
 
   ## The driver's shift
   query(Unit) MyShift() Shift
@@ -165,8 +299,22 @@ actor Unit
         pickup: "",
         dropoff: "",
         fare: 0,
+        pickupAt: none,
+        upcoming: none,
+        upcomingPickup: "",
+        upcomingAt: none,
+        offer: none,
+        offerUntil: none,
+        offerPickup: "",
+        offerDropoff: "",
+        offerFare: 0,
       )
     let j = Job.brief(jobId: u.job)
+    let o = Job.brief(jobId: u.offer)
+    let n = Job.brief(jobId: u.upcoming)
+    let until timestamp? = none
+    if u.offer != none
+      until = u.offerUntil
     return Shift(
       unitId: u.id,
       callSign: u.callSign,
@@ -178,4 +326,13 @@ actor Unit
       pickup: j.pickup,
       dropoff: j.dropoff,
       fare: j.fare,
+      pickupAt: j.pickupAt,
+      upcoming: u.upcoming,
+      upcomingPickup: n.pickup,
+      upcomingAt: n.pickupAt,
+      offer: u.offer,
+      offerUntil: until,
+      offerPickup: o.pickup,
+      offerDropoff: o.dropoff,
+      offerFare: o.fare,
     )
