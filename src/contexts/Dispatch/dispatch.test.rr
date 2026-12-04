@@ -10,6 +10,8 @@ let jamesUnit = Unit.Id(james)
 let emmaRide = new Booking.Ride.Id
 let emmaJob = Job.Id(emmaRide)
 let economyRate = Pricing.RateCard.Id("economy")
+let liamRide = new Booking.Ride.Id
+let liamJob = Job.Id(liamRide)
 
 test "An approved driver goes on duty and off it"
   given
@@ -775,6 +777,93 @@ test "Unconfirmed 10 minutes before the pickup, the unit assigned ahead loses th
   then
     Job.Details(jobId: emmaJob).as(admin).matches(status: searching)
     Job.History(jobId: emmaJob).as(admin).contains(text: "The driver did not confirm in time")
+
+test "Rides ahead through every timer of a job"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
+    [maria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(maria)
+    [maria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(maria)
+    [maria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [james].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(james)
+    [james].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(james)
+    [james].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(james)
+    [james].Approve(withCallSign: "102", atBase: lamar).as(admin)
+    [mariaUnit].GoAvailable().as(maria)
+    [jamesUnit].GoAvailable().as(james)
+    [economyRate].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    Matching.Setup(freeUnits: [mariaUnit])
+    # Emma's pickup is in two hours; Liam's in 110 minutes, his driver
+    # confirmed at once.
+    [emmaRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      pickupTime: now + 2h,
+    ).as(admin)
+    [liamRide].Book(
+      riderName: "Liam Brown",
+      riderPhone: "+15125550124",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Congress Ave",
+      vehicleClass: "economy",
+      pickupTime: now + 110m,
+    ).as(admin)
+    [liamJob].Assign(unitId: jamesUnit).as(admin)
+    [liamJob].Confirm().as(james)
+    # 20 minutes before Emma's pickup the job looks for a unit, and the
+    # robot offers it to Maria, who does not answer in 31 seconds; no other
+    # unit is found then or a minute later.
+    clock(+100m)
+    clock(+1m)
+    clock(+1m)
+    # A dispatcher assigns Maria, 18 minutes before the pickup.
+    [emmaJob].Assign(unitId: mariaUnit).as(admin)
+  when
+    # 15 minutes before the pickup Maria is reminded and Emma's ride is
+    # overdue; 10 minutes before it Maria loses the job unconfirmed. Liam's
+    # driver is not at the pickup at its time.
+    clock(+8m)
+  then
+    notification(confirmationAsked(jobId: emmaJob), to: mariaUnit)
+    Job.History(jobId: emmaJob).as(admin).contains(name: "opened")
+    Job.History(jobId: emmaJob).as(admin).contains(name: "offered")
+    Job.History(jobId: emmaJob).as(admin).contains(name: "offerTimedOut")
+    Job.History(jobId: emmaJob).as(admin).contains(name: "noUnitFound")
+    Job.History(jobId: emmaJob).as(admin).contains(name: "assigned")
+    Job.History(jobId: emmaJob).as(admin).contains(name: "becameOverdue")
+    Job.History(jobId: emmaJob).as(admin).contains(name: "unassigned")
+    Job.Details(jobId: emmaJob).as(admin).matches(status: searching, timing: overdue)
+    Job.Details(jobId: liamJob).as(admin).matches(status: confirmed, timing: overdue)
 
 test "A ride no unit took in ten minutes is overdue"
   given
