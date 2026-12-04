@@ -9,7 +9,7 @@ screen BookRide
     riderPhone
     pickupAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
     dropoffAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
-    vehicleClass(SuggestInput(suggest: Ride.Classes(text: text), key: code, label: name))
+    vehicleClass(EntityPicker(search: Ride.Classes(text: text), key: code, label: name))
     note
 
 @title("Rides")

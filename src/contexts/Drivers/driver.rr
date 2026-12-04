@@ -122,6 +122,8 @@ actor Driver
 
   @text
   index byWords(name)
+  index byStatusBaseCallSign(status, base, callSign)
+  index byStatusBaseName(status, base, name)
 
   ## Apply to drive for the company; a rejected driver may apply again
   command(self) Apply(driverName string, driverPhone string)
@@ -424,7 +426,7 @@ actor Driver
   error notFound
 
   ## The drivers and the applications, newest first
-  @sorts(appliedAtDesc: [desc(appliedAt)], appliedAt: [appliedAt])
+  @sorts(appliedAtDesc: [desc(appliedAt)], appliedAt: [appliedAt], callSign: [callSign], callSignDesc: [desc(callSign)], name: [name], nameDesc: [desc(name)], status: [status, desc(appliedAt)], statusDesc: [desc(status), appliedAt])
   query(Staff, admin) Drivers(
     search string?,
     withStatus DriverStatus?,

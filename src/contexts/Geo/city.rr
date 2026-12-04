@@ -44,6 +44,7 @@ aggregate City(Archivable<Staff>)
 
   @text
   index byWords(name)
+  index byRegionArchivedCode(region, archived, code)
 
   ## Add a city of a region
   @create
@@ -98,7 +99,7 @@ aggregate City(Archivable<Staff>)
   error regionArchived
 
   ## The cities, by name
-  @sorts(name: [name], nameDesc: [desc(name)])
+  @sorts(name: [name], nameDesc: [desc(name)], code: [code], codeDesc: [desc(code)])
   query(Staff, admin) Cities(
     search string?,
     inRegion Region.Id?,

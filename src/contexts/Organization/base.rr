@@ -34,6 +34,7 @@ aggregate Base(Archivable<Employee>)
 
   @text
   index byWords(name)
+  index byCityArchivedAddress(city, archived, address)
 
   ## Open a base in a city; without a point chosen on the map, the base is
   ## at its address's place
@@ -94,7 +95,7 @@ aggregate Base(Archivable<Employee>)
   error cityArchived(code string)
 
   ## The bases, by name
-  @sorts(name: [name], nameDesc: [desc(name)])
+  @sorts(name: [name], nameDesc: [desc(name)], address: [address], addressDesc: [desc(address)])
   query(Employee, admin) Bases(
     search string?,
     inCity string?,

@@ -84,6 +84,7 @@ aggregate Vehicle(Archivable<Staff>)
 
   @text
   index byWords(name)
+  index byVehicleClassBaseReviewArchivedYearPlate(vehicleClass, base, review, archived, year, plate)
 
   ## Add a vehicle: the office reviews it
   @create
@@ -266,7 +267,7 @@ aggregate Vehicle(Archivable<Staff>)
   error reasonRequired
 
   ## The vehicles, by plate, with their counts by review
-  @sorts(plate: [plate], plateDesc: [desc(plate)])
+  @sorts(plate: [plate], plateDesc: [desc(plate)], year: [year, plate], yearDesc: [desc(year), desc(plate)], review: [review, plate], reviewDesc: [desc(review), desc(plate)])
   query(Staff, admin) Vehicles(
     search string?,
     inClass VehicleClass.Id?,

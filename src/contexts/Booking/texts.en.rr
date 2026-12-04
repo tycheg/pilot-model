@@ -1,0 +1,10 @@
+# contexts/Booking/texts.en.rr
+
+texts en
+  Ride.nameRequired "Enter the rider's name"
+  Ride.badPhone "Write the phone in the international format: +15125550100"
+  Ride.unknownPickup "The pickup address is not found on the map"
+  Ride.unknownDropoff "The dropoff address is not found on the map"
+  Ride.noRates "There are no rates for the class {vehicleClass}"
+  Ride.reasonRequired "Say why the ride is cancelled"
+  Ride.notFound "The ride is not found"

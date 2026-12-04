@@ -63,6 +63,8 @@ aggregate Job
 
   index byStatus(status, desc(bookedAt))
   index byBookedAt(desc(bookedAt))
+  index byStatusClassCodeBookedAt(status, classCode, desc(bookedAt))
+  index byStatusFare(status, fare)
 
   command open(pickupLabel string, dropoffLabel string, inClass string, amount decimal, at timestamp)
     opened(pickupLabel: pickupLabel, dropoffLabel: dropoffLabel, inClass: inClass, amount: amount, at: at)
@@ -130,7 +132,7 @@ aggregate Job
   error notFound
 
   ## The dispatch board: the jobs, newest first, with their counts by status
-  @sorts(bookedAtDesc: [desc(bookedAt)], bookedAt: [bookedAt])
+  @sorts(bookedAtDesc: [desc(bookedAt)], bookedAt: [bookedAt], classCode: [classCode, desc(bookedAt)], classCodeDesc: [desc(classCode), bookedAt], fare: [fare], fareDesc: [desc(fare)], status: [status, desc(bookedAt)], statusDesc: [desc(status), bookedAt])
   query(Staff, admin) Board(withStatus JobStatus?, order JobBoardSort?, pageReq PageRequest) page<JobRow>
     return [Job]
       .filter(status: withStatus)

@@ -7,6 +7,11 @@ value ModelRow
   name string
   archived bool
 
+## A model in a picker: the make and the model, Toyota Camry
+value ModelOption
+  modelId VehicleModel.Id
+  label string
+
 value ModelDetails
   modelId VehicleModel.Id
   ofMake VehicleMake.Id?
@@ -114,16 +119,10 @@ aggregate VehicleModel(Archivable<Staff>)
     )
 
   ## Models for a picker: the ones in use
-  query(Staff, admin) Find(text string?) list<ModelRow>
+  query(Staff, admin) Find(text string?) list<ModelOption>
     return [VehicleModel]
       .where(byWords.matches(text))
       .filter(archived: false)
       .sort(name)
       .limit(50)
-      .select(ModelRow(
-        modelId: id,
-        make: make,
-        makeName: VehicleMake.nameOf(makeId: make).name,
-        name: name,
-        archived: archived,
-      ))
+      .select(ModelOption(modelId: id, label: VehicleMake.nameOf(makeId: make).name + " " + name))

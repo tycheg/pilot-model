@@ -70,6 +70,9 @@ aggregate Ride
 
   index byStatus(status, desc(bookedAt))
   index byBookedAt(desc(bookedAt))
+  index byStatusClassCodeBookedAt(status, classCode, desc(bookedAt))
+  index byStatusFare(status, fare)
+  index byStatusRider(status, rider)
 
   ## Book a ride: the addresses are found on the map, the route and the
   ## fare of the class are prepared
@@ -191,7 +194,7 @@ aggregate Ride
   error notFound
 
   ## The rides, newest first, with their counts by status
-  @sorts(bookedAtDesc: [desc(bookedAt)], bookedAt: [bookedAt])
+  @sorts(bookedAtDesc: [desc(bookedAt)], bookedAt: [bookedAt], riderName: [rider], riderNameDesc: [desc(rider)], classCode: [classCode, desc(bookedAt)], classCodeDesc: [desc(classCode), bookedAt], fare: [fare], fareDesc: [desc(fare)], status: [status, desc(bookedAt)], statusDesc: [desc(status), bookedAt])
   query(Staff, admin) Rides(withStatus RideStatus?, order RideRidesSort?, pageReq PageRequest) page<RideRow>
     return [Ride]
       .filter(status: withStatus)

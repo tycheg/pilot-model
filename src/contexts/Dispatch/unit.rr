@@ -55,6 +55,7 @@ actor Unit
   index byState(state, callSign)
   index byEnlistedState(enlisted, state, callSign)
   index byEnlisted(enlisted, callSign)
+  index byEnlistedStateName(enlisted, state, name)
 
   command enlist(unitName string, unitCallSign string)
     enlisted(unitName: unitName, unitCallSign: unitCallSign)
@@ -131,7 +132,7 @@ actor Unit
       .select(UnitOption(unitId: id, label: callSign + " " + name))
 
   ## The units, by call sign, with their counts by state
-  @sorts(callSign: [callSign], callSignDesc: [desc(callSign)])
+  @sorts(callSign: [callSign], callSignDesc: [desc(callSign)], name: [name], nameDesc: [desc(name)], state: [state, callSign], stateDesc: [desc(state), desc(callSign)])
   query(Staff, admin) Units(withState UnitState?, order UnitUnitsSort?, pageReq PageRequest) page<UnitRow>
     return [Unit]
       .where(enlisted == true)

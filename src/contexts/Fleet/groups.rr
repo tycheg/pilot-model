@@ -24,6 +24,7 @@ aggregate PayPlan(Archivable<Staff>)
   index byName(name)
 
   index byArchivedName(archived, name)
+  index byArchivedDailyFeeName(archived, dailyFee, name)
 
   ## Add a pay plan
   @create
@@ -62,7 +63,7 @@ aggregate PayPlan(Archivable<Staff>)
   error badFee
 
   ## The pay plans, by name
-  @sorts(name: [name], nameDesc: [desc(name)])
+  @sorts(name: [name], nameDesc: [desc(name)], dailyFee: [dailyFee, name], dailyFeeDesc: [desc(dailyFee), desc(name)])
   query(Staff, admin) Plans(showArchived bool?, order PayPlanPlansSort?, pageReq PageRequest) page<PayPlanRow>
     return [PayPlan]
       .filter(archived: showArchived)
@@ -218,6 +219,7 @@ aggregate VehicleGroup(Archivable<Staff>)
   index byName(name)
 
   index byArchivedName(archived, name)
+  index byArchivedPriorityName(archived, priority, name)
 
   ## Add a vehicle group
   @create
@@ -316,7 +318,7 @@ aggregate VehicleGroup(Archivable<Staff>)
   error unknownPlan
 
   ## The vehicle groups, by name
-  @sorts(name: [name], nameDesc: [desc(name)])
+  @sorts(name: [name], nameDesc: [desc(name)], priority: [priority, name], priorityDesc: [desc(priority), desc(name)])
   query(Staff, admin) Groups(showArchived bool?, order VehicleGroupGroupsSort?, pageReq PageRequest) page<VehicleGroupRow>
     return [VehicleGroup]
       .filter(archived: showArchived)

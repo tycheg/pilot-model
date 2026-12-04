@@ -1,0 +1,6 @@
+# contexts/Dispatch/texts.en.rr
+
+texts en
+  Job.unknownUnit "The unit is not found"
+  Job.notFound "The job is not found"
+  Unit.notEnlisted "You are not on the dispatch list yet"

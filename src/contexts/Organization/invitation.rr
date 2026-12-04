@@ -36,6 +36,7 @@ aggregate Invitation
   ])
 
   index byStatus(status, desc(invitedAt))
+  index byStatusName(status, name)
 
   ## Invite a person to join the staff
   @create
@@ -85,7 +86,7 @@ aggregate Invitation
   error unknownRole
 
   ## The invitations, newest first
-  @sorts(invitedAtDesc: [desc(invitedAt)], invitedAt: [invitedAt])
+  @sorts(invitedAtDesc: [desc(invitedAt)], invitedAt: [invitedAt], name: [name], nameDesc: [desc(name)], status: [status, name], statusDesc: [desc(status), desc(name)])
   query(Employee, admin) Invitations(
     withStatus InvitationStatus?,
     order InvitationInvitationsSort?,

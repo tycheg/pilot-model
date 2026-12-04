@@ -47,12 +47,12 @@ actor Employee
     dismissed: [active],
   ])
 
-  index byStatusName(status, name)
   index byBase(base, name)
-  index byBaseStatusName(base, status, name)
 
   @text
   index byWords(name)
+  index byBaseStatusName(base, status, name)
+  index byStatusName(status, name)
 
   ## Enroll a user whose id the administrator has as an employee: the API
   ## of an identity integration and of the demo data; the office invites
@@ -197,7 +197,7 @@ actor Employee
   error badPhone
 
   ## The staff, by name
-  @sorts(name: [name], nameDesc: [desc(name)])
+  @sorts(name: [name], nameDesc: [desc(name)], status: [status, name], statusDesc: [desc(status), desc(name)])
   query(Employee, admin) Staff(
     search string?,
     atBase Base.Id?,

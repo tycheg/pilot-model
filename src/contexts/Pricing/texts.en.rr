@@ -1,0 +1,5 @@
+# contexts/Pricing/texts.en.rr
+
+texts en
+  RateCard.negativeRate "A fare or a rate is not below zero"
+  RateCard.notFound "The rate card is not found"

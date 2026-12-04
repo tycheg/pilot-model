@@ -35,6 +35,8 @@ aggregate LegalEntity(Archivable<Employee>)
   index byTaxId(taxId)
 
   index byArchivedName(archived, name)
+  index byArchivedLegalName(archived, legalName)
+  index byArchivedTaxId(archived, taxId)
 
   ## Register a legal entity
   @create
@@ -127,7 +129,7 @@ aggregate LegalEntity(Archivable<Employee>)
   error taxIdTaken
 
   ## The legal entities, by name
-  @sorts(name: [name], nameDesc: [desc(name)])
+  @sorts(name: [name], nameDesc: [desc(name)], legalName: [legalName], legalNameDesc: [desc(legalName)], taxId: [taxId], taxIdDesc: [desc(taxId)])
   query(Employee, admin) LegalEntities(
     showArchived bool?,
     order LegalEntityLegalEntitiesSort?,
