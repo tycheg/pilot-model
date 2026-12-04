@@ -1,0 +1,17 @@
+# contexts/Reporting/booking.acl.rr
+# The rides of Booking counted by day and class, in the unit of work of
+# each step.
+
+acl Booking
+  on Booking.Ride.booked
+    [RideDay.Id(DayClass(day: at.date, classCode: inClass))].countBooked(onDay: at.date, inClass: inClass)
+
+  on Booking.Ride.rideCompleted
+    [RideDay.Id(DayClass(day: at.date, classCode: inClass))].countCompleted(
+      onDay: at.date,
+      inClass: inClass,
+      amount: amount,
+    )
+
+  on Booking.Ride.cancelled
+    [RideDay.Id(DayClass(day: at.date, classCode: inClass))].countCancelled(onDay: at.date, inClass: inClass)

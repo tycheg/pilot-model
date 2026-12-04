@@ -138,7 +138,7 @@ aggregate Ride
     if cancelReason.trim() == ""
       reasonRequired()
       return
-    cancelled(why: cancelReason.trim())
+    cancelled(why: cancelReason.trim(), inClass: classCode, at: now)
 
   @when(booked)
   command assign(driverName string, driverCallSign string)
@@ -159,7 +159,7 @@ aggregate Ride
 
   @when(onBoard)
   command complete()
-    rideCompleted(amount: fare, at: now)
+    rideCompleted(amount: fare, inClass: classCode, at: now)
 
   @title("Booked for {name}")
   event booked(
@@ -207,11 +207,11 @@ aggregate Ride
     status = onBoard
 
   @title("The ride is completed")
-  event rideCompleted(amount decimal, at timestamp)
+  event rideCompleted(amount decimal, inClass string, at timestamp)
     status = completed
 
   @title("Cancelled: {why}")
-  event cancelled(why string)
+  event cancelled(why string, inClass string, at timestamp)
     reason = why
     status = cancelled
 

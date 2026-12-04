@@ -1,0 +1,18 @@
+# contexts/Reporting/office.rr
+
+## The rides by day and class: booked, completed, cancelled and the
+## revenue of the completed ones
+@title("Ride reports")
+screen RideReport
+  Chart(RideDay.Recent, label: title, amount: booked)
+  Table(RideDay.Days)
+    Filters
+      fromDay
+      toDay
+    Columns
+      day
+      classCode
+      booked
+      completed
+      cancelled
+      revenue

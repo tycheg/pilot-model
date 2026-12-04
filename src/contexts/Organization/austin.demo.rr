@@ -24,6 +24,7 @@ test "Fareline in Austin"
   let vanClass = new Fleet.VehicleClass.Id
   let firstRide = new Booking.Ride.Id
   let firstDriver = new Drivers.Driver.Id
+  let fourthDriver = new Drivers.Driver.Id
   let northDispatcher = new Role.Id
   let camryModel = new Fleet.VehicleModel.Id
   let priusModel = new Fleet.VehicleModel.Id
@@ -346,11 +347,15 @@ test "Fareline in Austin"
     # duty, one waiting for the office's review, one rejected.
     let models = [camryModel, priusModel, siennaModel, camryModel, priusModel, siennaModel]
     let colors = [whiteColor, blackColor, silverColor, silverColor, whiteColor, blackColor]
+    # Where the units on duty are: the Capitol, Hyde Park, the Domain and
+    # South Congress.
+    let lats = [30.2747, 30.3050, 30.4021, 30.2450]
+    let lons = [-97.7404, -97.7290, -97.7253, -97.7494]
     let drivers = [
       firstDriver,
       new Drivers.Driver.Id,
       new Drivers.Driver.Id,
-      new Drivers.Driver.Id,
+      fourthDriver,
       new Drivers.Driver.Id,
       new Drivers.Driver.Id,
     ]
@@ -399,6 +404,7 @@ test "Fareline in Austin"
         [d].Approve(withCallSign: string(101 + k), atBase: Drivers.Base.Id(base)).as(admin)
         [d].AttachVehicle(vehicleId: Drivers.Vehicle.Id(car)).as(admin)
         [Dispatch.Unit.Id(d)].GoAvailable().as(d)
+        [Dispatch.Unit.Id(d)].Locate(atLat: float(lats.at(k) ?? 30.2672), atLon: float(lons.at(k) ?? -97.7431)).as(d)
       else if k == 5
         [d].Reject(reason: "The license has expired").as(admin)
     [firstDriver].SetTags(tagged: [Drivers.Tag.Id(nightTag)]).as(admin)
@@ -406,7 +412,22 @@ test "Fareline in Austin"
       aboutDriver: firstDriver,
       noteText: "Riders praise her: on time, the car is clean",
     ).as(admin)
-    # Rides: one assigned to the first unit, two waiting on the board.
+    # Rides: one completed, one assigned to the first unit and confirmed,
+    # one the robot offers to a unit, one waiting and one booked ahead.
+    let fourthUnit = Dispatch.Unit.Id(fourthDriver)
+    let doneRide = new Booking.Ride.Id
+    [doneRide].Book(
+      riderName: faker.name(),
+      riderPhone: "+15125550122",
+      pickupAddress: "Zilker Park",
+      dropoffAddress: "Texas State Capitol",
+      vehicleClass: "economy",
+    ).as(admin)
+    [Dispatch.Job.Id(doneRide)].Assign(unitId: fourthUnit).as(admin)
+    [Dispatch.Job.Id(doneRide)].Confirm().as(fourthDriver)
+    [Dispatch.Job.Id(doneRide)].Arrive().as(fourthDriver)
+    [Dispatch.Job.Id(doneRide)].PickUp().as(fourthDriver)
+    [Dispatch.Job.Id(doneRide)].Complete().as(fourthDriver)
     [firstRide].Book(
       riderName: "Emma Wilson",
       riderPhone: "+15125550123",
@@ -416,19 +437,32 @@ test "Fareline in Austin"
       note: "Two suitcases",
     ).as(admin)
     [Dispatch.Job.Id(firstRide)].Assign(unitId: Dispatch.Unit.Id(firstDriver)).as(admin)
-    [new Booking.Ride.Id].Book(
+    [Dispatch.Job.Id(firstRide)].Confirm().as(firstDriver)
+    let comfortRide = new Booking.Ride.Id
+    [comfortRide].Book(
       riderName: faker.name(),
       riderPhone: "+15125550124",
       pickupAddress: "The Domain",
       dropoffAddress: "Texas State Capitol",
       vehicleClass: "comfort",
     ).as(admin)
+    # The robot (Matching) offers it to the second unit: a demo answers
+    # for the external system.
+    [Dispatch.Job.Id(comfortRide)].DriverFound(unitId: Dispatch.Unit.Id(drivers.at(1) ?? firstDriver)).as(matching)
     [new Booking.Ride.Id].Book(
       riderName: faker.name(),
       riderPhone: "+15125550125",
       pickupAddress: "6th Street",
       dropoffAddress: "Austin airport",
       vehicleClass: "xl",
+    ).as(admin)
+    [new Booking.Ride.Id].Book(
+      riderName: faker.name(),
+      riderPhone: "+15125550126",
+      pickupAddress: "Austin airport",
+      dropoffAddress: "The Domain",
+      vehicleClass: "economy",
+      pickupTime: now + 3h,
     ).as(admin)
     [comfortClass].Accept(accepted: [economyClass]).as(admin)
     [xlClass].Accept(accepted: [economyClass, comfortClass]).as(admin)

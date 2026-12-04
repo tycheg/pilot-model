@@ -34,6 +34,7 @@ app(Auth.User, Organization.Employee, admin) Office
     DispatchMap
     Units
     Rides
+    RideReport
     MenuGroup(label: "Drivers and fleet")
       Drivers
       DriverReview
