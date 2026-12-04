@@ -78,7 +78,7 @@ screen DriverCard(driverId Driver.Id)
         text
   Section(label: "History")
     Timeline(Driver.History, live: true)
-      name
+      text
       at
 
 @title("Note")

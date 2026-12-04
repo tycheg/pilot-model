@@ -48,6 +48,7 @@ aggregate City(Archivable<Staff>)
 
   ## Add a city of a region
   @create
+  @title("Add the city {cityName} ({cityCode}) in {inRegion}")
   command(Staff, admin) Add(cityCode string, cityName string, inRegion Region.Id, cityCenter GeoPoint)
     prepare
       let r RegionState = Region.stateOf(regionId: inRegion)
@@ -64,6 +65,7 @@ aggregate City(Archivable<Staff>)
     added(cityCode: cityCode, cityName: cityName.trim(), inRegion: inRegion, cityCenter: cityCenter)
 
   ## Change the city's name, region or center
+  @title("Change the city to {cityName} in {inRegion}")
   command(Staff, admin) Change(cityName string, inRegion Region.Id, cityCenter GeoPoint)
     prepare
       let r RegionState = Region.stateOf(regionId: inRegion)
@@ -91,11 +93,17 @@ aggregate City(Archivable<Staff>)
     region = inRegion
     center = cityCenter
 
+  @title("{code} is not a city code: lowercase letters, digits and dashes, austin")
   error badCode(code string)
+  @title("A city has this code already")
   error codeTaken
+  @title("Enter the city's name")
   error nameRequired
+  @title("The region has a city with this name already")
   error nameTaken
+  @title("The region is not found")
   error unknownRegion
+  @title("The region is archived")
   error regionArchived
 
   ## The cities, by name

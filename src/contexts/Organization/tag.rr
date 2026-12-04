@@ -26,6 +26,7 @@ aggregate Tag(Archivable<Employee>)
 
   ## Add a tag
   @create
+  @title("Add the tag {tagName} {tagHex}")
   command(Employee, admin) Add(tagName string, tagHex string)
     validate(tagName: tagName, tagHex: tagHex)
     if hasErrors
@@ -33,6 +34,7 @@ aggregate Tag(Archivable<Employee>)
     added(tagName: tagName.trim(), tagHex: tagHex.upper())
 
   ## Change the tag's name or color
+  @title("Change the tag to {tagName} {tagHex}")
   command(Employee, admin) Change(tagName string, tagHex string)
     if ![id]
       notFound()
@@ -56,8 +58,11 @@ aggregate Tag(Archivable<Employee>)
     name = tagName
     hex = tagHex
 
+  @title("Enter the tag's name")
   error nameRequired
+  @title("A tag has this name already")
   error nameTaken
+  @title("{hex} is not a color: write it as #1E88E5")
   error badHex(hex string)
 
   ## The tags, by name

@@ -56,6 +56,7 @@ actor Employee
 
   ## Enroll a user whose id the administrator has as an employee: the API
   ## of an identity integration and of the demo data; the office invites
+  @title("Enroll {employeeName} on the staff")
   command(admin) Enroll(employeeName string, toBase Base.Id?, withRoles set<Role.Id>)
     join(employeeName: employeeName, toBase: toBase, withRoles: withRoles)
 
@@ -74,6 +75,7 @@ actor Employee
 
   ## Give the employee these roles instead of the ones they have
   @when(active)
+  @title("Give the employee the roles {assigned}")
   command(Employee, admin) AssignRoles(assigned set<Role.Id>)
     if ![id]
       notFound()
@@ -85,6 +87,7 @@ actor Employee
 
   ## Move the employee to a base, or to none
   @when(active)
+  @title("Move the employee to {toBase}")
   command(Employee, admin) MoveToBase(toBase Base.Id?)
     if ![id]
       notFound()
@@ -95,6 +98,7 @@ actor Employee
     movedToBase(toBase: toBase)
 
   ## Tag the employee with these tags instead of the ones they have
+  @title("Tag the employee with {tagged}")
   command(Employee, admin) SetTags(tagged set<Tag.Id>)
     if ![id]
       notFound()
@@ -106,6 +110,7 @@ actor Employee
     tagsSet(tagged: tagged)
 
   ## Put the employee on a work schedule, or on none
+  @title("Put the employee on {onSchedule}")
   command(Employee, admin) PutOnSchedule(onSchedule WorkSchedule.Id?)
     if ![id]
       notFound()
@@ -116,6 +121,7 @@ actor Employee
     scheduled(onSchedule: onSchedule)
 
   ## Change the employee's name
+  @title("Rename the employee to {employeeName}")
   command(Employee, admin) Rename(employeeName string)
     if ![id]
       notFound()
@@ -127,6 +133,7 @@ actor Employee
 
   ## Dismiss the employee: they keep their record and lose every permission
   @when(active)
+  @title("Dismiss the employee")
   command(Employee, admin) Dismiss()
     if ![id]
       notFound()
@@ -135,10 +142,12 @@ actor Employee
 
   ## Take a dismissed employee back
   @when(dismissed)
+  @title("Reinstate the employee")
   command(Employee, admin) Reinstate()
     reinstated(at: now)
 
   ## Change my email and phone
+  @title("Update the employee's contacts")
   command(self) UpdateContacts(@personal newEmail string?, @personal newPhone string?)
     if newPhone != none && !newPhone.matches("\\+[0-9]{{8,15}}")
       badPhone()
@@ -187,13 +196,21 @@ actor Employee
     email = newEmail
     phone = newPhone
 
+  @title("The employee is not found")
   error notFound
+  @title("The user is on the staff already")
   error alreadyStaff
+  @title("Enter the employee's name")
   error nameRequired
+  @title("The base is not found")
   error unknownBase
+  @title("A role is not found")
   error unknownRole
+  @title("A tag is not found")
   error unknownTag
+  @title("The work schedule is not found")
   error unknownSchedule
+  @title("Write the phone in the international format: +15125550100")
   error badPhone
 
   ## The staff, by name

@@ -28,6 +28,7 @@ aggregate PayPlan(Archivable<Staff>)
 
   ## Add a pay plan
   @create
+  @title("Add the pay plan {planName} at {planFee} a day")
   command(Staff, admin) Add(planName string, planFee decimal)
     validate(planName: planName, planFee: planFee)
     if hasErrors
@@ -35,6 +36,7 @@ aggregate PayPlan(Archivable<Staff>)
     added(planName: planName.trim(), planFee: planFee)
 
   ## Change the plan's name or fee
+  @title("Change the pay plan to {planName} at {planFee} a day")
   command(Staff, admin) Change(planName string, planFee decimal)
     if ![id]
       notFound()
@@ -58,8 +60,11 @@ aggregate PayPlan(Archivable<Staff>)
     name = planName
     dailyFee = planFee
 
+  @title("Enter the plan's name")
   error nameRequired
+  @title("A pay plan has this name already")
   error nameTaken
+  @title("The fee is not below zero")
   error badFee
 
   ## The pay plans, by name
@@ -118,6 +123,7 @@ aggregate VehicleGroupType(Archivable<Staff>)
 
   ## Add a type of vehicle groups
   @create
+  @title("Add the group type {typeName}")
   command(Staff, admin) Add(typeName string)
     if typeName.trim() == ""
       nameRequired()
@@ -125,6 +131,7 @@ aggregate VehicleGroupType(Archivable<Staff>)
     added(typeName: typeName.trim())
 
   ## Rename the type
+  @title("Rename the group type to {typeName}")
   command(Staff, admin) Rename(typeName string)
     if ![id]
       notFound()
@@ -140,7 +147,9 @@ aggregate VehicleGroupType(Archivable<Staff>)
   event renamed(typeName string)
     name = typeName
 
+  @title("Enter the type's name")
   error nameRequired
+  @title("A type has this name already")
   error nameTaken
 
   ## The types of vehicle groups, by name
@@ -223,6 +232,7 @@ aggregate VehicleGroup(Archivable<Staff>)
 
   ## Add a vehicle group
   @create
+  @title("Add the vehicle group {groupName} with priority {groupPriority}")
   command(Staff, admin) Add(
     groupName string,
     ofType VehicleGroupType.Id?,
@@ -246,6 +256,7 @@ aggregate VehicleGroup(Archivable<Staff>)
     )
 
   ## Change the group's terms
+  @title("Change the vehicle group to {groupName} with priority {groupPriority}")
   command(Staff, admin) Change(
     groupName string,
     ofType VehicleGroupType.Id?,
@@ -311,10 +322,15 @@ aggregate VehicleGroup(Archivable<Staff>)
     balanceLimit = groupBalanceLimit
     classes = allowed
 
+  @title("Enter the group's name")
   error nameRequired
+  @title("A vehicle group has this name already")
   error nameTaken
+  @title("The priority is from 0 to 100")
   error badPriority
+  @title("The type is not found or archived")
   error unknownType
+  @title("The pay plan is not found or archived")
   error unknownPlan
 
   ## The vehicle groups, by name

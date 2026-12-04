@@ -35,6 +35,7 @@ aggregate Role(std.Role<admin>)
   index byName(name)
 
   ## Choose the bases the role's scopes by base see
+  @title("Let the role reach the bases {roleBases}")
   command(admin) Reach(roleBases set<Base.Id>)
     if ![id]
       notFound()
@@ -67,6 +68,7 @@ aggregate Role(std.Role<admin>)
       baseNames: Base.namesOf(baseIds: r.bases).names,
     )
 
+  @title("The role is not found")
   error notFound
 
   ## The roles' names, for a card; a removed role is left out

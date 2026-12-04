@@ -77,6 +77,7 @@ actor Unit
 
   ## Go on duty: a dispatcher may assign the unit a job
   @when(offline)
+  @title("Go on duty")
   command(self) GoAvailable()
     if !enlisted
       notEnlisted()
@@ -85,6 +86,7 @@ actor Unit
 
   ## Go off duty
   @when(available)
+  @title("Go off duty")
   command(self) GoOffline()
     wentOffline()
 
@@ -121,6 +123,7 @@ actor Unit
     job = none
     state = available
 
+  @title("You are not on the dispatch list yet")
   error notEnlisted
 
   ## The available units by call sign, for a dispatcher to assign

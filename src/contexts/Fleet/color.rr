@@ -25,6 +25,7 @@ aggregate VehicleColor(Archivable<Staff>)
 
   ## Add a color
   @create
+  @title("Add the color {colorName} {colorHex}")
   command(Staff, admin) Add(colorName string, colorHex string)
     validate(colorName: colorName, colorHex: colorHex)
     if hasErrors
@@ -32,6 +33,7 @@ aggregate VehicleColor(Archivable<Staff>)
     added(colorName: colorName.trim(), colorHex: colorHex.upper())
 
   ## Change the color's name or code
+  @title("Change the color to {colorName} {colorHex}")
   command(Staff, admin) Change(colorName string, colorHex string)
     if ![id]
       notFound()
@@ -55,8 +57,11 @@ aggregate VehicleColor(Archivable<Staff>)
     name = colorName
     hex = colorHex
 
+  @title("Enter the color's name")
   error nameRequired
+  @title("A color has this name already")
   error nameTaken
+  @title("{hex} is not a color code: write it as #1E40AF")
   error badHex(hex string)
 
   ## The colors, by name

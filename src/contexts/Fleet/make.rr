@@ -29,6 +29,7 @@ aggregate VehicleMake(Archivable<Staff>)
 
   ## Add a make
   @create
+  @title("Add the make {makeName}")
   command(Staff, admin) Add(makeName string)
     if makeName.trim() == ""
       nameRequired()
@@ -36,6 +37,7 @@ aggregate VehicleMake(Archivable<Staff>)
     added(makeName: makeName.trim())
 
   ## Rename the make
+  @title("Rename the make to {makeName}")
   command(Staff, admin) Rename(makeName string)
     if ![id]
       notFound()
@@ -51,7 +53,9 @@ aggregate VehicleMake(Archivable<Staff>)
   event renamed(makeName string)
     name = makeName
 
+  @title("Enter the make's name")
   error nameRequired
+  @title("A make has this name already")
   error nameTaken
 
   ## The makes, by name

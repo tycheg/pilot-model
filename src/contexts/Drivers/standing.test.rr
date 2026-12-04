@@ -286,7 +286,8 @@ test "The driver's history shows what happened"
   when
     Driver.History(driverId: maria).as(admin)
   then
-    contains(name: "rejected")
+    contains(name: "rejected", text: "The application is rejected: No license")
+    contains(text: "Maria Lopez applied to drive")
 
 test "A role by base sees the drivers of its bases"
   given

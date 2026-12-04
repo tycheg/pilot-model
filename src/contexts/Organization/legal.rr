@@ -40,6 +40,7 @@ aggregate LegalEntity(Archivable<Employee>)
 
   ## Register a legal entity
   @create
+  @title("Register the legal entity {entityName}")
   command(Employee, admin) Register(
     entityName string,
     entityLegalName string,
@@ -61,6 +62,7 @@ aggregate LegalEntity(Archivable<Employee>)
     )
 
   ## Change its names, tax id, phone or addresses
+  @title("Change the legal entity to {entityName}")
   command(Employee, admin) Change(
     entityName string,
     entityLegalName string,
@@ -122,10 +124,15 @@ aggregate LegalEntity(Archivable<Employee>)
     address = entityAddress
     mailingAddress = entityMailingAddress
 
+  @title("Enter the name")
   error nameRequired
+  @title("Enter the legal name")
   error legalNameRequired
+  @title("{taxId} is not an EIN: write it as 12-3456789")
   error badTaxId(taxId string)
+  @title("A legal entity has this name already")
   error nameTaken
+  @title("A legal entity has this EIN already")
   error taxIdTaken
 
   ## The legal entities, by name

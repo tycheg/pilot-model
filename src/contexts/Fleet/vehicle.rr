@@ -88,6 +88,7 @@ aggregate Vehicle(Archivable<Staff>)
 
   ## Add a vehicle: the office reviews it
   @create
+  @title("Add the vehicle {vehiclePlate}, made in {madeIn}")
   command(Staff, admin) Add(
     vehiclePlate string,
     ofModel VehicleModel.Id,
@@ -119,6 +120,7 @@ aggregate Vehicle(Archivable<Staff>)
     )
 
   ## Change the vehicle; a rejected one goes to the office again
+  @title("Change the vehicle to {vehiclePlate}, made in {madeIn}")
   command(Staff, admin) Change(
     vehiclePlate string,
     ofModel VehicleModel.Id,
@@ -178,11 +180,13 @@ aggregate Vehicle(Archivable<Staff>)
 
   ## The vehicle may take rides
   @when(pending)
+  @title("Approve the vehicle")
   command(Staff, admin) Approve()
     approved()
 
   ## The vehicle may not take rides: the office says why
   @when(pending)
+  @title("Reject the vehicle: {reason}")
   command(Staff, admin) Reject(reason string)
     if reason.trim() == ""
       reasonRequired()
@@ -254,16 +258,27 @@ aggregate Vehicle(Archivable<Staff>)
     review = rejected
     rejection = reason
 
+  @title("{plate} is not a plate: two to eight letters and digits")
   error badPlate(plate string)
+  @title("A vehicle has this plate already")
   error plateTaken
+  @title("{year} is not a model year: from 1990")
   error badYear(year int)
+  @title("{vin} is not a VIN: 17 letters and digits")
   error badVin(vin string)
+  @title("The model is not found or archived")
   error unknownModel
+  @title("The color is not found or archived")
   error unknownColor
+  @title("The class is not found or archived")
   error unknownClass
+  @title("The vehicle group is not found or archived")
   error unknownGroup
+  @title("The base is not found or archived")
   error unknownBase
+  @title("Attach photos: image files")
   error notAPhoto
+  @title("Say why the vehicle is rejected")
   error reasonRequired
 
   ## The vehicles, by plate, with their counts by review

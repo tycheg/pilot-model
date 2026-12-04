@@ -35,6 +35,7 @@ aggregate Region(Archivable<Staff>)
 
   ## Add a region
   @create
+  @title("Add the region {regionName}, {regionCountry}, {regionZone}")
   command(Staff, admin) Add(regionName string, regionCountry string, regionZone zone)
     validate(regionName: regionName, regionCountry: regionCountry)
     if hasErrors
@@ -42,6 +43,7 @@ aggregate Region(Archivable<Staff>)
     added(regionName: regionName.trim(), regionCountry: regionCountry, regionZone: regionZone)
 
   ## Change the region's name, country or time zone
+  @title("Change the region to {regionName}, {regionCountry}, {regionZone}")
   command(Staff, admin) Change(regionName string, regionCountry string, regionZone zone)
     if ![id]
       notFound()
@@ -67,8 +69,11 @@ aggregate Region(Archivable<Staff>)
     country = regionCountry
     timeZone = regionZone
 
+  @title("Enter the region's name")
   error nameRequired
+  @title("A region has this name already")
   error nameTaken
+  @title("{country} is not a country code: write two letters, US")
   error badCountry(country string)
 
   ## The regions, by name or by country

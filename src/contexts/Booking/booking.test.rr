@@ -104,5 +104,5 @@ test "The history of a ride"
     ).as(admin)
     [r1].Cancel(cancelReason: "The rider called back").as(admin)
   then
-    Ride.History(rideId: r1).as(admin).contains(name: "booked")
-    Ride.History(rideId: r1).as(admin).contains(name: "cancelled")
+    Ride.History(rideId: r1).as(admin).contains(name: "booked", text: "Booked for Emma Wilson")
+    Ride.History(rideId: r1).as(admin).contains(name: "cancelled", text: "Cancelled: The rider called back")

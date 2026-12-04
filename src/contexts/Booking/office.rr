@@ -45,5 +45,5 @@ screen RideCard(rideId Ride.Id)
     Actions
       Edit(Ride.Cancel, label: "Cancel the ride")
   Timeline(Ride.History, live: true)
-    name
+    text
     at

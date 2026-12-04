@@ -21,6 +21,7 @@ aggregate Company
   surgeOn bool
 
   ## Set the company's name, contacts and home time zone
+  @title("Set up the company {companyName}")
   command(Employee, admin) Configure(
     companyName string,
     companyPhone string,
@@ -43,6 +44,7 @@ aggregate Company
     )
 
   ## Let the surge service raise prices by demand, or not
+  @title("Turn dynamic surge pricing to {dynamicSurge}")
   command(Employee, admin) SetDynamicSurge(dynamicSurge bool)
     if id != Company.Id("company")
       notTheCompany()
@@ -65,7 +67,9 @@ aggregate Company
   event dynamicSurgeSet(enabled bool)
     surgeOn = enabled
 
+  @title("The company's record is Company.Id(\"company\")")
   error notTheCompany
+  @title("Enter the company's name")
   error nameRequired
 
   ## The company's settings

@@ -34,6 +34,7 @@ aggregate WorkSchedule(Archivable<Employee>)
 
   ## Add a schedule
   @create
+  @title("Add the work schedule {scheduleName}")
   command(Employee, admin) Add(scheduleName string, scheduleHours list<DayHours>)
     if scheduleName.trim() == ""
       nameRequired()
@@ -41,6 +42,7 @@ aggregate WorkSchedule(Archivable<Employee>)
     added(scheduleName: scheduleName.trim(), scheduleHours: scheduleHours)
 
   ## Change the schedule's name or hours
+  @title("Change the work schedule to {scheduleName}")
   command(Employee, admin) Change(scheduleName string, scheduleHours list<DayHours>)
     if ![id]
       notFound()
@@ -58,7 +60,9 @@ aggregate WorkSchedule(Archivable<Employee>)
     name = scheduleName
     hours = scheduleHours
 
+  @title("Enter the schedule's name")
   error nameRequired
+  @title("A work schedule has this name already")
   error nameTaken
 
   ## The schedules, by name

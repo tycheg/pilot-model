@@ -23,6 +23,7 @@ aggregate Note
 
   ## Write a note about a driver
   @create
+  @title("Write a note about {aboutDriver}: {noteText}")
   command(Staff, admin) Write(aboutDriver Driver.Id, noteText string)
     if noteText.trim() == ""
       textRequired()
@@ -30,6 +31,7 @@ aggregate Note
     written(aboutDriver: aboutDriver, noteText: noteText.trim(), at: now)
 
   ## Remove the note
+  @title("Remove the note")
   command(Staff, admin) Remove()
     if ![id] || removed
       notFound()
@@ -44,7 +46,9 @@ aggregate Note
   event removed()
     removed = true
 
+  @title("Write the note")
   error textRequired
+  @title("The note is not found")
   error notFound
 
   ## A note

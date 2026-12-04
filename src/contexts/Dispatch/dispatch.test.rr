@@ -163,7 +163,8 @@ test "The driver goes through the steps, and the ride is completed"
     Job.Details(jobId: emmaJob).as(admin).matches(status: completed)
     Unit.MyShift().as(maria).matches(state: available, job: none)
     Booking.Ride.History(rideId: emmaRide).as(admin).contains(name: "riderOnBoard")
-    Job.History(jobId: emmaJob).as(admin).contains(name: "completed")
+    Job.History(jobId: emmaJob).as(admin).contains(name: "completed", text: "Completed")
+    Job.History(jobId: emmaJob).as(admin).contains(text: "Assigned to 101 Maria Lopez")
 
 test "The driver arrives at the pickup"
   given

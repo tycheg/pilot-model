@@ -39,6 +39,7 @@ aggregate Base(Archivable<Employee>)
   ## Open a base in a city; without a point chosen on the map, the base is
   ## at its address's place
   @create
+  @title("Open the base {baseName} at {baseAddress}")
   command(Employee, admin) Open(baseName string, baseCity string, baseAddress string, basePoint GeoPoint?)
     prepare
       let c CityRef = cityOf(code: baseCity)
@@ -57,6 +58,7 @@ aggregate Base(Archivable<Employee>)
     opened(baseName: baseName.trim(), baseCity: baseCity, baseAddress: baseAddress, basePoint: at)
 
   ## Change the base's name, city, address or point
+  @title("Change the base to {baseName} at {baseAddress}")
   command(Employee, admin) Change(baseName string, baseCity string, baseAddress string, basePoint GeoPoint?)
     prepare
       let c CityRef = cityOf(code: baseCity)
@@ -89,9 +91,13 @@ aggregate Base(Archivable<Employee>)
     address = baseAddress
     point = basePoint
 
+  @title("Enter the base's name")
   error nameRequired
+  @title("A base has this name already")
   error nameTaken
+  @title("There is no city with the code {code}")
   error unknownCity(code string)
+  @title("The city {code} is archived")
   error cityArchived(code string)
 
   ## The bases, by name

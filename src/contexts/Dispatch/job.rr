@@ -38,6 +38,7 @@ value JobBrief
 ## An event of a job's history
 value JobEvent
   name string
+  text string
   at timestamp
   args map<string, string>
 
@@ -76,6 +77,7 @@ aggregate Job
 
   ## Assign the job an available unit
   @when(open)
+  @title("Assign the job to {unitId}")
   command(Staff, admin) Assign(unitId Unit.Id)
     prepare
       let u UnitLabel = Unit.labelOf(unitId: unitId)
@@ -89,20 +91,24 @@ aggregate Job
 
   ## The driver is at the pickup
   @when(assigned)
+  @title("Arrive at the pickup")
   command(unit) Arrive()
     arrived()
 
   ## The rider is on board
   @when(arrived)
+  @title("Pick up the rider")
   command(unit) PickUp()
     pickedUp()
 
   ## The ride is over
   @when(onBoard)
+  @title("Complete the job")
   command(unit) Complete()
     [unit]?.release()
     completed()
 
+  @title("Opened: {inClass} from {pickupLabel} to {dropoffLabel}")
   event opened(pickupLabel string, dropoffLabel string, inClass string, amount decimal, at timestamp)
     pickup = pickupLabel
     dropoff = dropoffLabel
@@ -111,24 +117,31 @@ aggregate Job
     bookedAt = at
     status = open
 
+  @title("Assigned to {unitCallSign} {unitName}")
   event assigned(unitId Unit.Id, unitName string, unitCallSign string)
     unit = unitId
     unitLabel = unitCallSign + " " + unitName
     status = assigned
 
+  @title("The driver arrived")
   event arrived()
     status = arrived
 
+  @title("The rider is picked up")
   event pickedUp()
     status = onBoard
 
+  @title("Completed")
   event completed()
     status = completed
 
+  @title("Closed")
   event closed()
     status = cancelled
 
+  @title("The unit is not found")
   error unknownUnit
+  @title("The job is not found")
   error notFound
 
   ## The dispatch board: the jobs, newest first, with their counts by status

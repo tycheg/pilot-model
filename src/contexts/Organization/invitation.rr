@@ -40,6 +40,7 @@ aggregate Invitation
 
   ## Invite a person to join the staff
   @create
+  @title("Invite {personName} to the staff")
   command(Employee, admin) Invite(personName string, toBase Base.Id?, withRoles set<Role.Id>)
     if personName.trim() == ""
       nameRequired()
@@ -55,11 +56,13 @@ aggregate Invitation
 
   ## Withdraw the invitation
   @when(open)
+  @title("Revoke the invitation")
   command(Employee, admin) Revoke()
     revoked()
 
   ## Accept the invitation and join the staff
   @when(open)
+  @title("Accept the invitation")
   command(Newcomer) Accept()
     let employee = Employee.Id(me)
     [employee].join(employeeName: name, toBase: base, withRoles: roles)
@@ -81,8 +84,11 @@ aggregate Invitation
     acceptedBy = by
     status = accepted
 
+  @title("Enter the person's name")
   error nameRequired
+  @title("The base is not found")
   error unknownBase
+  @title("A role is not found")
   error unknownRole
 
   ## The invitations, newest first
@@ -106,4 +112,5 @@ aggregate Invitation
       return
     return InvitationOffer(invitationId: invitationId, name: i.name, status: i.status)
 
+  @title("The invitation is not found")
   error notFound

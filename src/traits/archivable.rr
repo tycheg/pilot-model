@@ -6,6 +6,7 @@ trait Archivable<Who>
   archived bool
 
   ## Stop offering it for new records
+  @title("Archive")
   command(Who, admin) Archive()
     if ![id]
       notFound()
@@ -16,6 +17,7 @@ trait Archivable<Who>
     archivedSet(flag: true)
 
   ## Offer it again
+  @title("Restore")
   command(Who, admin) Restore()
     if ![id]
       notFound()
@@ -25,9 +27,13 @@ trait Archivable<Who>
       return
     archivedSet(flag: false)
 
+  @title("Archived: {flag}")
   event archivedSet(flag bool)
     archived = flag
 
+  @title("It is not found")
   error notFound
+  @title("It is archived already")
   error alreadyArchived
+  @title("It is not archived")
   error notArchived

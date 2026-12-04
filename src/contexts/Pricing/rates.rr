@@ -41,6 +41,7 @@ aggregate RateCard
     ratesSet(baseFare: 0, perMile: 0, perMinute: 0, minimumFare: 0)
 
   ## Set the rates of a vehicle class
+  @title("Set the rates: {baseFare} to start, {perMile} a mile, {perMinute} a minute, at least {minimumFare}")
   command(Staff, admin) Set(baseFare decimal, perMile decimal, perMinute decimal, minimumFare decimal)
     if baseFare < 0 || perMile < 0 || perMinute < 0 || minimumFare < 0
       negativeRate()
@@ -53,7 +54,9 @@ aggregate RateCard
     minute = perMinute
     minimum = minimumFare
 
+  @title("A fare or a rate is not below zero")
   error negativeRate
+  @title("The rate card is not found")
   error notFound
 
   ## The rate cards, by class

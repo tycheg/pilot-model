@@ -36,5 +36,5 @@ screen JobCard(jobId Job.Id)
     Actions
       Edit(Job.Assign, label: "Assign", visible: status == open)
   Timeline(Job.History, live: true)
-    name
+    text
     at

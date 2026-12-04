@@ -26,6 +26,7 @@ aggregate ClassGroup(Archivable<Staff>)
 
   ## Add a group of classes
   @create
+  @title("Add the class group {groupName}")
   command(Staff, admin) Add(groupName string)
     if groupName.trim() == ""
       nameRequired()
@@ -33,6 +34,7 @@ aggregate ClassGroup(Archivable<Staff>)
     added(groupName: groupName.trim())
 
   ## Rename the group
+  @title("Rename the class group to {groupName}")
   command(Staff, admin) Rename(groupName string)
     if ![id]
       notFound()
@@ -48,7 +50,9 @@ aggregate ClassGroup(Archivable<Staff>)
   event renamed(groupName string)
     name = groupName
 
+  @title("Enter the group's name")
   error nameRequired
+  @title("A group has this name already")
   error nameTaken
 
   ## The groups, by name
@@ -128,6 +132,7 @@ aggregate VehicleClass(Archivable<Staff>)
 
   ## Add a class
   @create
+  @title("Add the class {className} ({classCode}) at {atPosition}")
   command(Staff, admin) Add(classCode string, className string, inGroup ClassGroup.Id?, atPosition int)
     prepare
       let g GroupState = VehicleClass.groupStateOf(groupId: inGroup)
@@ -139,6 +144,7 @@ aggregate VehicleClass(Archivable<Staff>)
     added(classCode: classCode, className: className.trim(), inGroup: inGroup, atPosition: atPosition)
 
   ## Change the class's name, group or position
+  @title("Change the class to {className} at {atPosition}")
   command(Staff, admin) Change(className string, inGroup ClassGroup.Id?, atPosition int)
     prepare
       let g GroupState = VehicleClass.groupStateOf(groupId: inGroup)
@@ -151,6 +157,7 @@ aggregate VehicleClass(Archivable<Staff>)
     changed(className: className.trim(), inGroup: inGroup, atPosition: atPosition)
 
   ## Set the classes whose rides this class's vehicles also take
+  @title("Let the class take the rides of {accepted}")
   command(Staff, admin) Accept(accepted set<VehicleClass.Id>)
     if ![id]
       notFound()
@@ -186,13 +193,21 @@ aggregate VehicleClass(Archivable<Staff>)
   event acceptedSet(accepted set<VehicleClass.Id>)
     accepts = accepted
 
+  @title("{code} is not a class code: lowercase letters, digits and dashes, economy")
   error badCode(code string)
+  @title("A class has this code already")
   error codeTaken
+  @title("Enter the class's name")
   error nameRequired
+  @title("A class has this name already")
   error nameTaken
+  @title("The group is not found")
   error unknownGroup
+  @title("The group is archived")
   error groupArchived
+  @title("A class takes its own rides already")
   error acceptsItself
+  @title("A class is not found")
   error unknownClass
 
   ## The classes, in the order the apps list them

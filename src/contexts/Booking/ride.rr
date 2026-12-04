@@ -38,6 +38,7 @@ value RideDetails
 ## An event of a ride's history
 value RideEvent
   name string
+  text string
   at timestamp
   args map<string, string>
 
@@ -77,6 +78,7 @@ aggregate Ride
   ## Book a ride: the addresses are found on the map, the route and the
   ## fare of the class are prepared
   @create
+  @title("Book a {vehicleClass} ride for {riderName} from {pickupAddress} to {dropoffAddress}")
   command(Staff, admin) Book(
     riderName string,
     riderPhone string,
@@ -122,6 +124,7 @@ aggregate Ride
 
   ## Cancel the ride, saying why
   @when(booked, assigned, arrived)
+  @title("Cancel the ride: {cancelReason}")
   command(Staff, admin) Cancel(cancelReason string)
     if cancelReason.trim() == ""
       reasonRequired()
@@ -144,6 +147,7 @@ aggregate Ride
   command complete()
     rideCompleted()
 
+  @title("Booked for {name}")
   event booked(
     name string,
     phoneNumber string,
@@ -168,29 +172,41 @@ aggregate Ride
     bookedAt = at
     status = booked
 
+  @title("{name} is on the way")
   event driverAssigned(name string)
     driver = name
     status = assigned
 
+  @title("The driver arrived")
   event driverArrived()
     status = arrived
 
+  @title("The rider is on board")
   event riderOnBoard()
     status = onBoard
 
+  @title("The ride is completed")
   event rideCompleted()
     status = completed
 
+  @title("Cancelled: {why}")
   event cancelled(why string)
     reason = why
     status = cancelled
 
+  @title("Enter the rider's name")
   error nameRequired
+  @title("Write the phone in the international format: +15125550100")
   error badPhone
+  @title("The pickup address is not found on the map")
   error unknownPickup
+  @title("The dropoff address is not found on the map")
   error unknownDropoff
+  @title("There are no rates for the class {vehicleClass}")
   error noRates(vehicleClass string)
+  @title("Say why the ride is cancelled")
   error reasonRequired
+  @title("The ride is not found")
   error notFound
 
   ## The rides, newest first, with their counts by status
