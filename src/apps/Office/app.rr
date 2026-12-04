@@ -33,26 +33,29 @@ app(Auth.User, Organization.Employee, admin) Office
     Board
     Units
     Rides
-    Drivers
-    DriverReview
-    Vehicles
-    Rates
-    Settings
-    Bases
-    LegalEntities
-    Employees
-    Invitations
-    Roles
-    Tags
-    WorkSchedules
-    Regions
-    Cities
-    VehicleClasses
-    ClassGroups
-    VehicleGroups
-    VehicleGroupTypes
-    PayPlans
-    VehicleMakes
-    VehicleModels
-    VehicleColors
+    MenuGroup(label: "Drivers and fleet")
+      Drivers
+      DriverReview
+      Vehicles
+    MenuGroup(collapsed: true, label: "Company")
+      Settings
+      Bases
+      Employees
+      Invitations
+      Roles
+      Tags
+      WorkSchedules
+      Rates
+      LegalEntities
+    MenuGroup(collapsed: true, label: "Reference data")
+      Regions
+      Cities
+      VehicleClasses
+      ClassGroups
+      VehicleGroups
+      VehicleGroupTypes
+      PayPlans
+      VehicleMakes
+      VehicleModels
+      VehicleColors
     MyProfile
