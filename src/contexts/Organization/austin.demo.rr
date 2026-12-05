@@ -10,7 +10,10 @@
 # drivers' billing terms, the ledger's categories, work passes, a cashier
 # and a day of a cash desk, a driver's pass, fine, bonus and card top-up;
 # messages: an announcement to the drivers, a driver's chat with the
-# office, ticket topics and a rider's ticket, bulletins to the agents.
+# office, ticket topics and a rider's ticket, bulletins to the agents; the
+# metro area's fleet: 200 drivers in all with their vehicles at the three
+# bases, most of them on duty around Austin, 120 riders and a day of 150
+# rides — completed, cancelled and waiting.
 # The demo answers for Stripe, the robot and the PBX.
 # reasonrd demo load "Fareline in Austin" --tenant demo --config engine.yaml
 
@@ -725,3 +728,92 @@ test "Fareline in Austin"
     [sophiaTicket].Answer(text: "The driver found it: pick it up at North Lamar.").as(mia)
     [new Messaging.Bulletin.Id].Post(bulletinText: "The airport queue is closed from 6 pm to 8 pm.", isImportant: true).as(admin)
     [new Messaging.Bulletin.Id].Post(bulletinText: "New rates of the van class from Monday.").as(admin)
+    # The metro area's fleet (T8): 194 more drivers, 200 in all, with their
+    # vehicles at the three bases — economy, comfort, XL and vans — four in
+    # five on duty around Austin; 120 riders; a day of 150 rides booked by
+    # phone, which dispatchers assign: most completed, every tenth
+    # cancelled, the last five waiting for a unit.
+    let fleetBases = [northBase, southBase, rrBase]
+    let fleetClasses = [economyClass, economyClass, economyClass, economyClass, economyClass, economyClass, comfortClass, comfortClass, xlClass, vanClass]
+    let fleetModels = [camryModel, priusModel, camryModel, priusModel, camryModel, priusModel, camryModel, priusModel, siennaModel, siennaModel]
+    let fleetColors = [whiteColor, blackColor, silverColor]
+    let onDuty list<Drivers.Driver.Id> = []
+    for k in range(194)
+      let d = new Drivers.Driver.Id
+      let car = new Fleet.Vehicle.Id
+      let base = fleetBases.at(k % 3) ?? northBase
+      [car].Add(
+        vehiclePlate: "FRL" + string(2001 + k),
+        ofModel: fleetModels.at(k % 10) ?? camryModel,
+        inColor: fleetColors.at(k % 3) ?? whiteColor,
+        inClass: fleetClasses.at(k % 10) ?? economyClass,
+        madeIn: 2019 + k % 7,
+        vehicleVin: "",
+        inGroup: partners,
+        atBase: Fleet.Base.Id(base),
+        vehiclePhotos: [photo],
+      ).as(admin)
+      [car].Approve().as(admin)
+      [d].Apply(driverName: faker.name(), driverPhone: "+1512557" + string(1000 + k)).as(d)
+      [d].SubmitLicense(
+        licenseNumber: "TX" + string(41000000 + k),
+        licenseState: "TX",
+        licenseExpires: date"2030-09-30",
+        licensePhoto: file(name: "license.jpg", media: "image/jpeg", size: 240000),
+      ).as(d)
+      [d].SubmitIdDocument(
+        idKind: Drivers.IdKind.stateId,
+        idNumber: "S" + string(7300000 + k),
+        idExpires: date"2031-03-31",
+        idPhoto: file(name: "state-id.jpg", media: "image/jpeg", size: 180000),
+      ).as(d)
+      [d].Approve(withCallSign: string(201 + k), atBase: Drivers.Base.Id(base)).as(admin)
+      [d].AttachVehicle(vehicleId: Drivers.Vehicle.Id(car)).as(admin)
+      if k % 5 != 0
+        let u = Dispatch.Unit.Id(d)
+        [u].GoAvailable().as(d)
+        [u].Locate(
+          atLat: 30.20 + float(k * 37 % 250) / 1000.0,
+          atLon: -97.85 + float(k * 53 % 200) / 1000.0,
+        ).as(d)
+        onDuty = onDuty.with(d)
+    let fleetRiders list<string> = []
+    for k in range(120)
+      let r = new Riders.Rider.Id
+      let n = faker.name()
+      [r].SignUp(riderName: n, riderPhone: "+1512558" + string(1000 + k)).as(r)
+      fleetRiders = fleetRiders.with(n)
+    let dayPlaces = [
+      "Texas State Capitol",
+      "6th Street",
+      "Zilker Park",
+      "The Domain",
+      "Rainey Street",
+      "South Congress",
+      "Mueller",
+      "Barton Springs",
+      "Austin airport",
+      "UT Tower",
+    ]
+    for k in range(150)
+      let ride = new Booking.Ride.Id
+      let job = Dispatch.Job.Id(ride)
+      [ride].Book(
+        riderName: fleetRiders.at(k % 120) ?? faker.name(),
+        riderPhone: "+1512558" + string(1000 + k % 120),
+        pickupAddress: dayPlaces.at(k % 10) ?? "Texas State Capitol",
+        dropoffAddress: dayPlaces.at((k * 3 + 1) % 10) ?? "Austin airport",
+        vehicleClass: "economy",
+      ).as(admin)
+      if k >= 145
+        continue
+      if k % 10 == 9
+        [ride].Cancel(cancelReason: "The rider called back").as(admin)
+        continue
+      let drv = onDuty.at(k % 120) ?? fourthDriver
+      [job].Assign(unitId: Dispatch.Unit.Id(drv)).as(admin)
+      [job].Confirm().as(drv)
+      [job].Arrive().as(drv)
+      [job].PickUp().as(drv)
+      [job].Complete().as(drv)
+
