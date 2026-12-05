@@ -1,0 +1,63 @@
+# contexts/Messaging/topics.test.rr
+# What tickets are about.
+
+test "The office adds ticket topics"
+  given
+    [msLost].Add(topicName: "Lost items").as(admin)
+  when
+    [msPayments].Add(topicName: "Payments").as(admin)
+  then
+    Topic.Topics().as(admin).contains(topicId: msPayments, name: "Payments", archived: false)
+
+test "A topic has a name of its own"
+  given
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+  when
+    [new Topic.Id].Add(topicName: "Payments").as(admin)
+  then
+    error(nameTaken())
+
+test "A topic has a name"
+  when
+    [msLost].Add(topicName: " ").as(admin)
+  then
+    error(nameRequired())
+
+test "The office renames a topic"
+  given
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+  when
+    [msLost].Change(topicName: "Lost and found").as(admin)
+  then
+    Topic.Details(topicId: msLost).as(admin).matches(topicName: "Lost and found")
+
+test "A renamed topic keeps a name"
+  given
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+  when
+    [msLost].Change(topicName: "").as(admin)
+  then
+    error(nameRequired())
+
+test "An archived topic is not offered"
+  given
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+  when
+    [msLost].Archive().as(admin)
+  then
+    Topic.Details(topicId: msLost).as(admin).matches(archived: true)
+    Topic.Topics(showArchived: false).as(admin).excludes(topicId: msLost)
+
+test "A topic is restored"
+  given
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+    [msLost].Archive().as(admin)
+  when
+    [msLost].Restore().as(admin)
+  then
+    Topic.Details(topicId: msLost).as(admin).matches(archived: false)
