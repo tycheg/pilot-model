@@ -27,3 +27,4 @@ let msAcme = new Corporate.BusinessAccount.Id
 let msInvite = new Corporate.MemberInvitation.Id
 let msHenry = new Auth.User.Id
 let msMia = new Riders.Rider.Id
+let msRide2 = new Booking.Ride.Id

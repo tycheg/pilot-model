@@ -178,6 +178,9 @@ actor Unit
   ## A job is offered: the driver has until the time to take it
   @when(available)
   command offerJob(jobId Job.Id, until timestamp)
+    if offer != none && offer != jobId
+      busyWithOffer()
+      return
     jobOffered(jobId: jobId, until: until)
     offerArrived(jobId: jobId, until: until, to: id)
 
@@ -303,6 +306,8 @@ actor Unit
   error lowBalance
   @title("The offer is gone")
   error noSuchOffer
+  @title("The unit has another offer")
+  error busyWithOffer
   @title("The position is not on the globe")
   error badPosition
 
