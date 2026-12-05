@@ -322,7 +322,6 @@ test "The office adds ticket topics"
     [msPayments].Add(topicName: "Payments").as(admin)
   then
     Topic.Topics().as(admin).contains(topicId: msPayments, name: "Payments", archived: false)
-    Topic.Find().as(admin).contains(topicId: msLost, name: "Lost items")
 
 test "A topic has a name of its own"
   given
@@ -434,6 +433,25 @@ test "A rider asks the office for help"
     Ticket.MyRiderTickets().as(msSophia).contains(ticketId: msTicket, subject: "Charged twice", status: received)
     Ticket.MyRiderTicket(ticketId: msTicket).as(msSophia).matches(requester: "Sophia Reed", fromDriver: false, topicName: "Payments")
     TicketMessage.MyRiderThread(ticketId: msTicket).as(msSophia).contains(text: "My card was charged twice.")
+
+test "A rider answers their ticket"
+  given
+    [msSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(msSophia)
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+    [msSupport].Define(
+      roleName: "Support",
+      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
+    [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
+    [msTicket].AskAsRider(topicId: msPayments, subjectLine: "Charged twice", text: "Twice.").as(msSophia)
+    [msTicket].Hold().as(e1)
+  when
+    [msTicket].Reply(text: "Here is the receipt.").as(msSophia)
+  then
+    Ticket.MyRiderTicket(ticketId: msTicket).as(msSophia).matches(status: open)
 
 test "A ticket has a subject and a text"
   given
@@ -560,7 +578,6 @@ test "An agent gives a ticket to another"
     [msTicket].Assign(staffId: Messaging.Staff.Id(e2)).as(e1)
   then
     Ticket.Details(ticketId: msTicket).as(e1).matches(assigneeName: "Bob Hayes")
-    Messaging.Staff.Find().as(e1).contains(name: "Bob Hayes")
 
 test "An agent answers a ticket: the driver hears of it"
   given

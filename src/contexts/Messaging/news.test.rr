@@ -521,9 +521,9 @@ test "A driver gets notifications on the device"
     ).as(msJames)
     [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
   when
-    [Messaging.Driver.Id(msJames)].RegisterDevice(token: "tok-james", devicePlatform: Messaging.Platform.android).as(msJames)
+    [Messaging.Driver.Id(msJames)].RegisterDevice(token: "tok-james").as(msJames)
   then
-    Messaging.Driver.MyDevice().as(msJames).matches(registered: true, platform: android)
+    Messaging.Driver.MyDevice().as(msJames).matches(registered: true, platform: web)
 
 test "A device needs its token"
   given
