@@ -107,5 +107,9 @@ aggregate CashDesk
       return
     return DeskDetails(deskId: deskId, name: d.name, cash: d.cash)
 
+  ## The desks to pick
+  query(Staff, admin) Find(text string?) list<DeskRow>
+    return CashDesk.Desks()
+
   query nameOf(deskId CashDesk.Id?) Name
     return Name(name: [deskId]?.name ?? "")

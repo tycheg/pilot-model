@@ -76,6 +76,8 @@ actor Unit
   ## The driver's balance is below the limit: they may not work until a
   ## top-up or a deposit lifts it (Billing)
   unfunded bool
+  ## When the unit last went on duty
+  dutySince timestamp
   state UnitState
   job Job.Id?
   ## A job offered to the unit and until when it may take it
@@ -111,13 +113,13 @@ actor Unit
     if !enlisted
       return
     if state == available
-      wentOffline()
+      wentOffline(minutes: int((now - dutySince).seconds / 60))
     discharged()
 
   ## The balance fell below the limit: an available unit goes off duty
   command lowFunds()
     if state == available
-      wentOffline()
+      wentOffline(minutes: int((now - dutySince).seconds / 60))
     fundsLow()
 
   ## The balance is back over the limit
@@ -140,13 +142,13 @@ actor Unit
     if unfunded
       lowBalance()
       return
-    wentAvailable()
+    wentAvailable(at: now)
 
   ## Go off duty
   @when(available)
   @title("Go off duty")
   command(self) GoOffline()
-    wentOffline()
+    wentOffline(minutes: int((now - dutySince).seconds / 60))
 
   ## The driver's position, which the app reports as it moves
   @title("Report the position {atLat}, {atLon}")
@@ -214,10 +216,13 @@ actor Unit
   event fundsBack()
     unfunded = false
 
-  event wentAvailable()
+  @title("On duty")
+  event wentAvailable(at timestamp)
     state = available
+    dutySince = at
 
-  event wentOffline()
+  @title("Off duty after {minutes} minutes")
+  event wentOffline(minutes int)
     state = offline
 
   event tookJob(jobId Job.Id)

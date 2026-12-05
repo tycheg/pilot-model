@@ -106,6 +106,7 @@ aggregate Ride
       accountId: none,
       pay: paidBy,
       paymentState: state,
+      byStaff: none,
     )
 
   ## Book a ride in the business portal: the account pays, at its discount,
@@ -167,6 +168,7 @@ aggregate Ride
       accountId: accountId,
       pay: PayBy.account,
       paymentState: RidePayment.account,
+      byStaff: none,
     )
 
   @title("Sign up before booking")

@@ -374,6 +374,7 @@ actor Agent
     if channel != none
       Pbx.stopPlaying(channelId: channel)
     [offered]?.requeue()
+    callMissed()
     becameAway(at: now)
 
   ## The caller of the ringing call hung up
@@ -600,6 +601,10 @@ actor Agent
     confirmed = false
     notice = ""
     enteredAt = at
+
+  @title("Missed a call")
+  event callMissed()
+    notice = "You missed a call"
 
   @title("Talking")
   event talkingTo(callId Call.Id, recordingId Recording.Id, at timestamp)

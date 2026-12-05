@@ -8,3 +8,10 @@ acl Organization
   query staffGrants(staff Staff.Id) RoleGrants
     let g = Organization.Employee.grants(actorId: Organization.Employee.Id(staff))
     return RoleGrants(permissions: g.permissions, scopes: g.scopes)
+
+  ## The company's bases, as the reports name them
+  on Organization.Base.opened
+    [Base.Id(id)].record(baseName: baseName)
+
+  on Organization.Base.changed
+    [Base.Id(id)].record(baseName: baseName)

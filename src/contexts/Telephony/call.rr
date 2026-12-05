@@ -442,7 +442,7 @@ aggregate Call
       return
     [callId].handedOff(peerChannel: channel, otherName: name)
     Pbx.move(channelId: channel, toConference: "call-" + string(callId))
-    ended(why: "Left talking to the other party", at: now)
+    ended(why: "Left talking to the other party", at: now, onLine: line, talked: true)
 
   ## The agent left this caller talking to another party of the conference
   @when(withAgent)
@@ -581,7 +581,7 @@ aggregate Call
       Pbx.hangup(channelId: channel)
     if peer != none && peer != left
       Pbx.hangup(channelId: peer)
-    ended(why: why, at: now)
+    ended(why: why, at: now, onLine: line, talked: answeredAt != none)
 
   ## Who is on the call, for people: the name, else the phone
   rule label() string
@@ -758,7 +758,7 @@ aggregate Call
     outcome = why
 
   @title("Ended: {why}")
-  event ended(why string, at timestamp)
+  event ended(why string, at timestamp, onLine PhoneLine.Id?, talked bool)
     status = CallStatus.ended
     endedAt = at
     outcome = why

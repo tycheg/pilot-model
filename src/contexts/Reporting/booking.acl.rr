@@ -15,3 +15,13 @@ acl Booking
 
   on Booking.Ride.cancelled
     [RideDay.Id(DayClass(day: at.date, classCode: inClass))].countCancelled(onDay: at.date, inClass: inClass)
+
+  ## The driver's ride: counted on their day, month and base
+  on Booking.Ride.rideCompleted
+    if byDriver != none
+      [Driver.Id(byDriver)].rideDone(at: at, fare: amount, pay: string(pay), wasAhead: wasAhead)
+
+  ## A ride an agent booked
+  on Booking.Ride.booked
+    if byStaff != none
+      [Agent.Id(byStaff)].tally(day: at.date, isAnswered: 0, isMissed: 0, seconds: 0, isBooked: 1)

@@ -187,6 +187,7 @@ aggregate Ride
       accountId: none,
       pay: PayBy.cash,
       paymentState: RidePayment.cash,
+      byStaff: me,
     )
 
   ## The trip is on the map, the class has rates, the pickup is not past
@@ -323,6 +324,7 @@ aggregate Ride
     accountId Account.Id?,
     pay PayBy,
     paymentState RidePayment,
+    byStaff Staff.Id?,
   )
     rider = name
     phone = phoneNumber

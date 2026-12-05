@@ -1,0 +1,153 @@
+# contexts/Billing/office.rr
+
+## The drivers' accounts: balances by desk, those below the limit
+@title("Driver accounts")
+screen DriverAccounts
+  Table(Account.Accounts, live: true, onOpen: AccountCard)
+    Filters
+      atDesk
+      belowLimit
+    Columns
+      callSign
+      name
+      balance
+      funded
+      pass(StateBadge)
+
+@title("Driver account")
+screen AccountCard(accountId Account.Id)
+  Card(Account.Details, live: true)
+    callSign
+    name
+    deskName
+    balance
+    balanceLimit
+    funded
+    pass(StateBadge)
+    passName
+    passUntil
+    rides
+    Actions
+      Edit(Account.Credit, label: "Credit")
+      Edit(Account.Debit, label: "Debit")
+  Table(Entry.Ledger, live: true)
+    Filters
+      ofKind
+    Columns
+      at
+      kind
+      category
+      note
+      fare
+      commission
+      amount
+      balance
+      byName
+
+## The bases' cash desks
+@title("Cash desks")
+screen CashDesks
+  List(CashDesk.Desks, live: true)
+    name
+    cash
+    RowActions
+      Link(DeskCard, label: "Open")
+
+@title("Cash desk")
+screen DeskCard(deskId CashDesk.Id)
+  Card(CashDesk.Details, live: true)
+    name
+    cash
+    Actions
+      Edit(CashDesk.Deposit, label: "Take cash from a driver")
+      Edit(CashDesk.Payout, label: "Pay a driver")
+      Edit(CashDesk.HandOver, label: "Hand over to the bank")
+  Table(Entry.DeskCash, live: true)
+    Columns
+      at
+      kind
+      category
+      note
+      amount
+      byName
+
+## The ledger's categories: cash deposits, payouts, fines, bonuses
+@title("Ledger categories")
+screen LedgerCategories
+  Toolbar
+    Edit(LedgerCategory.Add, label: "Add a category")
+  Table(LedgerCategory.Categories, onOpen: CategoryCard)
+    Filters
+      showArchived
+    Columns
+      name
+      cash
+      credit
+      debit
+      archived
+
+@title("Ledger category")
+screen CategoryCard(categoryId LedgerCategory.Id)
+  Card(LedgerCategory.Details)
+    categoryName
+    isCash
+    credits
+    debits
+    archived
+    Actions
+      Edit(
+        LedgerCategory.Change(categoryName: categoryName, isCash: isCash, credits: credits, debits: debits),
+        label: "Edit",
+      )
+      Confirm(LedgerCategory.Archive, label: "Archive")
+      Confirm(LedgerCategory.Restore, label: "Restore")
+
+## The commission of each class, the card fee and the balance limit
+@title("Billing terms")
+screen BillingTerms
+  Card(Terms.Current)
+    cardFee
+    balanceLimit
+    Actions
+      Edit([Terms.Id("terms")].SetTerms(cardFeePercent: cardFee, limit: balanceLimit), label: "Set the terms")
+      Edit([Terms.Id("terms")].SetCommission, label: "Set a class's commission")
+  List(Terms.Commissions)
+    classCode
+    percent
+    minFare
+
+## Work passes for sale to drivers
+@title("Work passes")
+screen PassOffers
+  Toolbar
+    Edit(PassOffer.Add, label: "Offer a work pass")
+  Table(PassOffer.Offers, onOpen: OfferCard)
+    Filters
+      showArchived
+    Columns
+      name
+      hours
+      price
+      percent
+      archived
+
+@title("Work pass")
+screen OfferCard(offerId PassOffer.Id)
+  Card(PassOffer.Details)
+    offerName
+    offerHours
+    offerPrice
+    offerPercent
+    archived
+    Actions
+      Edit(
+        PassOffer.Change(
+          offerName: offerName,
+          offerHours: offerHours,
+          offerPrice: offerPrice,
+          offerPercent: offerPercent,
+        ),
+        label: "Edit",
+      )
+      Confirm(PassOffer.Archive, label: "Archive")
+      Confirm(PassOffer.Restore, label: "Restore")

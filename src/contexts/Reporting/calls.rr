@@ -1,0 +1,178 @@
+# contexts/Reporting/calls.rr
+
+## An agent's day: the key
+value AgentDayKey
+  agent Agent.Id
+  day date
+
+value AgentDayRow
+  title string
+  day date
+  agentName string
+  answered int
+  missed int
+  talkSeconds int
+  booked int
+
+## A line's day: the key
+value LineDayKey
+  line Line.Id
+  day date
+
+value LineDayRow
+  title string
+  day date
+  lineName string
+  calls int
+  talked int
+  abandoned int
+  cancelledByPhone int
+
+## An agent's day: calls answered and missed, seconds talking, rides
+## booked — the legacy operators' reports
+aggregate AgentDay
+  id AgentDayKey
+  agent Agent.Id?
+  day date
+  agentName string
+  answered int
+  missed int
+  talkSeconds int
+  booked int
+
+  index byDay(desc(day), agentName)
+
+  command count(agentId Agent.Id, onDay date, named string, isAnswered int, isMissed int, seconds int, isBooked int)
+    counted(
+      agentId: agentId,
+      onDay: onDay,
+      named: named,
+      isAnswered: isAnswered,
+      isMissed: isMissed,
+      seconds: seconds,
+      isBooked: isBooked,
+    )
+
+  event counted(agentId Agent.Id, onDay date, named string, isAnswered int, isMissed int, seconds int, isBooked int)
+    agent = agentId
+    day = onDay
+    agentName = named
+    answered = answered + isAnswered
+    missed = missed + isMissed
+    talkSeconds = talkSeconds + seconds
+    booked = booked + isBooked
+
+  ## The agents' days between two days, the last day first
+  query(Staff, admin) Days(fromDay date?, toDay date?, pageReq PageRequest) page<AgentDayRow>
+    let first = fromDay ?? today.addDays(-6)
+    let last = toDay ?? today
+    return [AgentDay]
+      .where(day >= first && day <= last)
+      .sort(desc(day), agentName)
+      .page(pageReq)
+      .select(AgentDayRow(
+        title: "{day} {agentName}",
+        day: day,
+        agentName: agentName,
+        answered: answered,
+        missed: missed,
+        talkSeconds: talkSeconds,
+        booked: booked,
+      ))
+
+## A line's day: calls, those an agent or the other party talked to, those
+## that hung up waiting, rides cancelled by phone — the legacy call report
+aggregate LineDay
+  id LineDayKey
+  line Line.Id?
+  lineName string
+  day date
+  calls int
+  talked int
+  abandoned int
+  cancelledByPhone int
+
+  index byDay(desc(day), lineName)
+
+  command count(lineId Line.Id, onDay date, named string, isCall int, isTalked int, isAbandoned int, isCancel int)
+    counted(
+      lineId: lineId,
+      onDay: onDay,
+      named: named,
+      isCall: isCall,
+      isTalked: isTalked,
+      isAbandoned: isAbandoned,
+      isCancel: isCancel,
+    )
+
+  event counted(lineId Line.Id, onDay date, named string, isCall int, isTalked int, isAbandoned int, isCancel int)
+    line = lineId
+    lineName = named
+    day = onDay
+    calls = calls + isCall
+    talked = talked + isTalked
+    abandoned = abandoned + isAbandoned
+    cancelledByPhone = cancelledByPhone + isCancel
+
+  ## The lines' days between two days, the last day first
+  query(Staff, admin) Days(fromDay date?, toDay date?, pageReq PageRequest) page<LineDayRow>
+    let first = fromDay ?? today.addDays(-6)
+    let last = toDay ?? today
+    return [LineDay]
+      .where(day >= first && day <= last)
+      .sort(desc(day), lineName)
+      .page(pageReq)
+      .select(LineDayRow(
+        title: "{day} {lineName}",
+        day: day,
+        lineName: lineName,
+        calls: calls,
+        talked: talked,
+        abandoned: abandoned,
+        cancelledByPhone: cancelledByPhone,
+      ))
+
+## An agent as the reports name them; their calls and bookings go on to
+## their day
+aggregate Agent
+  id uuid
+  name string
+
+  command record(named string)
+    recorded(named: named)
+
+  command tally(day date, isAnswered int, isMissed int, seconds int, isBooked int)
+    [AgentDay.Id(AgentDayKey(agent: id, day: day))].count(
+      agentId: id,
+      onDay: day,
+      named: name,
+      isAnswered: isAnswered,
+      isMissed: isMissed,
+      seconds: seconds,
+      isBooked: isBooked,
+    )
+
+  event recorded(named string)
+    name = named
+
+## A phone line as the reports name it; its calls go on to its day
+aggregate Line
+  id uuid
+  name string
+
+  command record(named string)
+    recorded(named: named)
+
+  command tally(day date, isCall int, isTalked int, isAbandoned int, isCancel int)
+    [LineDay.Id(LineDayKey(line: id, day: day))].count(
+      lineId: id,
+      onDay: day,
+      named: name,
+      isCall: isCall,
+      isTalked: isTalked,
+      isAbandoned: isAbandoned,
+      isCancel: isCancel,
+    )
+
+  event recorded(named string)
+    name = named

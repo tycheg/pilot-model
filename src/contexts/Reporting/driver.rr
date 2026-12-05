@@ -1,0 +1,256 @@
+# contexts/Reporting/driver.rr
+
+value NewDriverRow
+  driverId Driver.Id
+  name string
+  callSign string
+  baseName string
+  approvedAt timestamp?
+  rides int
+  lastRideAt timestamp?
+
+## A driver as the reports name them: approved when, at which base, how
+## many rides and the last one. Each fact about the driver comes here and
+## goes on to the driver's day and month and the base's day, with the
+## names the reports show.
+actor Driver
+  id uuid
+  name string
+  callSign string
+  base Base.Id?
+  approvedAt timestamp
+  rides int
+  lastRideAt timestamp?
+
+  index byApprovedAt(desc(approvedAt))
+
+  ## Drivers approved the driver
+  command record(named string, sign string, atBase Base.Id?, at timestamp)
+    recorded(named: named, sign: sign, atBase: atBase, at: at)
+
+  command moveTo(atBase Base.Id?)
+    moved(atBase: atBase)
+
+  ## A completed ride
+  command rideDone(at timestamp, fare decimal, pay string, wasAhead bool)
+    let t = Tally(
+      rides: 1,
+      ahead: 0,
+      cash: 0,
+      card: 0,
+      account: 0,
+      fares: fare,
+      commission: 0,
+      passes: 0,
+      topUps: 0,
+      deposits: 0,
+      payouts: 0,
+      earned: 0,
+      declined: 0,
+      lapsed: 0,
+      unconfirmed: 0,
+      minutes: 0,
+    )
+    if wasAhead
+      t = Tally(
+        rides: 1,
+        ahead: 1,
+        cash: 0,
+        card: 0,
+        account: 0,
+        fares: fare,
+        commission: 0,
+        passes: 0,
+        topUps: 0,
+        deposits: 0,
+        payouts: 0,
+        earned: 0,
+        declined: 0,
+        lapsed: 0,
+        unconfirmed: 0,
+        minutes: 0,
+      )
+    let paid = Tally(
+      rides: t.rides,
+      ahead: t.ahead,
+      cash: 1,
+      card: 0,
+      account: 0,
+      fares: fare,
+      commission: 0,
+      passes: 0,
+      topUps: 0,
+      deposits: 0,
+      payouts: 0,
+      earned: 0,
+      declined: 0,
+      lapsed: 0,
+      unconfirmed: 0,
+      minutes: 0,
+    )
+    if pay == "card"
+      paid = Tally(
+        rides: t.rides,
+        ahead: t.ahead,
+        cash: 0,
+        card: 1,
+        account: 0,
+        fares: fare,
+        commission: 0,
+        passes: 0,
+        topUps: 0,
+        deposits: 0,
+        payouts: 0,
+        earned: 0,
+        declined: 0,
+        lapsed: 0,
+        unconfirmed: 0,
+        minutes: 0,
+      )
+    if pay == "account"
+      paid = Tally(
+        rides: t.rides,
+        ahead: t.ahead,
+        cash: 0,
+        card: 0,
+        account: 1,
+        fares: fare,
+        commission: 0,
+        passes: 0,
+        topUps: 0,
+        deposits: 0,
+        payouts: 0,
+        earned: 0,
+        declined: 0,
+        lapsed: 0,
+        unconfirmed: 0,
+        minutes: 0,
+      )
+    rode(at: at)
+    tally(day: at.date, t: paid)
+
+  ## Money on the driver's ledger: a ride's earnings and commission, a pass,
+  ## a top-up, a deposit, a payout
+  command money(
+    at timestamp,
+    commission decimal,
+    earned decimal,
+    passes decimal,
+    topUps decimal,
+    deposits decimal,
+    payouts decimal,
+  )
+    tally(
+      day: at.date,
+      t: Tally(
+        rides: 0,
+        ahead: 0,
+        cash: 0,
+        card: 0,
+        account: 0,
+        fares: 0,
+        commission: commission,
+        passes: passes,
+        topUps: topUps,
+        deposits: deposits,
+        payouts: payouts,
+        earned: earned,
+        declined: 0,
+        lapsed: 0,
+        unconfirmed: 0,
+        minutes: 0,
+      ),
+    )
+
+  ## Dispatch: an offer declined or let lapse, a job not confirmed, time on
+  ## duty
+  command dispatch(day date, declined int, lapsed int, unconfirmed int, minutes int)
+    tally(
+      day: day,
+      t: Tally(
+        rides: 0,
+        ahead: 0,
+        cash: 0,
+        card: 0,
+        account: 0,
+        fares: 0,
+        commission: 0,
+        passes: 0,
+        topUps: 0,
+        deposits: 0,
+        payouts: 0,
+        earned: 0,
+        declined: declined,
+        lapsed: lapsed,
+        unconfirmed: unconfirmed,
+        minutes: minutes,
+      ),
+    )
+
+  command tally(day date, t Tally)
+    [DriverDay.Id(DriverPeriod(driver: id, day: day))].count(
+      driverId: id,
+      onDay: day,
+      named: name,
+      sign: callSign,
+      t: t,
+    )
+    [DriverMonth.Id(DriverPeriod(driver: id, day: day.month))].count(
+      driverId: id,
+      onDay: day.month,
+      named: name,
+      sign: callSign,
+      t: t,
+    )
+    let b = base
+    if b != none
+      [BaseDay.Id(BaseDayKey(base: b, day: day))].count(baseId: b, onDay: day, t: t)
+
+  event recorded(named string, sign string, atBase Base.Id?, at timestamp)
+    name = named
+    callSign = sign
+    base = atBase
+    approvedAt = at
+
+  event moved(atBase Base.Id?)
+    base = atBase
+
+  event rode(at timestamp)
+    rides = rides + 1
+    lastRideAt = at
+
+  ## The drivers approved between two days, newest first: their base, rides
+  ## and last ride
+  query(Staff, admin) NewDrivers(fromDay date?, toDay date?) list<NewDriverRow>
+    let first = fromDay ?? today.addDays(-30)
+    let last = toDay ?? today
+    let found = [Driver]
+      .where(approvedAt >= first.at(time"00:00", zone"UTC") && approvedAt <= last.at(time"23:59", zone"UTC"))
+      .sort(desc(approvedAt))
+      .limit(100)
+      .select(NewDriverRow(
+        driverId: id,
+        name: name,
+        callSign: callSign,
+        baseName: "",
+        approvedAt: approvedAt,
+        rides: rides,
+        lastRideAt: lastRideAt,
+      ))
+    let out list<NewDriverRow> = []
+    for d in found
+      out = out.with(
+        NewDriverRow(
+          driverId: d.driverId,
+          name: d.name,
+          callSign: d.callSign,
+          baseName: Driver.baseNameOf(driverId: d.driverId).name,
+          approvedAt: d.approvedAt,
+          rides: d.rides,
+          lastRideAt: d.lastRideAt,
+        ),
+      )
+    return out
+
+  query baseNameOf(driverId Driver.Id) BaseName
+    return Base.nameOf(baseId: [driverId]?.base)

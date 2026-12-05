@@ -4,8 +4,11 @@
 
 @title("Fareline Driver") @language(en) @platforms(web)
 app(Auth.User, Drivers.Driver) Driver
+  default(Billing.PassOffer.Id, EntityPicker(search: Billing.PassOffer.Find(text: text), label: name))
   Menu
     Duty
+    Earnings
+    Balance
     DriverTopUp
     DriverCall
     DriverProfile

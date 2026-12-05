@@ -34,7 +34,7 @@ aggregate Recording
   command stop()
     if endedAt != none
       return
-    stopped(at: now, lasted: int((now - startedAt).seconds))
+    stopped(at: now, lasted: int((now - startedAt).seconds), byAgent: agent)
     Pbx.stopRecording(recordingId: id, conference: conference)
 
   ## The PBX uploaded the recording
@@ -55,7 +55,7 @@ aggregate Recording
     startedAt = at
 
   @title("Stopped")
-  event stopped(at timestamp, lasted int)
+  event stopped(at timestamp, lasted int, byAgent Agent.Id?)
     endedAt = at
     seconds = lasted
 

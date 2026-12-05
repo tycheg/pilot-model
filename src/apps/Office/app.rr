@@ -39,6 +39,10 @@ app(Auth.User, Organization.Employee, admin) Office
   default(set<Telephony.CallQueue.Id>, EntityPicker(search: Telephony.CallQueue.Find(text: text)))
   default(Telephony.Agent.Id, EntityPicker(search: Telephony.Agent.Find(text: text)))
   default(Telephony.Driver.Id, EntityPicker(search: Telephony.Driver.Find(text: text)))
+  default(Billing.Account.Id, EntityPicker(search: Billing.Account.Find(text: text)))
+  default(Billing.LedgerCategory.Id, EntityPicker(search: Billing.LedgerCategory.Find(text: text)))
+  default(Billing.CashDesk.Id, EntityPicker(search: Billing.CashDesk.Find(text: text)))
+  default(Reporting.Base.Id, EntityPicker(search: Reporting.Base.Find(text: text)))
   Menu
     AgentDesk
     BookRide
@@ -48,7 +52,16 @@ app(Auth.User, Organization.Employee, admin) Office
     Units
     Rides
     Riders
-    RideReport
+    MenuGroup(label: "Reports")
+      RideReport
+      DriverReport
+      DriverMonthReport
+      BaseReport
+      CashReport
+      PassSales
+      NewDrivers
+      AgentReport
+      LineReport
     MenuGroup(label: "Drivers and fleet")
       Drivers
       DriverReview
@@ -59,6 +72,12 @@ app(Auth.User, Organization.Employee, admin) Office
       Recordings
       PhoneLines
       CallQueues
+    MenuGroup(label: "Driver billing")
+      CashDesks
+      DriverAccounts
+      PassOffers
+      LedgerCategories
+      BillingTerms
     MenuGroup(label: "Prices and payments")
       Payments
       BusinessAccounts
