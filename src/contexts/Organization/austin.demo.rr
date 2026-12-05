@@ -5,8 +5,9 @@
 # data, groups, pay plans and vehicles, the rates and the prices of extras,
 # out-of-area bands, surcharges and surges, drivers with their documents
 # (on duty, to review, rejected), rides, riders with cards, points, promo
-# codes and vouchers, a business account with its members. The demo
-# answers for Stripe and the robot.
+# codes and vouchers, a business account with its members; the call
+# center's lines, queues and agents and a call an agent took. The demo
+# answers for Stripe, the robot and the PBX.
 # reasonrd demo load "Fareline in Austin" --tenant demo --config engine.yaml
 
 test "Fareline in Austin"
@@ -599,3 +600,51 @@ test "Fareline in Austin"
       vehicleClass: "comfort",
       pickupTime: now + 2h,
     ).as(henry)
+    # The call center (T5): the bookings line and the drivers' line, a queue
+    # for each, two agents; a stranger's call Mia took, the PBX's channels
+    # answered by the demo.
+    let bookingsLine = new Telephony.PhoneLine.Id
+    let driversLine = new Telephony.PhoneLine.Id
+    let bookingsQueue = new Telephony.CallQueue.Id
+    let dispatchQueue = new Telephony.CallQueue.Id
+    let mia = new Employee.Id
+    let owen = new Employee.Id
+    [bookingsLine].Add(
+      lineName: "Fareline Austin",
+      lineNumber: "+15125550100",
+      lineGreeting: "Thank you for calling Fareline Austin.",
+      callsBack: true,
+    ).as(admin)
+    [driversLine].Add(
+      lineName: "Drivers' line",
+      lineNumber: "+15125550199",
+      lineGreeting: "Fareline dispatch, drivers' line.",
+    ).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [Telephony.LineRule(line: bookingsLine, bookings: true, riders: true)],
+    ).as(admin)
+    [dispatchQueue].Add(
+      queueName: "Dispatch",
+      queueLines: [Telephony.LineRule(line: driversLine, bookings: false, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [mia].Enroll(employeeName: "Mia Chen", toBase: northBase, withRoles: [agent]).as(admin)
+    [owen].Enroll(employeeName: "Owen Price", toBase: northBase, withRoles: [dispatcher]).as(admin)
+    [Telephony.Agent.Id(mia)].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    [Telephony.Agent.Id(owen)].Enlist(agentExtension: "1002", agentQueues: [dispatchQueue, bookingsQueue]).as(admin)
+    let miaDesk = Telephony.Channel.Id("desk-1001")
+    let caller = Telephony.Channel.Id("demo-call-1")
+    [Telephony.Agent.Id(mia)].StartShift().as(mia)
+    [miaDesk].Originated(agentId: Telephony.Agent.Id(mia)).as(pbx)
+    [miaDesk].Answered().as(pbx)
+    [miaDesk].Joined(room: "agent-1001", memberId: "1").as(pbx)
+    [Telephony.Agent.Id(mia)].GoAvailable().as(mia)
+    [caller].Parked(from: "+15125550177", to: "+15125550100").as(pbx)
+    [caller].Answered().as(pbx)
+    [Telephony.Agent.Id(mia)].Answer().as(mia)
+    [caller].Joined(room: "agent-1001", memberId: "2").as(pbx)
+    clock(+2m)
+    [caller].HungUp().as(pbx)
+    [Telephony.Agent.Id(mia)].EndShift().as(mia)
+    [miaDesk].HungUp().as(pbx)
