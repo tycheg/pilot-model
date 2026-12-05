@@ -33,6 +33,8 @@ screen DriverReview
 
 @title("Driver")
 screen DriverCard(driverId Driver.Id)
+  Toolbar
+    OpenAs(Driver.Details, inApp: "Driver", user: driverId, label: driverName)
   Card(Driver.Details, live: true)
     driverName
     driverPhone

@@ -36,6 +36,7 @@ app(Auth.User, Organization.Employee, admin) Office
   default(Corporate.BusinessAccount.Id, EntityPicker(search: BusinessAccount.Find(text: text), label: name))
   Menu
     BookRide
+    Fares
     Board
     DispatchMap
     Units

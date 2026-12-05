@@ -3,9 +3,11 @@
 # of work of the ride's step.
 
 acl Booking
-  ## A rider booked: the points are spent, the promo code is used
+  ## A rider booked: the class and the payment are kept for the next
+  ## booking, the points are spent, the promo code is used
   on Booking.Ride.booked
     if customerId != none
+      [Rider.Id(customerId)].chose(classCode: inClass, payment: string(pay))
       [Rider.Id(customerId)].spend(amount: price.points)
       if price.promo != ""
         [Rider.Id(customerId)].redeem(code: price.promo)

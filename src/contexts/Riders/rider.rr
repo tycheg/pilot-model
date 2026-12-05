@@ -49,6 +49,8 @@ value RiderTerms
   phone string
   points decimal
   discount int
+  lastClass string
+  lastPayment string
 
 ## A change of a rider's points
 value PointsEvent
@@ -74,6 +76,10 @@ actor Rider
   usedCodes set<string>
   blockReason string
   joinedAt timestamp
+  ## The class and the payment of the last booking: the next one starts
+  ## from them
+  lastClass string
+  lastPayment string
 
   machine(status, [
     active: [blocked],
@@ -198,6 +204,12 @@ actor Rider
     pointsGranted(amount: amount, why: reason.trim())
 
   ## A booking spends points
+  ## A booking: its class and payment are the next one's defaults
+  command chose(classCode string, payment string)
+    if ![id]
+      return
+    chosen(classCode: classCode, payment: payment)
+
   command spend(amount decimal)
     if amount <= 0
       return
@@ -229,6 +241,11 @@ actor Rider
   command release(code string)
     if code in usedCodes
       codesUsed(codes: usedCodes.without(code))
+
+  @title("Booked a {classCode} ride, paid by {payment}")
+  event chosen(classCode string, payment string)
+    lastClass = classCode
+    lastPayment = payment
 
   @title("Signed up as {riderName}")
   event signedUp(riderName string, riderPhone string, at timestamp)
@@ -385,7 +402,16 @@ actor Rider
   query termsOf(riderId Rider.Id) RiderTerms
     let r = [riderId]
     if r == none
-      return RiderTerms(known: false, blocked: false, name: "", phone: "", points: 0, discount: 0)
+      return RiderTerms(
+        known: false,
+        blocked: false,
+        name: "",
+        phone: "",
+        points: 0,
+        discount: 0,
+        lastClass: "",
+        lastPayment: "",
+      )
     return RiderTerms(
       known: true,
       blocked: r.status == blocked,
@@ -393,6 +419,8 @@ actor Rider
       phone: r.phone ?? "",
       points: r.points,
       discount: Voucher.termsOf(voucherId: r.voucher).discount,
+      lastClass: r.lastClass,
+      lastPayment: r.lastPayment,
     )
 
   query usedCode(riderId Rider.Id, code string) CodeUse

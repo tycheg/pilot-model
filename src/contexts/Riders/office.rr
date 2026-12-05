@@ -26,6 +26,8 @@ screen Riders
 
 @title("Rider")
 screen RiderCard(riderId Rider.Id)
+  Toolbar
+    OpenAs(Rider.Details, inApp: "Rider", user: riderId, label: riderName)
   Card(Rider.Details, live: true)
     riderName
     riderPhone

@@ -1,30 +1,35 @@
 # contexts/Booking/rider.app.rr
 # The rides of the rider app and the business portal.
 
-## The rider's booking: the addresses with suggestions, the class, the
-## payment, a promo code and points; the fare of each class for the route
+## The rider's booking: the addresses with suggestions, when, the class
+## with the fare of the route, the payment, a promo code and points. It
+## starts from the class and the payment of the rider's last booking and all
+## their points: a booking spends what it may of them
 @title("Book a ride")
 screen RiderBook
-  Form(Ride.Request, onDone: RiderRides)
-    pickupAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
-    dropoffAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
-    vehicleClass(EntityPicker(search: Ride.Classes(text: text), key: code, label: name))
-    paidBy
-    rideExtras(label: "Extras")
-    pickupTime(label: "Pickup time (empty for now)")
-    promoCode
-    usePoints(label: "Points to spend")
-    note
-  List(Ride.Quote, label: "Fares")
-    Filters
+  With(Ride.MyDefaults)
+    Form(Ride.Request, onDone: RiderRides)
       pickupAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
       dropoffAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
+      pickupTime(WhenInput, label: "Pickup")
       rideExtras(label: "Extras")
-      pickupTime(label: "Pickup time (empty for now)")
-    className
-    fare
-    surge
-    minutes
+      vehicleClass(
+        EntityPicker(
+          search: Ride.ClassFares(
+            pickupAddress: pickupAddress,
+            dropoffAddress: dropoffAddress,
+            rideExtras: rideExtras,
+            pickupTime: pickupTime,
+            text: text,
+          ),
+          key: code,
+          label: label,
+        ),
+      )
+      paidBy
+      promoCode
+      usePoints(label: "Points to spend")
+      note
 
 ## The rider's rides, newest first
 @title("My rides")
@@ -60,26 +65,29 @@ screen RiderRide(rideId Ride.Id)
     Actions
       Confirm(Ride.Withdraw, label: "Cancel the ride")
 
-## A member's booking, paid by the account; the fare of each class at the
-## account's discount
+## A member's booking, paid by the account: the class with the fare of the
+## route at the account's discount
 @title("Book a work ride")
 screen WorkBook
   Form(Ride.RequestForWork, onDone: WorkRides)
     pickupAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
     dropoffAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
-    vehicleClass(EntityPicker(search: Ride.Classes(text: text), key: code, label: name))
+    pickupTime(WhenInput, label: "Pickup")
     rideExtras(label: "Extras")
-    pickupTime(label: "Pickup time (empty for now)")
+    vehicleClass(
+      EntityPicker(
+        search: Ride.WorkClassFares(
+          pickupAddress: pickupAddress,
+          dropoffAddress: dropoffAddress,
+          rideExtras: rideExtras,
+          pickupTime: pickupTime,
+          text: text,
+        ),
+        key: code,
+        label: label,
+      ),
+    )
     note
-  List(Ride.WorkQuote, label: "Fares")
-    Filters
-      pickupAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
-      dropoffAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
-      rideExtras(label: "Extras")
-      pickupTime(label: "Pickup time (empty for now)")
-    className
-    fare
-    minutes
 
 ## The member's rides, or the account's for a manager
 @title("Work rides")

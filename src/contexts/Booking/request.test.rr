@@ -15,12 +15,30 @@ let sophiaPayment = Payments.Payment.Id(sophiaRide)
 let oliver = new Drivers.Driver.Id
 let oliverUnit = Dispatch.Unit.Id(oliver)
 
-test "A rider sees the fare of every class"
+test "A rider picks a class with the fare of the route"
   given
     [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
   when
-    Ride.Quote(pickupAddress: "Capitol", dropoffAddress: "Airport").as(sophia)
+    Ride.ClassFares(pickupAddress: "Capitol", dropoffAddress: "Airport").as(sophia)
+  then
+    contains(code: "economy", label: "Economy · $27.96")
+
+test "Before both addresses a rider picks a class by its name"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  when
+    Ride.ClassFares(pickupAddress: "Capitol").as(sophia)
+  then
+    contains(code: "economy", label: "Economy")
+
+test "The office sees the fare of every class"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  when
+    Ride.Quote(pickupAddress: "Capitol", dropoffAddress: "Airport").as(admin)
   then
     contains(vehicleClass: "economy", className: "Economy", fare: 27.96, miles: 10.4, minutes: 32)
 
@@ -29,7 +47,7 @@ test "No fares for an address the map does not know"
     [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
   when
-    Ride.Quote(pickupAddress: "nowhere", dropoffAddress: "Airport").as(sophia)
+    Ride.Quote(pickupAddress: "nowhere", dropoffAddress: "Airport").as(admin)
   then
     excludes(vehicleClass: "economy")
 
@@ -128,6 +146,34 @@ test "A rider pays by card: the fare is held on the card"
       paymentMethod: "pm_card_visa",
       cents: 2796,
     ))
+
+test "A new rider's booking form starts from the first class, cash"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophia].GrantPoints(amount: 5.00, reason: "Welcome").as(admin)
+  when
+    Ride.MyDefaults().as(sophia)
+  then
+    matches(vehicleClass: "economy", paidBy: cash, usePoints: 5.00)
+
+test "The booking form starts from the class and the payment of the last booking"
+  given
+    Stripe.Setup(failCapture: [])
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.card,
+    ).as(sophia)
+  when
+    Ride.MyDefaults().as(sophia)
+  then
+    matches(vehicleClass: "economy", paidBy: card, usePoints: 0)
+    Riders.Rider.History(riderId: sophia).as(admin).contains(text: "Booked a economy ride, paid by card")
 
 test "A rider without a card does not book a card ride"
   given
@@ -313,7 +359,24 @@ test "A rider spends points on up to 15% of a ride"
     Ride.MyRide(rideId: sophiaRide).as(sophia).matches(points: 4.00, fare: 23.96)
     Riders.Rider.Me().as(sophia).matches(points: 6.00)
 
-test "Points pay up to 15% of a ride, from the rider's balance"
+test "Points pay up to 15% of a ride: the booking spends what it may of them"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophia].GrantPoints(amount: 10.00, reason: "Welcome").as(admin)
+  when
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+      usePoints: 10.00,
+    ).as(sophia)
+  then
+    Ride.MyRide(rideId: sophiaRide).as(sophia).matches(points: 4.19, fare: 23.77)
+    Riders.Rider.Me().as(sophia).matches(points: 5.81)
+
+test "Points come from the rider's balance"
   given
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
@@ -328,9 +391,8 @@ test "Points pay up to 15% of a ride, from the rider's balance"
     ).as(sophia)
   then
     error(notEnoughPoints(available: 4.50))
-    error(tooManyPoints(most: 4.19))
 
-test "Points pay for rides of $10 or more"
+test "Points pay for rides of $10 or more: a cheaper ride spends none"
   given
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
@@ -344,7 +406,8 @@ test "Points pay for rides of $10 or more"
       usePoints: 1.00,
     ).as(sophia)
   then
-    error(fareTooLowForPoints())
+    Ride.MyRide(rideId: sophiaRide).as(sophia).matches(points: 0)
+    Riders.Rider.Me().as(sophia).matches(points: 5.00)
 
 test "A voucher takes its percent off every ride; a promo code worth more replaces it"
   given

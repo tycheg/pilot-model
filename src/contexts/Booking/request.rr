@@ -68,15 +68,16 @@ aggregate Ride
     if code != ""
       off = max(off, max(round(quote.amount * decimal(offer.percentOff) / 100, 2), offer.amountOff))
     let afterDiscount = max(quote.amount - off, 0)
-    let points = usePoints ?? 0
-    if points < 0 || points > terms.points
+    let asked = usePoints ?? 0
+    if asked < 0 || asked > terms.points
       notEnoughPoints(available: terms.points)
-    if points > 0 && afterDiscount < 10
-      fareTooLowForPoints()
-    if points > round(afterDiscount * 15 / 100, 2)
-      tooManyPoints(most: round(afterDiscount * 15 / 100, 2))
     if hasErrors
       return
+    # Points pay up to 15% of a ride of $10 or more: the booking spends what
+    # it may of the points asked
+    let points decimal = 0
+    if afterDiscount >= 10
+      points = min(asked, round(afterDiscount * 15 / 100, 2))
     let state = RidePayment.cash
     if paidBy == PayBy.card
       state = RidePayment.authorizing
@@ -178,10 +179,6 @@ aggregate Ride
   error badPromo(reason string)
   @title("Not enough points: {available} available")
   error notEnoughPoints(available decimal)
-  @title("Points pay for rides of $10 or more")
-  error fareTooLowForPoints
-  @title("Points pay up to 15% of a ride: {most}")
-  error tooManyPoints(most decimal)
   @title("You are not a member of a business account")
   error notAMember
 
@@ -217,6 +214,74 @@ aggregate Ride
       business: true,
       percentOff: memberTerms(memberId: me).discount,
     )
+
+  ## The classes for a rider's booking, each with the fare of the route
+  ## once both addresses are given
+  query(Rider, Staff, admin) ClassFares(
+    pickupAddress string?,
+    dropoffAddress string?,
+    rideExtras set<Extra>?,
+    pickupTime timestamp?,
+    text string?,
+  ) list<ClassFare>
+    return Ride.classFares(
+      fares: Ride.quotes(
+        pickupAddress: pickupAddress ?? "",
+        dropoffAddress: dropoffAddress ?? "",
+        rideExtras: rideExtras ?? [],
+        at: pickupTime ?? now,
+        business: false,
+        percentOff: 0,
+      ),
+      text: text ?? "",
+    )
+
+  ## The classes for a member's booking, each with the fare of the route at
+  ## the account's discount
+  query(Member) WorkClassFares(
+    pickupAddress string?,
+    dropoffAddress string?,
+    rideExtras set<Extra>?,
+    pickupTime timestamp?,
+    text string?,
+  ) list<ClassFare>
+    return Ride.classFares(
+      fares: Ride.quotes(
+        pickupAddress: pickupAddress ?? "",
+        dropoffAddress: dropoffAddress ?? "",
+        rideExtras: rideExtras ?? [],
+        at: pickupTime ?? now,
+        business: true,
+        percentOff: memberTerms(memberId: me).discount,
+      ),
+      text: text ?? "",
+    )
+
+  ## The offered classes matching a text, each labeled with its quoted fare
+  ## and surge if the route has one
+  query classFares(fares list<QuoteRow>, text string) list<ClassFare>
+    let out list<ClassFare> = []
+    for c in classOptions()
+      if text.trim() == "" || c.name.lower().contains(text.trim().lower())
+        let label = c.name
+        for q in fares
+          if q.vehicleClass == c.code
+            label = c.name + " · $" + string(q.fare)
+            if q.surge > 1
+              label = label + " · surge ×" + string(q.surge)
+        out = out.with(ClassFare(code: c.code, label: label))
+    return out
+
+  ## Where the rider's booking form starts
+  query(Rider) MyDefaults() BookingDefaults
+    let t = riderTerms(riderId: me)
+    let cls = t.lastClass
+    if cls == ""
+      cls = classOptions().first?.code ?? ""
+    let pay = PayBy.cash
+    if t.lastPayment == "card"
+      pay = PayBy.card
+    return BookingDefaults(vehicleClass: cls, paidBy: pay, usePoints: t.points)
 
   query quotes(
     pickupAddress string,

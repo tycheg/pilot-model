@@ -16,6 +16,8 @@ acl Riders
       phone: t.phone,
       points: t.points,
       discount: t.discount,
+      lastClass: t.lastClass,
+      lastPayment: t.lastPayment,
     )
 
   ## What a promo code gives the rider on a day

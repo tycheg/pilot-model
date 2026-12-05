@@ -31,7 +31,7 @@ screen Units
 ## Where the units on duty are
 @title("Dispatch map")
 screen DispatchMap
-  Map(Unit.Positions, lat: lat, lon: lon, label: label, live: true)
+  Map(Unit.Positions, lat: lat, lon: lon, label: label, live: true, fill: true)
 
 @title("Job")
 screen JobCard(jobId Job.Id)

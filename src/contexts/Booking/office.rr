@@ -10,19 +10,37 @@ screen BookRide
     riderPhone
     pickupAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
     dropoffAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
-    vehicleClass(EntityPicker(search: Ride.Classes(text: text), key: code, label: name))
-    pickupTime(label: "Pickup time (empty for now)")
+    pickupTime(WhenInput, label: "Pickup")
     rideExtras(label: "Extras")
+    vehicleClass(
+      EntityPicker(
+        search: Ride.ClassFares(
+          pickupAddress: pickupAddress,
+          dropoffAddress: dropoffAddress,
+          rideExtras: rideExtras,
+          pickupTime: pickupTime,
+          text: text,
+        ),
+        key: code,
+        label: label,
+      ),
+    )
     note
+
+## The fare of every class for a route, as a rider would book it: the
+## rates, the bands, the extras, the surcharges and the surges at work
+@title("Fares")
+screen Fares
   List(Ride.Quote, label: "Fares")
     Filters
       pickupAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
       dropoffAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
+      pickupTime(WhenInput, label: "Pickup")
       rideExtras(label: "Extras")
-      pickupTime(label: "Pickup time (empty for now)")
     className
     fare
     surge
+    miles
     minutes
 
 @title("Rides")

@@ -78,6 +78,19 @@ value QuoteRow
   pickupAddress string
   dropoffAddress string
 
+## A class to pick for a booking: its name with the fare of the route,
+## once both addresses are given
+value ClassFare
+  code string
+  label string
+
+## Where a rider's booking form starts: the class and the payment of the
+## last booking, and all the rider's points (a booking spends what it may)
+value BookingDefaults
+  vehicleClass string
+  paidBy PayBy
+  usePoints decimal
+
 ## A rider as Riders knows them, for a booking
 value RiderTerms
   known bool
@@ -86,6 +99,8 @@ value RiderTerms
   phone string
   points decimal
   discount int
+  lastClass string
+  lastPayment string
 
 ## What a promo code gives a booking
 value PromoTerms

@@ -302,6 +302,21 @@ test "A manager changes a member's limit, removes them and sees the account"
     )
     Member.MyAccount().as(grace).matches(accountName: "Acme Corp", members: 1)
 
+test "The office opens a member's card"
+  given
+    [acme].Open(
+      accountName: "Acme Corp",
+      contactEmail: "billing@acme.example",
+      creditLimit: 0,
+      accountDiscount: 0,
+    ).as(admin)
+    [invite1].Invite(toAccount: acme, personName: "Henry Ford", monthlyLimit: 300.00, asManager: false).as(admin)
+    [invite1].Accept(memberPhone: "+15125550161").as(henry)
+  when
+    Member.Details(memberId: henryMember).as(admin)
+  then
+    matches(memberName: "Henry Ford", accountName: "Acme Corp", monthlyLimit: 300.00, left: 300.00, status: active)
+
 test "A member does not set limits"
   given
     [acme].Open(
@@ -413,9 +428,9 @@ test "A member's quotes are at the account's discount"
     [invite1].Invite(toAccount: acme, personName: "Henry Ford", monthlyLimit: 0, asManager: false).as(admin)
     [invite1].Accept(memberPhone: "+15125550161").as(henry)
   when
-    Booking.Ride.WorkQuote(pickupAddress: "Capitol", dropoffAddress: "Airport").as(henry)
+    Booking.Ride.WorkClassFares(pickupAddress: "Capitol", dropoffAddress: "Airport").as(henry)
   then
-    contains(vehicleClass: "economy", fare: 25.16)
+    contains(code: "economy", label: "Economy · $25.16")
 
 test "A ride over the member's monthly limit is not booked"
   given

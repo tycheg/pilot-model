@@ -88,6 +88,8 @@ aggregate Job
   unitLabel string
   offeredTo Unit.Id?
   declined set<Unit.Id>
+  ## The units that let an offer lapse: skipped until no other unit is found
+  lapsed set<Unit.Id>
   remindAt timestamp
   confirmBy timestamp
   timing JobTiming
@@ -160,7 +162,10 @@ aggregate Job
   ## Ask the robot for a unit near the pickup, the units that let the job
   ## go aside
   command match()
-    Matching.findDriver(jobId: id, near: near, inClass: classCode, exclude: declined)
+    let skipped = declined
+    for u in lapsed
+      skipped = skipped.with(u)
+    Matching.findDriver(jobId: id, near: near, inClass: classCode, exclude: skipped)
 
   @when(scheduled, searching, offered, assigned, confirmed, arrived)
   command close()
@@ -183,7 +188,8 @@ aggregate Job
       return
     offered(to: unitId, until: now + 31s)
 
-  ## The robot found no unit: it asks again in a minute
+  ## The robot found no unit: it asks again in a minute, the units that let
+  ## an offer lapse too
   @when(searching)
   @title("No unit found")
   command(matching) NoDriverFound()
@@ -328,6 +334,7 @@ aggregate Job
 
   @title("No unit found")
   event noUnitFound()
+    lapsed = []
 
   @title("The driver took the job")
   event accepted(unitId Unit.Id, unitName string, unitCallSign string)
@@ -344,7 +351,7 @@ aggregate Job
 
   @title("The offer was not answered in time")
   event offerTimedOut(of Unit.Id)
-    declined = declined.with(of)
+    lapsed = lapsed.with(of)
     offeredTo = none
     status = searching
 
