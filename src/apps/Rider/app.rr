@@ -10,3 +10,4 @@ app(Auth.User, Riders.Rider) Rider
     RiderRides
     RiderCards
     RiderAccount
+    RiderCall

@@ -23,5 +23,3 @@ let tEconomy = Pricing.RateCard.Id("economy")
 let tRide = new Booking.Ride.Id
 let tMaria = new Drivers.Driver.Id
 let tEmma = new Riders.Rider.Id
-let tEmmaRider = Rider.Id(tEmma)
-let tMariaDriver = Driver.Id(tMaria)

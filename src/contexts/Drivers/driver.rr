@@ -552,6 +552,14 @@ actor Driver
       .select(PhoneDriver(driverId: id, name: name, callSign: callSign ?? "", phone: phone ?? ""))
     return found.first ?? PhoneDriver(name: "", callSign: "", phone: "")
 
+  ## The drivers by name, for the call center to pick one
+  query named(text string) list<PhoneDriver>
+    return [Driver]
+      .where(byWords.matches(text))
+      .sort(name)
+      .limit(20)
+      .select(PhoneDriver(driverId: id, name: name, callSign: callSign ?? "", phone: phone ?? ""))
+
   ## A driver and their phone, for the call center to dial
   query phoneOfDriver(driverId Driver.Id) PhoneDriver
     let d = [driverId]

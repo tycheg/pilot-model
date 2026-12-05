@@ -34,8 +34,8 @@ value AgentOption
   agentId Agent.Id
   name string
 
-## An agent's desk: the shift, the call offered, the parties in the agent's
-## conference, the settings
+## An agent's desk: the shift, who is calling when the phone rings, the
+## settings, what happened last
 value Desk
   agentId Agent.Id
   name string
@@ -44,13 +44,25 @@ value Desk
   desk DeskStatus
   inQueue CallQueue.Id?
   queueName string
-  bookings bool
-  riders bool
-  drivers bool
-  autoAnswer bool
-  offered CallBrief?
-  parties list<CallBrief>
+  takeBookings bool
+  takeRiders bool
+  takeDrivers bool
+  answerAutomatically bool
+  ringing bool
+  callerName string
+  callerPhone string
+  callerLine string
+  callerHasRide bool
+  waiting int
   notice string
+
+## A party in an agent's conversation: their channel, who they are
+value DeskParty
+  channelId Channel.Id
+  name string
+  phone string
+  lineName string
+  rideKnown bool
 
 ## An employee who takes calls: their softphone's extension, the queues
 ## they may work in and the one they work in, what calls they take, and
@@ -84,6 +96,8 @@ actor Agent
   ## being dialed
   parties list<Call.Id>
   dialed Call.Id?
+  ## How many calls the agent has dialed: the next one's name
+  dials int
   recording Recording.Id?
   notice string
   enteredAt timestamp
@@ -241,7 +255,7 @@ actor Agent
     )
 
   command dialParty(@personal toPhone string?, who Caller)
-    let c = new Call.Id
+    let c = Call.Id("out-" + extension + "-" + string(dials + 1))
     [c].dialOut(
       agentId: id,
       agentNamed: name,
@@ -256,26 +270,6 @@ actor Agent
       addingParty(callId: c, at: now)
     else
       dialingParty(callId: c, at: now)
-
-  ## A party hears nothing and is not heard
-  @when(talking, adding, conference)
-  @title("Hold")
-  command(self) Hold(channelId Channel.Id)
-    [channelId].holdFor(agentId: id)
-    held(channelId: channelId)
-
-  ## The party is back in the conversation
-  @when(talking, adding, conference)
-  @title("Resume")
-  command(self) Resume(channelId Channel.Id)
-    [channelId].resumeFor(agentId: id)
-    resumed(channelId: channelId)
-
-  ## Take a party out of the conversation: their phone hangs up
-  @when(talking, adding, conference)
-  @title("Hang up the party")
-  command(self) Drop(channelId Channel.Id)
-    [channelId].dropFor(agentId: id)
 
   ## Leave the first party and the second talking to each other: a rider
   ## and their driver
@@ -619,6 +613,7 @@ actor Agent
   event dialingParty(callId Call.Id, at timestamp)
     desk = DeskStatus.dialing
     dialed = callId
+    dials = dials + 1
     notice = ""
     enteredAt = at
 
@@ -626,6 +621,7 @@ actor Agent
   event addingParty(callId Call.Id, at timestamp)
     desk = DeskStatus.adding
     dialed = callId
+    dials = dials + 1
     notice = ""
     enteredAt = at
 
@@ -673,14 +669,6 @@ actor Agent
   event passedOn(at timestamp)
     parties = []
 
-  @title("Put a party on hold")
-  event held(channelId Channel.Id)
-    notice = ""
-
-  @title("Took a party off hold")
-  event resumed(channelId Channel.Id)
-    notice = ""
-
   @title("Confirmed the automatic answer")
   event autoConfirmed()
     confirmed = true
@@ -714,6 +702,7 @@ actor Agent
   ## My desk
   query(Agent) MyDesk() Desk
     let a = [me]
+    let q = CallCenter.waitingNow()
     if a == none
       return Desk(
         agentId: me,
@@ -722,21 +711,19 @@ actor Agent
         enlisted: false,
         desk: DeskStatus.offline,
         queueName: "",
-        bookings: false,
-        riders: false,
-        drivers: false,
-        autoAnswer: false,
-        parties: [],
+        takeBookings: false,
+        takeRiders: false,
+        takeDrivers: false,
+        answerAutomatically: false,
+        ringing: false,
+        callerName: "",
+        callerPhone: "",
+        callerLine: "",
+        callerHasRide: false,
+        waiting: q.waiting,
         notice: "",
       )
-    let shown list<CallBrief> = []
-    for p in a.parties
-      shown = shown.with(Call.briefOf(callId: p))
-    if a.dialed != none
-      shown = shown.with(Call.briefOf(callId: a.dialed))
-    let ring CallBrief? = none
-    if a.offered != none
-      ring = Call.briefOf(callId: a.offered)
+    let ring = Call.briefOf(callId: a.offered)
     return Desk(
       agentId: me,
       name: a.name,
@@ -745,13 +732,39 @@ actor Agent
       desk: a.desk,
       inQueue: a.queue,
       queueName: CallQueue.nameOf(queueId: a.queue).name,
-      bookings: a.bookings,
-      riders: a.riders,
-      drivers: a.drivers,
-      autoAnswer: a.autoAnswer,
-      offered: ring,
-      parties: shown,
+      takeBookings: a.bookings,
+      takeRiders: a.riders,
+      takeDrivers: a.drivers,
+      answerAutomatically: a.autoAnswer,
+      ringing: a.offered != none,
+      callerName: ring.name,
+      callerPhone: ring.phone,
+      callerLine: ring.lineName,
+      callerHasRide: ring.rideKnown,
+      waiting: q.waiting,
       notice: a.notice,
+    )
+
+  ## The parties of my conversation, and the one I dial
+  query(Agent) MyParties() list<DeskParty>
+    let a = [me]
+    let out list<DeskParty> = []
+    if a == none
+      return out
+    for p in a.parties
+      out = out.with(Agent.partyOf(callId: p))
+    if a.dialed != none
+      out = out.with(Agent.partyOf(callId: a.dialed))
+    return out
+
+  query partyOf(callId Call.Id?) DeskParty
+    let b = Call.briefOf(callId: callId)
+    return DeskParty(
+      channelId: b.channelId ?? Channel.Id(""),
+      name: b.name,
+      phone: b.phone,
+      lineName: b.lineName,
+      rideKnown: b.rideKnown,
     )
 
   ## The agents, by name

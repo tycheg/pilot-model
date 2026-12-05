@@ -67,9 +67,23 @@ aggregate Recording
   error notFound
 
   ## The recordings, newest first
-  query(Staff, admin) Recordings(ofCall Call.Id?, pageReq PageRequest) page<RecordingRow>
+  query(Staff, admin) Recordings(pageReq PageRequest) page<RecordingRow>
     return [Recording]
-      .filter(call: ofCall)
+      .sort(desc(startedAt))
+      .page(pageReq)
+      .select(RecordingRow(
+        recordingId: id,
+        startedAt: startedAt,
+        agentName: agentName,
+        callName: callName,
+        seconds: seconds,
+        audio: audio,
+      ))
+
+  ## A call's recordings
+  query(Staff, admin) OfCall(callId Call.Id, pageReq PageRequest) page<RecordingRow>
+    return [Recording]
+      .where(call == callId)
       .sort(desc(startedAt))
       .page(pageReq)
       .select(RecordingRow(

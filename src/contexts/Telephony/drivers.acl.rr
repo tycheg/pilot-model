@@ -1,12 +1,23 @@
 # contexts/Telephony/drivers.acl.rr
 
 acl Drivers
+  ## A driver of Drivers asks for calls here
+  actor Driver = Drivers.Driver
+
   ## The driver who applied with the caller's phone
   query driverOfPhone(phone string) Caller
     let d = Drivers.Driver.driverOfPhone(callerPhone: phone)
     if d.driverId == none
       return Caller(party: Party.unknown, name: "", menu: Menu.plain)
     return Caller(party: Party.driver, driver: Driver.Id(d.driverId), name: d.callSign + " " + d.name, menu: Menu.plain)
+
+  ## The drivers whose name starts with the text, for an agent to call
+  query findDrivers(text string) list<DriverOption>
+    let out list<DriverOption> = []
+    for d in Drivers.Driver.named(text: text)
+      if d.driverId != none
+        out = out.with(DriverOption(driverId: Driver.Id(d.driverId), name: d.callSign + " " + d.name))
+    return out
 
   ## A driver's phone, for a rider who calls them or an agent who dials them
   query driverPhone(driver Driver.Id) Peer

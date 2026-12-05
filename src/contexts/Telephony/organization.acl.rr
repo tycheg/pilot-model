@@ -3,8 +3,9 @@
 # same uuid, the name kept by Organization's events.
 
 acl Organization
-  ## An employee acts as staff here
+  ## An employee acts as staff here, and at their desk as an agent
   actor Staff = Organization.Employee
+  actor Agent = Organization.Employee
 
   ## The staff member's permissions and scopes are the employee's
   query staffGrants(staff Staff.Id) RoleGrants

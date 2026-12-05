@@ -34,7 +34,13 @@ app(Auth.User, Organization.Employee, admin) Office
   default(set<Pricing.RateCard.Id>, EntityPicker(search: RateCard.Find(text: text), label: classCode))
   default(Pricing.Area, PolygonEditor)
   default(Corporate.BusinessAccount.Id, EntityPicker(search: BusinessAccount.Find(text: text), label: name))
+  default(Telephony.PhoneLine.Id, EntityPicker(search: Telephony.PhoneLine.Find(text: text)))
+  default(Telephony.CallQueue.Id, EntityPicker(search: Telephony.CallQueue.Find(text: text)))
+  default(set<Telephony.CallQueue.Id>, EntityPicker(search: Telephony.CallQueue.Find(text: text)))
+  default(Telephony.Agent.Id, EntityPicker(search: Telephony.Agent.Find(text: text)))
+  default(Telephony.Driver.Id, EntityPicker(search: Telephony.Driver.Find(text: text)))
   Menu
+    AgentDesk
     BookRide
     Fares
     Board
@@ -47,6 +53,12 @@ app(Auth.User, Organization.Employee, admin) Office
       Drivers
       DriverReview
       Vehicles
+    MenuGroup(label: "Call center")
+      Calls
+      Agents
+      Recordings
+      PhoneLines
+      CallQueues
     MenuGroup(label: "Prices and payments")
       Payments
       BusinessAccounts

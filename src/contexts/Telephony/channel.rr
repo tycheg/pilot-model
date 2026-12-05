@@ -27,7 +27,7 @@ aggregate Channel
       return
     if call != none || agent != none
       return
-    let c = new Call.Id
+    let c = Call.Id(string(id))
     opened(way: Direction.incoming, callId: c, agentId: none, at: now)
     [c].arrive(channelId: id, from: from, dialed: dialed, who: who, otherName: other.name)
 
@@ -77,25 +77,30 @@ aggregate Channel
     [call]?.hungUp(channelId: id, busy: busy ?? false)
     [agent]?.deskHungUp(channelId: id)
 
-  ## An agent holds, resumes or hangs up the channel's party: the call
-  ## checks the agent has it
-  command holdFor(agentId Agent.Id)
+  ## The agent puts the channel's party on hold: they hear nothing and are
+  ## not heard. The call checks the agent has it
+  @title("Hold")
+  command(Agent) Hold()
     if call == none
       notInConversation()
       return
-    [call]?.hold(agentId: agentId)
+    [call]?.hold(agentId: me)
 
-  command resumeFor(agentId Agent.Id)
+  ## The party is back in the agent's conversation
+  @title("Resume")
+  command(Agent) Resume()
     if call == none
       notInConversation()
       return
-    [call]?.resume(agentId: agentId)
+    [call]?.resume(agentId: me)
 
-  command dropFor(agentId Agent.Id)
+  ## The agent hangs the party up
+  @title("Hang up the party")
+  command(Agent) Drop()
     if call == none
       notInConversation()
       return
-    [call]?.dropBy(agentId: agentId)
+    [call]?.dropBy(agentId: me)
 
   ## The channel now belongs to another call: the rider and the driver
   ## an agent left talking

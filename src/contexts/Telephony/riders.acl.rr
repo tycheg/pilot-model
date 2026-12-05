@@ -1,6 +1,9 @@
 # contexts/Telephony/riders.acl.rr
 
 acl Riders
+  ## A rider of Riders asks for calls here
+  actor Rider = Riders.Rider
+
   ## The rider who signed up with the caller's phone
   query riderOfPhone(phone string) Caller
     let r = Riders.Rider.riderOfPhone(callerPhone: phone)

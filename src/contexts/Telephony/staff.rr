@@ -22,6 +22,15 @@ actor Rider
 actor Driver
   id uuid
 
+  ## The drivers an agent may call, by name or call sign
+  query(Agent, Staff, admin) Find(text string?) list<DriverOption>
+    return findDrivers(text: text ?? "")
+
+## A driver to call
+value DriverOption
+  driverId Driver.Id
+  name string
+
 ## Setting the call center up: lines, queues, agents
 permissions(CallCenterSetup, [
   PhoneLine.Add,
@@ -44,4 +53,12 @@ permissions(CallCenterSetup, [
 ])
 
 ## Watching the calls and listening to recordings
-permissions(CallMonitoring, [Call.Calls, Call.Details, Call.History, Agent.Agents, Recording.Recordings])
+permissions(CallMonitoring, [
+  Call.Calls,
+  Call.Details,
+  Call.History,
+  Agent.Agents,
+  Recording.Recordings,
+  Recording.OfCall,
+  CallCenter.Now,
+])

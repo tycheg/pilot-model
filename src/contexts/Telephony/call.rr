@@ -66,7 +66,7 @@ value CallBrief
 ## rider and a driver directly. The menus follow from the caller's ride; a
 ## call waits in the queue of the call center until an agent takes it.
 aggregate Call
-  id uuid
+  id string
   status CallStatus
   direction Direction
   party Party
@@ -372,7 +372,7 @@ aggregate Call
   command callBackIfShort()
     if !callBack || ride != none || phone == none || direction != Direction.incoming
       return
-    [new Call.Id].ringBack(
+    [Call.Id("back-" + string(id))].ringBack(
       kind: party,
       toPhone: phone,
       who: name,

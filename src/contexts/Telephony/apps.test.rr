@@ -40,7 +40,7 @@ test "A rider asks the app to connect them to their driver: their phone rings fi
     [tEmma].SignUp(riderName: "Emma Wilson", riderPhone: emmaPhone).as(tEmma)
     Pbx.Setup(answering: [], busy: [], failing: [])
   when
-    [new Call.Id].RiderCallsDriver().as(tEmmaRider)
+    [new CallRequest.Id].RiderCallsDriver().as(tEmma)
   then
     request(Pbx.ring(phone: emmaPhone, callerId: lineNumber))
     Call.Calls().as(admin).contains(phone: emmaPhone, status: calling, direction: outgoing)
@@ -83,7 +83,7 @@ test "The rider answers: the driver is called"
     [tEmma].SignUp(riderName: "Emma Wilson", riderPhone: emmaPhone).as(tEmma)
     Pbx.Setup(answering: [emmaPhone], busy: [], failing: [])
   when
-    [new Call.Id].RiderCallsDriver().as(tEmmaRider)
+    [new CallRequest.Id].RiderCallsDriver().as(tEmma)
   then
     request(Pbx.dial(phone: mariaPhone, callerId: lineNumber))
     Call.Calls().as(admin).contains(phone: emmaPhone, status: dialingPeer)
@@ -126,7 +126,7 @@ test "The driver answers: the rider and the driver talk"
     [tEmma].SignUp(riderName: "Emma Wilson", riderPhone: emmaPhone).as(tEmma)
     Pbx.Setup(answering: [emmaPhone, mariaPhone], busy: [], failing: [])
   when
-    [new Call.Id].RiderCallsDriver().as(tEmmaRider)
+    [new CallRequest.Id].RiderCallsDriver().as(tEmma)
   then
     Call.Calls().as(admin).contains(phone: emmaPhone, status: direct)
 
@@ -143,7 +143,7 @@ test "A rider whose ride has no driver yet is told so"
     ).as(admin)
     [tEmma].SignUp(riderName: "Emma Wilson", riderPhone: emmaPhone).as(tEmma)
   when
-    [new Call.Id].RiderCallsDriver().as(tEmmaRider)
+    [new CallRequest.Id].RiderCallsDriver().as(tEmma)
   then
     error(noDriver())
 
@@ -184,7 +184,7 @@ test "A rider who does not answer in 30 seconds is not called"
     [Dispatch.Job.Id(tRide)].Assign(unitId: Dispatch.Unit.Id(tMaria)).as(admin)
     [tEmma].SignUp(riderName: "Emma Wilson", riderPhone: emmaPhone).as(tEmma)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [new Call.Id].RiderCallsDriver().as(tEmmaRider)
+    [new CallRequest.Id].RiderCallsDriver().as(tEmma)
   when
     clock(+31s)
   then
@@ -228,7 +228,7 @@ test "A rider who hangs up before the call is made ends it"
     [Dispatch.Job.Id(tRide)].Assign(unitId: Dispatch.Unit.Id(tMaria)).as(admin)
     [tEmma].SignUp(riderName: "Emma Wilson", riderPhone: emmaPhone).as(tEmma)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [new Call.Id].RiderCallsDriver().as(tEmmaRider)
+    [new CallRequest.Id].RiderCallsDriver().as(tEmma)
   when
     [Channel.Id("ring-" + emmaPhone)].HungUp().as(pbx)
   then
@@ -272,7 +272,7 @@ test "A rider's phone the PBX cannot dial ends the call"
     [tEmma].SignUp(riderName: "Emma Wilson", riderPhone: emmaPhone).as(tEmma)
     Pbx.Setup(answering: [], busy: [], failing: [emmaPhone])
   when
-    [new Call.Id].RiderCallsDriver().as(tEmmaRider)
+    [new CallRequest.Id].RiderCallsDriver().as(tEmma)
   then
     Call.Calls().as(admin).contains(phone: emmaPhone, status: ended, outcome: "Could not dial: NO_ROUTE_DESTINATION")
 
@@ -290,7 +290,7 @@ test "A rider asks the app to call the office: the menu of the ride, as on the l
     [tEmma].SignUp(riderName: "Emma Wilson", riderPhone: emmaPhone).as(tEmma)
     Pbx.Setup(answering: [emmaPhone], busy: [], failing: [])
   when
-    [new Call.Id].RiderCallsOffice().as(tEmmaRider)
+    [new CallRequest.Id].RiderCallsOffice().as(tEmma)
   then
     request(Pbx.play(
       channelId: Channel.Id("ring-" + emmaPhone),
@@ -305,7 +305,7 @@ test "A rider without a ride who calls the office waits for an agent"
     [tEmma].SignUp(riderName: "Emma Wilson", riderPhone: emmaPhone).as(tEmma)
     Pbx.Setup(answering: [emmaPhone], busy: [], failing: [])
   when
-    [new Call.Id].RiderCallsOffice().as(tEmmaRider)
+    [new CallRequest.Id].RiderCallsOffice().as(tEmma)
   then
     Call.Calls().as(admin).contains(phone: emmaPhone, status: queued, name: "Emma Wilson")
 
@@ -346,7 +346,7 @@ test "A driver asks the app to connect them to their rider"
     [Dispatch.Job.Id(tRide)].Assign(unitId: Dispatch.Unit.Id(tMaria)).as(admin)
     Pbx.Setup(answering: [mariaPhone], busy: [], failing: [])
   when
-    [new Call.Id].DriverCallsRider().as(tMariaDriver)
+    [new CallRequest.Id].DriverCallsRider().as(tMaria)
   then
     request(Pbx.dial(phone: emmaPhone, callerId: lineNumber))
 
@@ -377,7 +377,7 @@ test "A driver without a ride is told so"
     [tMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [Dispatch.Unit.Id(tMaria)].GoAvailable().as(tMaria)
   when
-    [new Call.Id].DriverCallsRider().as(tMariaDriver)
+    [new CallRequest.Id].DriverCallsRider().as(tMaria)
   then
     error(noRider())
 
@@ -418,7 +418,7 @@ test "A driver asks the app to call the office: their menu"
     [Dispatch.Job.Id(tRide)].Assign(unitId: Dispatch.Unit.Id(tMaria)).as(admin)
     Pbx.Setup(answering: [mariaPhone], busy: [], failing: [])
   when
-    [new Call.Id].DriverCallsOffice().as(tMariaDriver)
+    [new CallRequest.Id].DriverCallsOffice().as(tMaria)
   then
     Call.Calls().as(admin).contains(phone: mariaPhone, status: driverMenu)
 
@@ -426,7 +426,7 @@ test "A rider with no phone in the profile cannot be called"
   given
     [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
   when
-    [new Call.Id].RiderCallsOffice().as(tEmmaRider)
+    [new CallRequest.Id].RiderCallsOffice().as(tEmma)
   then
     error(noPhone())
 
@@ -434,7 +434,7 @@ test "A driver with no phone cannot be called"
   given
     [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
   when
-    [new Call.Id].DriverCallsOffice().as(tMariaDriver)
+    [new CallRequest.Id].DriverCallsOffice().as(tMaria)
   then
     error(noPhone())
 
@@ -476,6 +476,6 @@ test "A rider whose ride has a driver who calls the office hears who is coming"
     [tEmma].SignUp(riderName: "Emma Wilson", riderPhone: emmaPhone).as(tEmma)
     Pbx.Setup(answering: [emmaPhone], busy: [], failing: [])
   when
-    [new Call.Id].RiderCallsOffice().as(tEmmaRider)
+    [new CallRequest.Id].RiderCallsOffice().as(tEmma)
   then
     Call.Calls().as(admin).contains(phone: emmaPhone, status: withDriverMenu)

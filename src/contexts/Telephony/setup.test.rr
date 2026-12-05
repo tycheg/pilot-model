@@ -51,14 +51,14 @@ test "A line not found is not changed"
   then
     error(notFound())
 
-test "An archived line is not offered to queues"
+test "The office archives a line"
   given
     [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
-    [austinLine].Archive().as(admin)
   when
-    PhoneLine.Find().as(admin)
+    [austinLine].Archive().as(admin)
   then
-    excludes(lineId: austinLine)
+    PhoneLine.Lines(showArchived: true).as(admin).contains(lineId: austinLine)
+    PhoneLine.Lines(showArchived: false).as(admin).excludes(lineId: austinLine)
 
 test "A line not found has no details"
   given
@@ -85,7 +85,6 @@ test "The office adds a queue with its lines"
       answerAutomatically: true,
     )
     CallQueue.Queues().as(admin).contains(queueId: bookingsQueue, lines: 1)
-    CallQueue.Find().as(admin).contains(queueId: bookingsQueue, name: "Bookings")
 
 test "A queue needs a name"
   when
@@ -113,8 +112,8 @@ test "The office changes a queue's lines: agents take its calls then"
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
     [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(ann)
-    [ann].GoAvailable().as(ann)
+    [ann].StartShift().as(e1)
+    [ann].GoAvailable().as(e1)
     [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
     [inbound].Answered().as(pbx)
   when
@@ -123,7 +122,7 @@ test "The office changes a queue's lines: agents take its calls then"
       queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
     ).as(admin)
   then
-    Agent.MyDesk().as(ann).matches(desk: ringing)
+    Agent.MyDesk().as(e1).matches(desk: ringing)
 
 test "A queue not found is not changed"
   when
@@ -156,7 +155,6 @@ test "The office enlists an employee as an agent"
       enlisted: true,
     )
     Agent.Agents().as(admin).contains(agentId: ann, extension: "1001", desk: offline)
-    Agent.Find().as(admin).contains(agentId: ann, name: "Ann Baker")
 
 test "An agent's name follows the employee's"
   given
@@ -210,7 +208,7 @@ test "An agent not found has no details"
 
 test "Without a desk an agent sees an empty one"
   when
-    Agent.MyDesk().as(ann)
+    Agent.MyDesk().as(e1)
   then
     matches(desk: offline, enlisted: false)
 
@@ -226,7 +224,7 @@ test "The calls by status"
 
 test "A call not found has no card"
   when
-    Call.Details(callId: new Call.Id).as(admin)
+    Call.Details(callId: Call.Id("nope")).as(admin)
   then
     error(notFound())
 
@@ -241,12 +239,68 @@ test "The call center shows the calls waiting and the agents free"
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
     [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(ann)
-    [ann].GoAvailable().as(ann)
-    [ann].GoAway().as(ann)
+    [ann].StartShift().as(e1)
+    [ann].GoAvailable().as(e1)
+    [ann].GoAway().as(e1)
     [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
     [inbound].Answered().as(pbx)
   when
-    CallCenter.Now().as(ann)
+    CallCenter.Now().as(e1)
   then
     matches(waiting: 1, free: 0)
+
+test "The office restores an archived line"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [austinLine].Archive().as(admin)
+  when
+    [austinLine].Restore().as(admin)
+  then
+    PhoneLine.Details(lineId: austinLine).as(admin).matches(archived: false)
+
+test "The office archives a queue"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+  when
+    [bookingsQueue].Archive().as(admin)
+  then
+    CallQueue.Details(queueId: bookingsQueue).as(admin).matches(archived: true)
+
+test "The office restores an archived queue"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [bookingsQueue].Archive().as(admin)
+  when
+    [bookingsQueue].Restore().as(admin)
+  then
+    CallQueue.Details(queueId: bookingsQueue).as(admin).matches(archived: false)
+
+test "A call's history"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
+    [inbound].Answered().as(pbx)
+  when
+    Call.History(callId: Call.Id("in-1")).as(admin)
+  then
+    contains(text: "In the queue")
+
+test "A call's card"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
+    [inbound].Answered().as(pbx)
+  when
+    Call.Details(callId: Call.Id("in-1")).as(admin)
+  then
+    matches(phone: strangerPhone, status: queued, lineName: "Austin")

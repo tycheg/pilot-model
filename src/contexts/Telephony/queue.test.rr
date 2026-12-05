@@ -14,12 +14,12 @@ test "A free agent's phone rings with a call"
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
     [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(ann)
-    [ann].GoAvailable().as(ann)
+    [ann].StartShift().as(e1)
+    [ann].GoAvailable().as(e1)
   when
     [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
   then
-    Agent.MyDesk().as(ann).matches(desk: ringing)
+    Agent.MyDesk().as(e1).matches(desk: ringing)
     request(Pbx.play(channelId: annDesk, prompts: ["You have a call."], music: false))
     Call.Calls().as(admin).contains(phone: strangerPhone, status: offered, agentName: "Ann Baker")
 
@@ -34,13 +34,13 @@ test "A call waits until an agent is free"
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
     [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(ann)
+    [ann].StartShift().as(e1)
     [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
     [inbound].Answered().as(pbx)
   when
-    [ann].GoAvailable().as(ann)
+    [ann].GoAvailable().as(e1)
   then
-    Agent.MyDesk().as(ann).matches(desk: ringing)
+    Agent.MyDesk().as(e1).matches(desk: ringing)
 
 test "The agent free the longest gets the call"
   given
@@ -55,16 +55,16 @@ test "The agent free the longest gets the call"
     [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: []).as(admin)
     [bob].Enlist(agentExtension: "1002", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(ann)
-    [ann].GoAvailable().as(ann)
+    [ann].StartShift().as(e1)
+    [ann].GoAvailable().as(e1)
     clock(+1m)
-    [bob].StartShift().as(bob)
-    [bob].GoAvailable().as(bob)
+    [bob].StartShift().as(e2)
+    [bob].GoAvailable().as(e2)
   when
     [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
   then
-    Agent.MyDesk().as(ann).matches(desk: ringing)
-    Agent.MyDesk().as(bob).matches(desk: available)
+    Agent.MyDesk().as(e1).matches(desk: ringing)
+    Agent.MyDesk().as(e2).matches(desk: available)
 
 test "An agent who takes no bookings is not offered a stranger"
   given
@@ -77,19 +77,19 @@ test "An agent who takes no bookings is not offered a stranger"
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
     [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(ann)
-    [ann].GoAvailable().as(ann)
+    [ann].StartShift().as(e1)
+    [ann].GoAvailable().as(e1)
     [ann].Settings(
       inQueue: bookingsQueue,
       takeBookings: false,
       takeRiders: true,
       takeDrivers: true,
       answerAutomatically: false,
-    ).as(ann)
+    ).as(e1)
   when
     [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
   then
-    Agent.MyDesk().as(ann).matches(desk: available)
+    Agent.MyDesk().as(e1).matches(desk: available)
     CallCenter.Now().as(admin).matches(waiting: 1)
 
 test "A queue that takes no bookings of the line does not get a stranger"
@@ -103,12 +103,12 @@ test "A queue that takes no bookings of the line does not get a stranger"
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
     [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(ann)
-    [ann].GoAvailable().as(ann)
+    [ann].StartShift().as(e1)
+    [ann].GoAvailable().as(e1)
   when
     [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
   then
-    Agent.MyDesk().as(ann).matches(desk: available)
+    Agent.MyDesk().as(e1).matches(desk: available)
 
 test "An agent who takes no riders with a ride is not rung by one"
   given
@@ -121,8 +121,8 @@ test "An agent who takes no riders with a ride is not rung by one"
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
     [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(ann)
-    [ann].GoAvailable().as(ann)
+    [ann].StartShift().as(e1)
+    [ann].GoAvailable().as(e1)
     [tEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [tRide].Book(
       riderName: "Emma Wilson",
@@ -137,13 +137,13 @@ test "An agent who takes no riders with a ride is not rung by one"
       takeRiders: false,
       takeDrivers: true,
       answerAutomatically: false,
-    ).as(ann)
+    ).as(e1)
     [inbound].Parked(from: emmaPhone, to: lineNumber).as(pbx)
     [inbound].Answered().as(pbx)
   when
     [inbound].Dtmf(digit: "9", from: emmaPhone).as(pbx)
   then
-    Agent.MyDesk().as(ann).matches(desk: available)
+    Agent.MyDesk().as(e1).matches(desk: available)
     Call.Calls().as(admin).contains(phone: emmaPhone, status: queued)
 
 test "A rider with a ride is rung through to an agent who takes riders"
@@ -157,8 +157,8 @@ test "A rider with a ride is rung through to an agent who takes riders"
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
     [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(ann)
-    [ann].GoAvailable().as(ann)
+    [ann].StartShift().as(e1)
+    [ann].GoAvailable().as(e1)
     [tEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [tRide].Book(
       riderName: "Emma Wilson",
@@ -172,7 +172,7 @@ test "A rider with a ride is rung through to an agent who takes riders"
   when
     [inbound].Dtmf(digit: "9", from: emmaPhone).as(pbx)
   then
-    Agent.MyDesk().as(ann).matches(desk: ringing)
+    Agent.MyDesk().as(e1).matches(desk: ringing)
 
 test "A driver's call rings an agent whose queue takes drivers"
   given
@@ -185,8 +185,8 @@ test "A driver's call rings an agent whose queue takes drivers"
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
     [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(ann)
-    [ann].GoAvailable().as(ann)
+    [ann].StartShift().as(e1)
+    [ann].GoAvailable().as(e1)
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
     [b1].Open(
@@ -213,7 +213,7 @@ test "A driver's call rings an agent whose queue takes drivers"
   when
     [inbound].Parked(from: mariaPhone, to: lineNumber).as(pbx)
   then
-    Agent.MyDesk().as(ann).matches(desk: ringing)
+    Agent.MyDesk().as(e1).matches(desk: ringing)
 
 test "A queue that takes no drivers does not get a driver's call"
   given
@@ -225,8 +225,8 @@ test "A queue that takes no drivers does not get a driver's call"
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
     [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(ann)
-    [ann].GoAvailable().as(ann)
+    [ann].StartShift().as(e1)
+    [ann].GoAvailable().as(e1)
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
     [b1].Open(
@@ -253,7 +253,7 @@ test "A queue that takes no drivers does not get a driver's call"
   when
     [inbound].Parked(from: mariaPhone, to: lineNumber).as(pbx)
   then
-    Agent.MyDesk().as(ann).matches(desk: available)
+    Agent.MyDesk().as(e1).matches(desk: available)
 
 test "The agent answers: the caller joins the agent's conference"
   given
@@ -266,16 +266,16 @@ test "The agent answers: the caller joins the agent's conference"
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
     [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(ann)
-    [ann].GoAvailable().as(ann)
+    [ann].StartShift().as(e1)
+    [ann].GoAvailable().as(e1)
     [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
     [inbound].Answered().as(pbx)
   when
-    [ann].Answer().as(ann)
+    [ann].Answer().as(e1)
   then
     request(Pbx.stopPlaying(channelId: annDesk))
     request(Pbx.transfer(channelId: inbound))
-    Agent.MyDesk().as(ann).matches(desk: talking)
+    Agent.MyDesk().as(e1).matches(desk: talking)
     Call.Calls().as(admin).contains(phone: strangerPhone, status: withAgent, agentName: "Ann Baker")
 
 test "The conversation is recorded"
@@ -289,11 +289,11 @@ test "The conversation is recorded"
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
     [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(ann)
-    [ann].GoAvailable().as(ann)
+    [ann].StartShift().as(e1)
+    [ann].GoAvailable().as(e1)
     [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
     [inbound].Answered().as(pbx)
-    [ann].Answer().as(ann)
+    [ann].Answer().as(e1)
   when
     Recording.Recordings().as(admin)
   then
@@ -310,14 +310,14 @@ test "The agent declines: the call goes back to the queue, the agent steps away"
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
     [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(ann)
-    [ann].GoAvailable().as(ann)
+    [ann].StartShift().as(e1)
+    [ann].GoAvailable().as(e1)
     [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
     [inbound].Answered().as(pbx)
   when
-    [ann].Decline().as(ann)
+    [ann].Decline().as(e1)
   then
-    Agent.MyDesk().as(ann).matches(desk: away)
+    Agent.MyDesk().as(e1).matches(desk: away)
     Call.Calls().as(admin).contains(phone: strangerPhone, status: queued)
 
 test "A call the agent lets ring for 5 seconds goes back to the queue"
@@ -331,14 +331,14 @@ test "A call the agent lets ring for 5 seconds goes back to the queue"
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
     [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(ann)
-    [ann].GoAvailable().as(ann)
+    [ann].StartShift().as(e1)
+    [ann].GoAvailable().as(e1)
     [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
     [inbound].Answered().as(pbx)
   when
     clock(+6s)
   then
-    Agent.MyDesk().as(ann).matches(desk: away)
+    Agent.MyDesk().as(e1).matches(desk: away)
     Call.Calls().as(admin).contains(phone: strangerPhone, status: queued)
 
 test "A declined call rings the next free agent"
@@ -354,17 +354,17 @@ test "A declined call rings the next free agent"
     [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: []).as(admin)
     [bob].Enlist(agentExtension: "1002", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(ann)
-    [ann].GoAvailable().as(ann)
+    [ann].StartShift().as(e1)
+    [ann].GoAvailable().as(e1)
     clock(+1m)
-    [bob].StartShift().as(bob)
-    [bob].GoAvailable().as(bob)
+    [bob].StartShift().as(e2)
+    [bob].GoAvailable().as(e2)
     [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
     [inbound].Answered().as(pbx)
   when
-    [ann].Decline().as(ann)
+    [ann].Decline().as(e1)
   then
-    Agent.MyDesk().as(bob).matches(desk: ringing)
+    Agent.MyDesk().as(e2).matches(desk: ringing)
 
 test "The caller hangs up while the agent's phone rings: the agent is free again"
   given
@@ -377,15 +377,15 @@ test "The caller hangs up while the agent's phone rings: the agent is free again
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
     [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(ann)
-    [ann].GoAvailable().as(ann)
+    [ann].StartShift().as(e1)
+    [ann].GoAvailable().as(e1)
     [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
     [inbound].Answered().as(pbx)
   when
     [inbound].HungUp().as(pbx)
   then
     request(Pbx.stopPlaying(channelId: annDesk))
-    Agent.MyDesk().as(ann).matches(desk: available)
+    Agent.MyDesk().as(e1).matches(desk: available)
     Call.Calls().as(admin).contains(phone: strangerPhone, status: ended)
 
 test "The softphone hangs up while ringing: the call goes back to the queue"
@@ -399,14 +399,14 @@ test "The softphone hangs up while ringing: the call goes back to the queue"
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
     [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(ann)
-    [ann].GoAvailable().as(ann)
+    [ann].StartShift().as(e1)
+    [ann].GoAvailable().as(e1)
     [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
     [inbound].Answered().as(pbx)
   when
     [annDesk].HungUp().as(pbx)
   then
-    Agent.MyDesk().as(ann).matches(desk: offline)
+    Agent.MyDesk().as(e1).matches(desk: offline)
     Call.Calls().as(admin).contains(phone: strangerPhone, status: queued)
 
 test "An agent who answers automatically talks to a stranger at once"
@@ -420,19 +420,19 @@ test "An agent who answers automatically talks to a stranger at once"
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
     [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(ann)
-    [ann].GoAvailable().as(ann)
+    [ann].StartShift().as(e1)
+    [ann].GoAvailable().as(e1)
     [ann].Settings(
       inQueue: bookingsQueue,
       takeBookings: true,
       takeRiders: true,
       takeDrivers: true,
       answerAutomatically: true,
-    ).as(ann)
+    ).as(e1)
   when
     [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
   then
-    Agent.MyDesk().as(ann).matches(desk: talking)
+    Agent.MyDesk().as(e1).matches(desk: talking)
 
 test "Automatic answer is not for a rider with a ride"
   given
@@ -445,15 +445,15 @@ test "Automatic answer is not for a rider with a ride"
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
     [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(ann)
-    [ann].GoAvailable().as(ann)
+    [ann].StartShift().as(e1)
+    [ann].GoAvailable().as(e1)
     [ann].Settings(
       inQueue: bookingsQueue,
       takeBookings: true,
       takeRiders: true,
       takeDrivers: true,
       answerAutomatically: true,
-    ).as(ann)
+    ).as(e1)
     [tEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [tRide].Book(
       riderName: "Emma Wilson",
@@ -467,4 +467,4 @@ test "Automatic answer is not for a rider with a ride"
   when
     [inbound].Dtmf(digit: "9", from: emmaPhone).as(pbx)
   then
-    Agent.MyDesk().as(ann).matches(desk: ringing)
+    Agent.MyDesk().as(e1).matches(desk: ringing)
