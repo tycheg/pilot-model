@@ -31,8 +31,9 @@ actor Driver
   command moveTo(atBase Base.Id?)
     moved(atBase: atBase)
 
-  ## A completed ride
-  command rideDone(at timestamp, fare decimal, pay string, wasAhead bool)
+  ## A completed ride: on the ride's line with the driver and the base
+  command rideDone(rideId RideLine.Id, at timestamp, fare decimal, pay string, wasAhead bool)
+    [rideId]?.complete(amount: fare, at: at, baseId: base, driverName: callSign + " " + name)
     let t = Tally(
       rides: 1,
       ahead: 0,

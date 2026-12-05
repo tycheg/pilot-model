@@ -1,0 +1,160 @@
+# contexts/Reporting/rides.rr
+
+value RideLineRow
+  rideId RideLine.Id
+  completedAt timestamp
+  pickupAt timestamp
+  riderName string
+  pickup string
+  dropoff string
+  classCode string
+  miles decimal
+  minutes int
+  fare decimal
+  driver string
+
+value AccountName
+  name string
+
+value AccountOption
+  accountId BusinessAccount.Id
+  name string
+
+## A business account of Corporate, as the reports name it
+aggregate BusinessAccount
+  id uuid
+  name string
+
+  index byName(name)
+
+  command record(named string)
+    recorded(named: named)
+
+  event recorded(named string)
+    name = named
+
+  ## The business accounts to pick for a report
+  query(Staff, admin) Find(text string?) list<AccountOption>
+    return [BusinessAccount]
+      .sort(name)
+      .limit(100)
+      .select(AccountOption(accountId: id, name: name))
+
+## A ride as the reports list it once completed: who rode, from where to
+## where, when, the fare and the driver — the legacy contractor report (a
+## business account's rides) and the bases' report (the rides of a base's
+## drivers)
+aggregate RideLine
+  id uuid
+  account BusinessAccount.Id?
+  base Base.Id?
+  riderName string
+  pickup string
+  dropoff string
+  classCode string
+  miles decimal
+  minutes int
+  pickupAt timestamp
+  completedAt timestamp
+  fare decimal
+  driver string
+  done bool
+
+  index byAccountDone(account, done, desc(completedAt))
+  index byBaseDone(base, done, desc(completedAt))
+
+  ## Booked: the rider, the route, the class, the business account
+  command book(
+    accountId BusinessAccount.Id?,
+    named string,
+    from string,
+    to string,
+    inClass string,
+    meters int,
+    seconds int,
+    pickupWhen timestamp,
+  )
+    booked(
+      accountId: accountId,
+      named: named,
+      from: from,
+      to: to,
+      inClass: inClass,
+      length: round(decimal(meters) / 1609.344, 1),
+      duration: int(round(decimal(seconds) / 60, 0)),
+      pickupWhen: pickupWhen,
+    )
+
+  ## Completed by a driver of a base
+  command complete(amount decimal, at timestamp, baseId Base.Id?, driverName string)
+    completed(amount: amount, at: at, baseId: baseId, driverName: driverName)
+
+  event booked(
+    accountId BusinessAccount.Id?,
+    named string,
+    from string,
+    to string,
+    inClass string,
+    length decimal,
+    duration int,
+    pickupWhen timestamp,
+  )
+    account = accountId
+    riderName = named
+    pickup = from
+    dropoff = to
+    classCode = inClass
+    miles = length
+    minutes = duration
+    pickupAt = pickupWhen
+
+  event completed(amount decimal, at timestamp, baseId Base.Id?, driverName string)
+    fare = amount
+    completedAt = at
+    base = baseId
+    driver = driverName
+    done = true
+
+  ## A business account's rides completed between two days, the last first
+  query(Staff, admin) BusinessRides(accountId BusinessAccount.Id, fromDay date?, toDay date?, pageReq PageRequest) page<RideLineRow>
+    let first = (fromDay ?? today.addDays(-30)).at(time"00:00", zone"UTC")
+    let last = (toDay ?? today).at(time"23:59", zone"UTC")
+    return [RideLine]
+      .where(account == accountId && done == true && completedAt >= first && completedAt <= last)
+      .sort(desc(completedAt))
+      .page(pageReq)
+      .select(RideLineRow(
+        rideId: id,
+        completedAt: completedAt,
+        pickupAt: pickupAt,
+        riderName: riderName,
+        pickup: pickup,
+        dropoff: dropoff,
+        classCode: classCode,
+        miles: miles,
+        minutes: minutes,
+        fare: fare,
+        driver: driver,
+      ))
+
+  ## The rides a base's drivers completed between two days, the last first
+  query(Staff, admin) BaseRides(atBase Base.Id, fromDay date?, toDay date?, pageReq PageRequest) page<RideLineRow>
+    let first = (fromDay ?? today.addDays(-6)).at(time"00:00", zone"UTC")
+    let last = (toDay ?? today).at(time"23:59", zone"UTC")
+    return [RideLine]
+      .where(base == atBase && done == true && completedAt >= first && completedAt <= last)
+      .sort(desc(completedAt))
+      .page(pageReq)
+      .select(RideLineRow(
+        rideId: id,
+        completedAt: completedAt,
+        pickupAt: pickupAt,
+        riderName: riderName,
+        pickup: pickup,
+        dropoff: dropoff,
+        classCode: classCode,
+        miles: miles,
+        minutes: minutes,
+        fare: fare,
+        driver: driver,
+      ))

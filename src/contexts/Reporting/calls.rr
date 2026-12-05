@@ -13,6 +13,10 @@ value AgentDayRow
   missed int
   talkSeconds int
   booked int
+  shiftMinutes int
+  availableMinutes int
+  awayMinutes int
+  awayTimes int
 
 ## A line's day: the key
 value LineDayKey
@@ -29,7 +33,8 @@ value LineDayRow
   cancelledByPhone int
 
 ## An agent's day: calls answered and missed, seconds talking, rides
-## booked — the legacy operators' reports
+## booked; minutes on shift, taking calls and away, and how often away —
+## the legacy operators' reports
 aggregate AgentDay
   id AgentDayKey
   agent Agent.Id?
@@ -39,6 +44,10 @@ aggregate AgentDay
   missed int
   talkSeconds int
   booked int
+  shiftMinutes int
+  availableMinutes int
+  awayMinutes int
+  awayTimes int
 
   index byDay(desc(day), agentName)
 
@@ -62,6 +71,18 @@ aggregate AgentDay
     talkSeconds = talkSeconds + seconds
     booked = booked + isBooked
 
+  command clock(agentId Agent.Id, onDay date, named string, shift int, available int, away int, awayCount int)
+    clocked(agentId: agentId, onDay: onDay, named: named, shift: shift, available: available, away: away, awayCount: awayCount)
+
+  event clocked(agentId Agent.Id, onDay date, named string, shift int, available int, away int, awayCount int)
+    agent = agentId
+    day = onDay
+    agentName = named
+    shiftMinutes = shiftMinutes + shift
+    availableMinutes = availableMinutes + available
+    awayMinutes = awayMinutes + away
+    awayTimes = awayTimes + awayCount
+
   ## The agents' days between two days, the last day first
   query(Staff, admin) Days(fromDay date?, toDay date?, pageReq PageRequest) page<AgentDayRow>
     let first = fromDay ?? today.addDays(-6)
@@ -78,6 +99,10 @@ aggregate AgentDay
         missed: missed,
         talkSeconds: talkSeconds,
         booked: booked,
+        shiftMinutes: shiftMinutes,
+        availableMinutes: availableMinutes,
+        awayMinutes: awayMinutes,
+        awayTimes: awayTimes,
       ))
 
 ## A line's day: calls, those an agent or the other party talked to, those
@@ -132,11 +157,20 @@ aggregate LineDay
         cancelledByPhone: cancelledByPhone,
       ))
 
+## What an agent's desk is doing, for the time on shift
+enum AgentMode
+  off
+  available
+  away
+
 ## An agent as the reports name them; their calls and bookings go on to
-## their day
+## their day, and the time from the shift's start: taking calls or away
 aggregate Agent
   id uuid
   name string
+  mode AgentMode
+  modeFrom timestamp
+  shiftFrom timestamp
 
   command record(named string)
     recorded(named: named)
@@ -152,8 +186,62 @@ aggregate Agent
       isBooked: isBooked,
     )
 
+  ## The softphone is on: the shift starts, away
+  command shiftOn(at timestamp)
+    switched(to: AgentMode.away, at: at, shiftStart: at)
+
+  ## The agent takes calls
+  command takesCalls(at timestamp)
+    if mode == AgentMode.off
+      return
+    clockMode(at: at, shiftOver: false, awayCount: 0)
+    switched(to: AgentMode.available, at: at, shiftStart: shiftFrom)
+
+  ## The agent steps away
+  command stepsAway(at timestamp)
+    if mode == AgentMode.off
+      return
+    let count = 0
+    if mode == AgentMode.available
+      count = 1
+    clockMode(at: at, shiftOver: false, awayCount: count)
+    switched(to: AgentMode.away, at: at, shiftStart: shiftFrom)
+
+  ## The shift is over
+  command shiftOff(at timestamp)
+    if mode == AgentMode.off
+      return
+    clockMode(at: at, shiftOver: true, awayCount: 0)
+    switched(to: AgentMode.off, at: at, shiftStart: shiftFrom)
+
+  command clockMode(at timestamp, shiftOver bool, awayCount int)
+    let minutes = int((at - modeFrom).seconds / 60)
+    let available = 0
+    let away = 0
+    if mode == AgentMode.available
+      available = minutes
+    if mode == AgentMode.away
+      away = minutes
+    let shift = 0
+    if shiftOver
+      shift = int((at - shiftFrom).seconds / 60)
+    [AgentDay.Id(AgentDayKey(agent: id, day: at.date))].clock(
+      agentId: id,
+      onDay: at.date,
+      named: name,
+      shift: shift,
+      available: available,
+      away: away,
+      awayCount: awayCount,
+    )
+
   event recorded(named string)
     name = named
+
+  event switched(to AgentMode, at timestamp, shiftStart timestamp)
+    mode = to
+    modeFrom = at
+    shiftFrom = shiftStart
 
 ## A phone line as the reports name it; its calls go on to its day
 aggregate Line

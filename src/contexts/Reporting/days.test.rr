@@ -572,3 +572,184 @@ test "A caller who hangs up waiting counts as abandoned on the line"
     [inbound].HungUp().as(pbx)
   then
     LineDay.Days().as(admin).contains(lineName: "Austin", calls: 1, talked: 0, abandoned: 1)
+
+test "An agent's day: minutes on shift, taking calls and away"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    [ann].StartShift().as(e1)
+    [annDesk].Originated(agentId: ann).as(pbx)
+    [annDesk].Answered().as(pbx)
+    [annDesk].Joined(room: "agent-1001", memberId: "7").as(pbx)
+    clock(+10m)
+    [ann].GoAvailable().as(e1)
+    clock(+30m)
+    [ann].GoAway().as(e1)
+    clock(+5m)
+  when
+    [ann].EndShift().as(e1)
+  then
+    AgentDay.Days().as(admin).contains(
+      agentName: "Ann Baker",
+      shiftMinutes: 45,
+      availableMinutes: 30,
+      awayMinutes: 15,
+      awayTimes: 1,
+    )
+
+test "A business account's rides: who rode, the route, the fare and the driver"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [blTerms].SetCommission(classCode: "economy", percent: 20.00, minFare: 10.00).as(admin)
+    [blTerms].SetTerms(cardFeePercent: 3.00, limit: -50.00).as(admin)
+    [blEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [blMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(blMaria)
+    [blMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(blMaria)
+    [blMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(blMaria)
+    [blMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [blUnit].GoAvailable().as(blMaria)
+    [blAcme].Open(
+      accountName: "Acme Corp",
+      contactEmail: "billing@acme.example",
+      creditLimit: 0,
+      accountDiscount: 10,
+    ).as(admin)
+    [blAcme].TopUp(amount: 100.00, note: "Invoice 17").as(admin)
+    [blInvite].Invite(toAccount: blAcme, personName: "Henry Ford", monthlyLimit: 50.00, asManager: false).as(admin)
+    [blInvite].Accept(memberPhone: "+15125550161").as(blHenry)
+    [blRide].RequestForWork(pickupAddress: "Capitol", dropoffAddress: "Airport", vehicleClass: "economy").as(blHenry)
+    [blJob].Assign(unitId: blUnit).as(admin)
+    [blJob].Confirm().as(blMaria)
+    [blJob].Arrive().as(blMaria)
+    [blJob].PickUp().as(blMaria)
+  when
+    [blJob].Complete().as(blMaria)
+  then
+    RideLine.BusinessRides(accountId: BusinessAccount.Id(blAcme)).as(admin).contains(
+      rideId: RideLine.Id(blRide),
+      riderName: "Henry Ford",
+      pickup: "Texas State Capitol, 1100 Congress Ave, Austin, TX",
+      dropoff: "Austin-Bergstrom International Airport, Austin, TX",
+      classCode: "economy",
+      miles: 10.4,
+      fare: 25.16,
+      driver: "101 Maria Lopez",
+    )
+    DriverDay.Days().as(admin).contains(callSign: "101", account: 1, fares: 25.16, commission: 5.03, earned: 20.13)
+    BusinessAccount.Find().as(admin).contains(accountId: BusinessAccount.Id(blAcme), name: "Acme Corp")
+
+test "A ride not completed is not on the business account's list"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [blTerms].SetCommission(classCode: "economy", percent: 20.00, minFare: 10.00).as(admin)
+    [blTerms].SetTerms(cardFeePercent: 3.00, limit: -50.00).as(admin)
+    [blEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [blMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(blMaria)
+    [blMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(blMaria)
+    [blMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(blMaria)
+    [blMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [blUnit].GoAvailable().as(blMaria)
+    [blAcme].Open(
+      accountName: "Acme Corp",
+      contactEmail: "billing@acme.example",
+      creditLimit: 0,
+      accountDiscount: 10,
+    ).as(admin)
+    [blAcme].TopUp(amount: 100.00, note: "Invoice 17").as(admin)
+    [blInvite].Invite(toAccount: blAcme, personName: "Henry Ford", monthlyLimit: 50.00, asManager: false).as(admin)
+    [blInvite].Accept(memberPhone: "+15125550161").as(blHenry)
+    [blRide].RequestForWork(pickupAddress: "Capitol", dropoffAddress: "Airport", vehicleClass: "economy").as(blHenry)
+  when
+    [blJob].Assign(unitId: blUnit).as(admin)
+  then
+    RideLine.BusinessRides(accountId: BusinessAccount.Id(blAcme)).as(admin).excludes(rideId: RideLine.Id(blRide))
+
+test "A base's rides: the rides its drivers completed"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [blTerms].SetCommission(classCode: "economy", percent: 20.00, minFare: 10.00).as(admin)
+    [blTerms].SetTerms(cardFeePercent: 3.00, limit: -50.00).as(admin)
+    [blEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [blMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(blMaria)
+    [blMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(blMaria)
+    [blMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(blMaria)
+    [blMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [blUnit].GoAvailable().as(blMaria)
+    [blRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+    [blJob].Assign(unitId: blUnit).as(admin)
+    [blJob].Confirm().as(blMaria)
+    [blJob].Arrive().as(blMaria)
+    [blJob].PickUp().as(blMaria)
+  when
+    [blJob].Complete().as(blMaria)
+  then
+    RideLine.BaseRides(atBase: Base.Id(b1)).as(admin).contains(
+      rideId: RideLine.Id(blRide),
+      riderName: "Emma Wilson",
+      classCode: "economy",
+      fare: 27.96,
+      driver: "101 Maria Lopez",
+    )

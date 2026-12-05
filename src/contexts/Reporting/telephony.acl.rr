@@ -11,6 +11,18 @@ acl Telephony
   on Telephony.Agent.talkingTo
     [Agent.Id(id)].tally(day: at.date, isAnswered: 1, isMissed: 0, seconds: 0, isBooked: 0)
 
+  on Telephony.Agent.shiftStarted
+    [Agent.Id(id)].shiftOn(at: at)
+
+  on Telephony.Agent.becameAvailable
+    [Agent.Id(id)].takesCalls(at: at)
+
+  on Telephony.Agent.becameAway
+    [Agent.Id(id)].stepsAway(at: at)
+
+  on Telephony.Agent.wentOffline
+    [Agent.Id(id)].shiftOff(at: now)
+
   on Telephony.Agent.callMissed
     [Agent.Id(id)].tally(day: today, isAnswered: 0, isMissed: 1, seconds: 0, isBooked: 0)
 

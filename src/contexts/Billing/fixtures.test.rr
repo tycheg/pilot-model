@@ -24,3 +24,6 @@ let blSophia = new Riders.Rider.Id
 let blSophiaCard = new Payments.Card.Id
 let blMariaCard = new Payments.Card.Id
 let blTopUp = new Payments.TopUp.Id
+let blAcme = new Corporate.BusinessAccount.Id
+let blInvite = new Corporate.MemberInvitation.Id
+let blHenry = new Auth.User.Id

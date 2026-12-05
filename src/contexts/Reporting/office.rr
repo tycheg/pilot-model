@@ -147,6 +147,10 @@ screen AgentReport
       missed
       talkSeconds
       booked
+      shiftMinutes
+      availableMinutes
+      awayMinutes
+      awayTimes
 
 ## The phone lines by day: calls, talked, hung up waiting, rides cancelled
 @title("Lines by day")
@@ -162,3 +166,39 @@ screen LineReport
       talked
       abandoned
       cancelledByPhone
+
+## A business account's rides: when, who, from where to where, the fare
+## and the driver
+@title("Business account rides")
+screen BusinessRides
+  Table(RideLine.BusinessRides)
+    Filters
+      accountId
+      fromDay
+      toDay
+    Columns
+      completedAt
+      riderName
+      pickup
+      dropoff
+      classCode
+      miles
+      minutes
+      fare
+      driver
+
+## The rides a base's drivers completed
+@title("Base rides")
+screen BaseRides
+  Table(RideLine.BaseRides)
+    Filters
+      atBase
+      fromDay
+      toDay
+    Columns
+      completedAt
+      driver
+      pickup
+      dropoff
+      classCode
+      fare

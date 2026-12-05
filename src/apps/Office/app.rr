@@ -33,7 +33,7 @@ app(Auth.User, Organization.Employee, admin) Office
   default(list<Corporate.DayHours>, WeekScheduleInput)
   default(set<Pricing.RateCard.Id>, EntityPicker(search: RateCard.Find(text: text), label: classCode))
   default(Pricing.Area, PolygonEditor)
-  default(Corporate.BusinessAccount.Id, EntityPicker(search: BusinessAccount.Find(text: text), label: name))
+  default(Corporate.BusinessAccount.Id, EntityPicker(search: Corporate.BusinessAccount.Find(text: text), label: name))
   default(Telephony.PhoneLine.Id, EntityPicker(search: Telephony.PhoneLine.Find(text: text)))
   default(Telephony.CallQueue.Id, EntityPicker(search: Telephony.CallQueue.Find(text: text)))
   default(set<Telephony.CallQueue.Id>, EntityPicker(search: Telephony.CallQueue.Find(text: text)))
@@ -43,6 +43,7 @@ app(Auth.User, Organization.Employee, admin) Office
   default(Billing.LedgerCategory.Id, EntityPicker(search: Billing.LedgerCategory.Find(text: text)))
   default(Billing.CashDesk.Id, EntityPicker(search: Billing.CashDesk.Find(text: text)))
   default(Reporting.Base.Id, EntityPicker(search: Reporting.Base.Find(text: text)))
+  default(Reporting.BusinessAccount.Id, EntityPicker(search: Reporting.BusinessAccount.Find(text: text)))
   Menu
     AgentDesk
     BookRide
@@ -57,6 +58,8 @@ app(Auth.User, Organization.Employee, admin) Office
       DriverReport
       DriverMonthReport
       BaseReport
+      BaseRides
+      BusinessRides
       CashReport
       PassSales
       NewDrivers

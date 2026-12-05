@@ -7,6 +7,19 @@ acl Booking
     [RideDay.Id(DayClass(day: at.date, classCode: inClass))].countBooked(onDay: at.date, inClass: inClass)
     if byStaff != none
       [Agent.Id(byStaff)].tally(day: at.date, isAnswered: 0, isMissed: 0, seconds: 0, isBooked: 1)
+    let business BusinessAccount.Id? = none
+    if accountId != none
+      business = BusinessAccount.Id(accountId)
+    [RideLine.Id(id)].book(
+      accountId: business,
+      named: name,
+      from: from.label,
+      to: to.label,
+      inClass: inClass,
+      meters: length,
+      seconds: duration,
+      pickupWhen: pickupWhen,
+    )
 
   on Booking.Ride.rideCompleted
     [RideDay.Id(DayClass(day: at.date, classCode: inClass))].countCompleted(
@@ -15,7 +28,7 @@ acl Booking
       amount: amount,
     )
     if byDriver != none
-      [Driver.Id(byDriver)].rideDone(at: at, fare: amount, pay: string(pay), wasAhead: wasAhead)
+      [Driver.Id(byDriver)].rideDone(rideId: RideLine.Id(id), at: at, fare: amount, pay: string(pay), wasAhead: wasAhead)
 
   on Booking.Ride.cancelled
     [RideDay.Id(DayClass(day: at.date, classCode: inClass))].countCancelled(onDay: at.date, inClass: inClass)
