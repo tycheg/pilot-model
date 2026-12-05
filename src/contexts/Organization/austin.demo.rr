@@ -6,8 +6,10 @@
 # out-of-area bands, surcharges and surges, drivers with their documents
 # (on duty, to review, rejected), rides, riders with cards, points, promo
 # codes and vouchers, a business account with its members; the call
-# center's lines, queues and agents and a call an agent took. The demo
-# answers for Stripe, the robot and the PBX.
+# center's lines, queues and agents and a call an agent took; the
+# drivers' billing terms, the ledger's categories, work passes, a cashier
+# and a day of a cash desk, a driver's pass, fine, bonus and card top-up.
+# The demo answers for Stripe, the robot and the PBX.
 # reasonrd demo load "Fareline in Austin" --tenant demo --config engine.yaml
 
 test "Fareline in Austin"
@@ -286,6 +288,14 @@ test "Fareline in Austin"
     [Pricing.RateCard.Id("comfort")].Set(baseFare: 4.00, perMile: 2.00, perMinute: 0.40, minimumFare: 10.00).as(admin)
     [Pricing.RateCard.Id("xl")].Set(baseFare: 5.00, perMile: 2.50, perMinute: 0.45, minimumFare: 12.00).as(admin)
     [Pricing.RateCard.Id("van")].Set(baseFare: 6.00, perMile: 2.75, perMinute: 0.50, minimumFare: 15.00).as(admin)
+    # The drivers' billing terms (T6), before the drivers are approved: the
+    # commission of each class from a fare, the card fee, the balance limit
+    let terms = Billing.Terms.Id("terms")
+    [terms].SetCommission(classCode: "economy", percent: 20.00, minFare: 10.00).as(admin)
+    [terms].SetCommission(classCode: "comfort", percent: 18.00, minFare: 12.00).as(admin)
+    [terms].SetCommission(classCode: "xl", percent: 18.00, minFare: 15.00).as(admin)
+    [terms].SetCommission(classCode: "van", percent: 15.00, minFare: 20.00).as(admin)
+    [terms].SetTerms(cardFeePercent: 3.00, limit: -50.00).as(admin)
     for make in ["Toyota", "Honda", "Ford", "Chevrolet", "Hyundai", "Nissan", "Kia", "Tesla", "Chrysler"]
       let m = new Fleet.VehicleMake.Id
       [m].Add(makeName: make).as(admin)
@@ -647,3 +657,41 @@ test "Fareline in Austin"
     [caller].HungUp().as(pbx)
     [Telephony.Agent.Id(mia)].EndShift().as(mia)
     [miaDesk].HungUp().as(pbx)
+    # Billing (T6): the ledger's categories and work passes; a cashier at
+    # the south base's desk takes the fourth driver's cash, pays some out,
+    # fines them and gives a bonus; the driver takes a day pass and tops up
+    # by card; the desk hands cash over to the bank.
+    let cashierRole = new Role.Id
+    let lucas = new Employee.Id
+    let cashIn = new Billing.LedgerCategory.Id
+    let cashOut = new Billing.LedgerCategory.Id
+    let fine = new Billing.LedgerCategory.Id
+    let bonus = new Billing.LedgerCategory.Id
+    let dayPass = new Billing.PassOffer.Id
+    let southDesk = Billing.CashDesk.Id(southBase)
+    let fourthAccount = Billing.Account.Id(fourthDriver)
+    let fourthCard = new Payments.Card.Id
+    let fourthTopUp = new Payments.TopUp.Id
+    [cashIn].Add(categoryName: "Cash deposit", isCash: true, credits: true).as(admin)
+    [cashOut].Add(categoryName: "Cash payout", isCash: true, debits: true).as(admin)
+    [fine].Add(categoryName: "Fine", debits: true).as(admin)
+    [bonus].Add(categoryName: "Bonus", credits: true).as(admin)
+    [new Billing.LedgerCategory.Id].Add(categoryName: "Correction", credits: true, debits: true).as(admin)
+    [dayPass].Add(offerName: "Day pass", offerHours: 12, offerPrice: 15.00, offerPercent: 5.00).as(admin)
+    [new Billing.PassOffer.Id].Add(offerName: "Week pass", offerHours: 168, offerPrice: 90.00, offerPercent: 0).as(admin)
+    [cashierRole].Define(
+      roleName: "Cashier",
+      rolePermissions: [Billing.CashDeskWork, Billing.DriverAccounts],
+      roleScopes: [],
+    ).as(admin)
+    [lucas].Enroll(employeeName: "Lucas Gray", toBase: southBase, withRoles: [cashierRole]).as(admin)
+    [southDesk].Deposit(driverId: fourthAccount, amount: 80.00, categoryId: cashIn, note: "Shift cash").as(lucas)
+    [southDesk].Payout(driverId: fourthAccount, amount: 20.00, categoryId: cashOut).as(lucas)
+    [fourthAccount].Debit(amount: 10.00, categoryId: fine, note: "Late to the airport").as(lucas)
+    [fourthAccount].Credit(amount: 5.00, categoryId: bonus, note: "Five-star week").as(lucas)
+    [fourthAccount].TakePass(offerId: dayPass).as(fourthDriver)
+    [fourthCard].AddDriverCard(paymentMethod: "pm_card_visa").as(fourthDriver)
+    [fourthCard].CardAttached(customer: "cus_demo_driver_4", cardBrand: "visa", cardLast4: "4242", expMonth: 12, expYear: 2030).as(stripe)
+    [fourthTopUp].Charge(topUpAmount: 40.00).as(fourthDriver)
+    [fourthTopUp].Charged(paymentIntent: "pi_demo_topup_4").as(stripe)
+    [southDesk].HandOver(amount: 50.00, note: "Bank of Texas").as(lucas)

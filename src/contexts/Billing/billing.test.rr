@@ -1392,3 +1392,53 @@ test "A cashier without the billing setup does not set the terms"
     [blTerms].SetTerms(cardFeePercent: 3.00, limit: 0).as(e1)
   then
     error(forbidden())
+
+test "The office lists the work passes"
+  given
+    [blDayPass].Add(offerName: "Day pass", offerHours: 12, offerPrice: 15.00, offerPercent: 5.00).as(admin)
+  when
+    PassOffer.Offers().as(admin)
+  then
+    contains(offerId: blDayPass, name: "Day pass", hours: 12, price: 15.00, percent: 5.00, archived: false)
+
+test "A work pass is archived: drivers are not offered it"
+  given
+    [blDayPass].Add(offerName: "Day pass", offerHours: 12, offerPrice: 15.00, offerPercent: 5.00).as(admin)
+  when
+    [blDayPass].Archive().as(admin)
+  then
+    PassOffer.Details(offerId: blDayPass).as(admin).matches(archived: true)
+    PassOffer.Find().as(admin).excludes(offerId: blDayPass)
+
+test "A work pass is restored"
+  given
+    [blDayPass].Add(offerName: "Day pass", offerHours: 12, offerPrice: 15.00, offerPercent: 5.00).as(admin)
+    [blDayPass].Archive().as(admin)
+  when
+    [blDayPass].Restore().as(admin)
+  then
+    PassOffer.Details(offerId: blDayPass).as(admin).matches(archived: false)
+
+test "A ledger category is archived"
+  given
+    [blCashIn].Add(categoryName: "Cash in", isCash: true, credits: true).as(admin)
+    [blCashOut].Add(categoryName: "Cash out", isCash: true, debits: true).as(admin)
+    [blFine].Add(categoryName: "Fine", debits: true).as(admin)
+    [blBonus].Add(categoryName: "Bonus", credits: true).as(admin)
+  when
+    [blFine].Archive().as(admin)
+  then
+    LedgerCategory.Details(categoryId: blFine).as(admin).matches(archived: true)
+    LedgerCategory.Find().as(admin).excludes(categoryId: blFine)
+
+test "A ledger category is restored"
+  given
+    [blCashIn].Add(categoryName: "Cash in", isCash: true, credits: true).as(admin)
+    [blCashOut].Add(categoryName: "Cash out", isCash: true, debits: true).as(admin)
+    [blFine].Add(categoryName: "Fine", debits: true).as(admin)
+    [blBonus].Add(categoryName: "Bonus", credits: true).as(admin)
+    [blFine].Archive().as(admin)
+  when
+    [blFine].Restore().as(admin)
+  then
+    LedgerCategory.Details(categoryId: blFine).as(admin).matches(archived: false)

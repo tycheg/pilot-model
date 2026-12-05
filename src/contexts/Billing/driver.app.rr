@@ -1,6 +1,7 @@
 # contexts/Billing/driver.app.rr
 
-## The driver's balance: the limit, the work pass, the ledger
+## The driver's balance: the limit, the work pass, the passes on offer,
+## the ledger
 @title("Balance")
 screen Balance
   Card(Account.Mine, live: true)
@@ -13,6 +14,11 @@ screen Balance
     Actions
       Edit(Account.TakePass, label: "Take a work pass")
       Confirm(Account.DropPass, label: "Give the pass up")
+  List(PassOffer.Offers, label: "Work passes")
+    name
+    hours
+    price
+    percent
   Table(Entry.MyLedger, live: true)
     Filters
       ofKind
