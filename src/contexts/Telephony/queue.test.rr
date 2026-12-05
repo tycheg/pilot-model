@@ -79,7 +79,13 @@ test "An agent who takes no bookings is not offered a stranger"
     Pbx.Setup(answering: [], busy: [], failing: [])
     [ann].StartShift().as(ann)
     [ann].GoAvailable().as(ann)
-    [ann].Settings(inQueue: bookingsQueue, takeBookings: false, takeRiders: true, takeDrivers: true, answerAutomatically: false).as(ann)
+    [ann].Settings(
+      inQueue: bookingsQueue,
+      takeBookings: false,
+      takeRiders: true,
+      takeDrivers: true,
+      answerAutomatically: false,
+    ).as(ann)
   when
     [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
   then
@@ -125,7 +131,13 @@ test "An agent who takes no riders with a ride is not rung by one"
       dropoffAddress: "Airport",
       vehicleClass: "economy",
     ).as(admin)
-    [ann].Settings(inQueue: bookingsQueue, takeBookings: true, takeRiders: false, takeDrivers: true, answerAutomatically: false).as(ann)
+    [ann].Settings(
+      inQueue: bookingsQueue,
+      takeBookings: true,
+      takeRiders: false,
+      takeDrivers: true,
+      answerAutomatically: false,
+    ).as(ann)
     [inbound].Parked(from: emmaPhone, to: lineNumber).as(pbx)
     [inbound].Answered().as(pbx)
   when
@@ -410,7 +422,13 @@ test "An agent who answers automatically talks to a stranger at once"
     Pbx.Setup(answering: [], busy: [], failing: [])
     [ann].StartShift().as(ann)
     [ann].GoAvailable().as(ann)
-    [ann].Settings(inQueue: bookingsQueue, takeBookings: true, takeRiders: true, takeDrivers: true, answerAutomatically: true).as(ann)
+    [ann].Settings(
+      inQueue: bookingsQueue,
+      takeBookings: true,
+      takeRiders: true,
+      takeDrivers: true,
+      answerAutomatically: true,
+    ).as(ann)
   when
     [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
   then
@@ -429,7 +447,13 @@ test "Automatic answer is not for a rider with a ride"
     Pbx.Setup(answering: [], busy: [], failing: [])
     [ann].StartShift().as(ann)
     [ann].GoAvailable().as(ann)
-    [ann].Settings(inQueue: bookingsQueue, takeBookings: true, takeRiders: true, takeDrivers: true, answerAutomatically: true).as(ann)
+    [ann].Settings(
+      inQueue: bookingsQueue,
+      takeBookings: true,
+      takeRiders: true,
+      takeDrivers: true,
+      answerAutomatically: true,
+    ).as(ann)
     [tEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [tRide].Book(
       riderName: "Emma Wilson",

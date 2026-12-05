@@ -77,14 +77,7 @@ aggregate Call
     if mine.phone == ""
       noPhone()
       return
-    ringFromApp(
-      who: who,
-      toPhone: mine.phone,
-      dialed: dialed,
-      why: Purpose.office,
-      otherName: "",
-      otherPhone: none,
-    )
+    ringFromApp(who: who, toPhone: mine.phone, dialed: dialed, why: Purpose.office, otherName: "", otherPhone: none)
 
   @title("Your ride has no driver yet")
   error noDriver

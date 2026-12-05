@@ -1,0 +1,252 @@
+# contexts/Telephony/setup.test.rr
+# The office sets the call center up: phone lines, queues and their
+# lines' rules, agents enlisted from the staff; what it sees of calls.
+
+test "The office adds a line"
+  when
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting, callsBack: true).as(admin)
+  then
+    PhoneLine.Details(lineId: austinLine).as(admin).matches(
+      lineName: "Austin",
+      lineNumber: lineNumber,
+      lineGreeting: greeting,
+      callsBack: true,
+    )
+    PhoneLine.Lines().as(admin).contains(lineId: austinLine, number: lineNumber)
+
+test "A line needs a name, a number and a greeting"
+  when
+    [austinLine].Add(lineName: " ", lineNumber: "512", lineGreeting: "").as(admin)
+  then
+    error(nameRequired())
+    error(badNumber())
+    error(greetingRequired())
+
+test "Two lines do not share a number"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+  when
+    [driversLine].Add(lineName: "Drivers", lineNumber: lineNumber, lineGreeting: "Drivers' line.").as(admin)
+  then
+    error(numberTaken())
+
+test "The office changes a line"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+  when
+    [austinLine].Change(
+      lineName: "Austin bookings",
+      lineNumber: lineNumber,
+      lineGreeting: "Welcome to Fareline.",
+    ).as(admin)
+  then
+    PhoneLine.Details(lineId: austinLine).as(admin).matches(
+      lineName: "Austin bookings",
+      lineGreeting: "Welcome to Fareline.",
+    )
+
+test "A line not found is not changed"
+  when
+    [austinLine].Change(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+  then
+    error(notFound())
+
+test "An archived line is not offered to queues"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [austinLine].Archive().as(admin)
+  when
+    PhoneLine.Find().as(admin)
+  then
+    excludes(lineId: austinLine)
+
+test "A line not found has no details"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+  when
+    PhoneLine.Details(lineId: driversLine).as(admin)
+  then
+    error(notFound())
+
+test "The office adds a queue with its lines"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+  when
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: false)],
+      takeDrivers: false,
+      answerAutomatically: true,
+    ).as(admin)
+  then
+    CallQueue.Details(queueId: bookingsQueue).as(admin).matches(
+      queueName: "Bookings",
+      takeDrivers: false,
+      answerAutomatically: true,
+    )
+    CallQueue.Queues().as(admin).contains(queueId: bookingsQueue, lines: 1)
+    CallQueue.Find().as(admin).contains(queueId: bookingsQueue, name: "Bookings")
+
+test "A queue needs a name"
+  when
+    [bookingsQueue].Add(queueName: "", queueLines: []).as(admin)
+  then
+    error(nameRequired())
+
+test "Two queues do not share a name"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+  when
+    [dispatchQueue].Add(queueName: "Bookings", queueLines: []).as(admin)
+  then
+    error(nameTaken())
+
+test "The office changes a queue's lines: agents take its calls then"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(queueName: "Bookings", queueLines: []).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    Pbx.Setup(answering: [], busy: [], failing: [])
+    [ann].StartShift().as(ann)
+    [ann].GoAvailable().as(ann)
+    [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
+    [inbound].Answered().as(pbx)
+  when
+    [bookingsQueue].Change(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+    ).as(admin)
+  then
+    Agent.MyDesk().as(ann).matches(desk: ringing)
+
+test "A queue not found is not changed"
+  when
+    [bookingsQueue].Change(queueName: "Bookings", queueLines: []).as(admin)
+  then
+    error(notFound())
+
+test "A queue not found has no details"
+  when
+    CallQueue.Details(queueId: bookingsQueue).as(admin)
+  then
+    error(notFound())
+
+test "The office enlists an employee as an agent"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+  when
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+  then
+    Agent.Details(agentId: ann).as(admin).matches(
+      agentName: "Ann Baker",
+      agentExtension: "1001",
+      queueName: "Bookings",
+      enlisted: true,
+    )
+    Agent.Agents().as(admin).contains(agentId: ann, extension: "1001", desk: offline)
+    Agent.Find().as(admin).contains(agentId: ann, name: "Ann Baker")
+
+test "An agent's name follows the employee's"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+  when
+    [e1].Rename(employeeName: "Ann Carter").as(admin)
+  then
+    Agent.Details(agentId: ann).as(admin).matches(agentName: "Ann Carter")
+
+test "A reinstated employee may take calls again"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    [e1].Dismiss().as(admin)
+  when
+    [e1].Reinstate().as(admin)
+  then
+    Agent.Details(agentId: ann).as(admin).matches(employed: true)
+
+test "An agent not found is not enlisted"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+  when
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+  then
+    error(notFound())
+
+test "An agent not found has no details"
+  when
+    Agent.Details(agentId: ann).as(admin)
+  then
+    error(notFound())
+
+test "Without a desk an agent sees an empty one"
+  when
+    Agent.MyDesk().as(ann)
+  then
+    matches(desk: offline, enlisted: false)
+
+test "The calls by status"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
+    [inbound].Answered().as(pbx)
+  when
+    Call.Calls(withStatus: CallStatus.queued).as(admin)
+  then
+    contains(phone: strangerPhone, lineName: "Austin")
+
+test "A call not found has no card"
+  when
+    Call.Details(callId: new Call.Id).as(admin)
+  then
+    error(notFound())
+
+test "The call center shows the calls waiting and the agents free"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    Pbx.Setup(answering: [], busy: [], failing: [])
+    [ann].StartShift().as(ann)
+    [ann].GoAvailable().as(ann)
+    [ann].GoAway().as(ann)
+    [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
+    [inbound].Answered().as(pbx)
+  when
+    CallCenter.Now().as(ann)
+  then
+    matches(waiting: 1, free: 0)

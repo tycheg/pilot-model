@@ -862,6 +862,137 @@ test "Handing off needs two parties"
   then
     error(wrongState(machine: "desk", current: "talking"))
 
+test "An agent who dialed when away and got no answer is away again"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    Pbx.Setup(answering: [], busy: [], failing: [])
+    [ann].StartShift().as(ann)
+    [ann].Dial(number: strangerPhone).as(ann)
+  when
+    clock(+16s)
+  then
+    Agent.MyDesk().as(ann).matches(desk: away)
+
+test "A call that came while the agent dialed rings when the dialing ends"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    Pbx.Setup(answering: [], busy: [], failing: [])
+    [ann].StartShift().as(ann)
+    [ann].GoAvailable().as(ann)
+    [ann].Dial(number: mariaPhone).as(ann)
+    [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
+    [inbound].Answered().as(pbx)
+  when
+    [Channel.Id("dial-" + mariaPhone)].HungUp(busy: true).as(pbx)
+  then
+    Agent.MyDesk().as(ann).matches(desk: ringing)
+
+test "The softphone hangs up while a second party is dialed: both are hung up"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    Pbx.Setup(answering: [], busy: [], failing: [])
+    [ann].StartShift().as(ann)
+    [ann].GoAvailable().as(ann)
+    [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
+    [ann].Answer().as(ann)
+    [ann].Dial(number: mariaPhone).as(ann)
+  when
+    [annDesk].HungUp().as(pbx)
+  then
+    request(Pbx.hangup(channelId: inbound))
+    request(Pbx.hangup(channelId: Channel.Id("dial-" + mariaPhone)))
+    Agent.MyDesk().as(ann).matches(desk: offline)
+
+test "An agent who was away before the conference is away after the hand-off"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    Pbx.Setup(answering: [strangerPhone], busy: [], failing: [])
+    [ann].StartShift().as(ann)
+    [ann].Dial(number: strangerPhone).as(ann)
+    [ann].Dial(number: mariaPhone).as(ann)
+    [Channel.Id("dial-" + mariaPhone)].Answered().as(pbx)
+    [ann].HandOff().as(ann)
+  when
+    [Channel.Id("dial-" + strangerPhone)].Joined(room: "call", memberId: "9").as(pbx)
+  then
+    Agent.MyDesk().as(ann).matches(desk: away)
+
+test "A call that came during a hand-off rings when it is done"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    Pbx.Setup(answering: [], busy: [], failing: [])
+    [ann].StartShift().as(ann)
+    [ann].GoAvailable().as(ann)
+    [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
+    [ann].Answer().as(ann)
+    [ann].Dial(number: mariaPhone).as(ann)
+    [Channel.Id("dial-" + mariaPhone)].Answered().as(pbx)
+    [ann].HandOff().as(ann)
+    [second].Parked(from: "+15125550178", to: lineNumber).as(pbx)
+    [second].Answered().as(pbx)
+  when
+    [inbound].Joined(room: "call", memberId: "9").as(pbx)
+  then
+    Agent.MyDesk().as(ann).matches(desk: ringing)
+
+test "The softphone hangs up during a hand-off"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    Pbx.Setup(answering: [], busy: [], failing: [])
+    [ann].StartShift().as(ann)
+    [ann].GoAvailable().as(ann)
+    [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
+    [ann].Answer().as(ann)
+    [ann].Dial(number: mariaPhone).as(ann)
+    [Channel.Id("dial-" + mariaPhone)].Answered().as(pbx)
+    [ann].HandOff().as(ann)
+  when
+    [annDesk].HungUp().as(pbx)
+  then
+    Agent.MyDesk().as(ann).matches(desk: offline)
+
 test "The PBX uploads a recording"
   given
     [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)

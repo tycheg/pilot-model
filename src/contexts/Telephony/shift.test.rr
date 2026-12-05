@@ -269,7 +269,13 @@ test "An agent works only in the queues the office gave them"
     Pbx.Setup(answering: [], busy: [], failing: [])
     [dispatchQueue].Add(queueName: "Dispatch", queueLines: [], takeDrivers: true).as(admin)
   when
-    [ann].Settings(inQueue: dispatchQueue, takeBookings: true, takeRiders: true, takeDrivers: true, answerAutomatically: false).as(ann)
+    [ann].Settings(
+      inQueue: dispatchQueue,
+      takeBookings: true,
+      takeRiders: true,
+      takeDrivers: true,
+      answerAutomatically: false,
+    ).as(ann)
   then
     error(notInQueue())
 
@@ -285,6 +291,18 @@ test "An agent chooses the calls they take"
     [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
     Pbx.Setup(answering: [], busy: [], failing: [])
   when
-    [ann].Settings(inQueue: bookingsQueue, takeBookings: false, takeRiders: true, takeDrivers: false, answerAutomatically: true).as(ann)
+    [ann].Settings(
+      inQueue: bookingsQueue,
+      takeBookings: false,
+      takeRiders: true,
+      takeDrivers: false,
+      answerAutomatically: true,
+    ).as(ann)
   then
-    Agent.MyDesk().as(ann).matches(bookings: false, riders: true, drivers: false, autoAnswer: true, queueName: "Bookings")
+    Agent.MyDesk().as(ann).matches(
+      bookings: false,
+      riders: true,
+      drivers: false,
+      autoAnswer: true,
+      queueName: "Bookings",
+    )

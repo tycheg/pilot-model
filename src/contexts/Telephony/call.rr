@@ -106,7 +106,7 @@ aggregate Call
     confirmCancel: [ending, queued, ended],
     withDriverMenu: [connecting, queued, ended],
     driverMenu: [connecting, queued, ended],
-    calling: [incoming, riderMenu, withDriverMenu, driverMenu, queued, connecting, ended],
+    calling: [riderMenu, withDriverMenu, driverMenu, queued, connecting, ended],
     queued: [offered, ended],
     offered: [withAgent, queued, ended],
     withAgent: [queued, direct, ended],
