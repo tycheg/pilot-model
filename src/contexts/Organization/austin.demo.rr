@@ -644,7 +644,6 @@ test "Fareline in Austin"
     [caller].Answered().as(pbx)
     [Telephony.Agent.Id(mia)].Answer().as(mia)
     [caller].Joined(room: "agent-1001", memberId: "2").as(pbx)
-    clock(+2m)
     [caller].HungUp().as(pbx)
     [Telephony.Agent.Id(mia)].EndShift().as(mia)
     [miaDesk].HungUp().as(pbx)
