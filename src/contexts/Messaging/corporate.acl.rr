@@ -1,0 +1,9 @@
+# contexts/Messaging/corporate.acl.rr
+# A business account of Corporate and its contact: the same uuid.
+
+acl Corporate
+  on Corporate.BusinessAccount.opened
+    [Account.Id(id)].record(named: accountName, contact: contactEmail)
+
+  on Corporate.BusinessAccount.changed
+    [Account.Id(id)].record(named: accountName, contact: contactEmail)

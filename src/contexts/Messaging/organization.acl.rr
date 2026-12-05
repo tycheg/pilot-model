@@ -1,0 +1,38 @@
+# contexts/Messaging/organization.acl.rr
+# An employee is staff here, and may answer tickets; a base of Organization
+# is one announcements are for: the same uuid.
+
+acl Organization
+  ## An employee acts as staff here
+  actor Staff = Organization.Employee
+
+  ## The staff member's permissions and scopes are the employee's
+  query staffGrants(staff Staff.Id) RoleGrants
+    let g = Organization.Employee.grants(actorId: Organization.Employee.Id(staff))
+    return RoleGrants(permissions: g.permissions, scopes: g.scopes)
+
+  ## The staff member's name, for what they write
+  query staffName(staff Staff.Id) Name
+    let e = Organization.Employee.nameOf(employeeId: Organization.Employee.Id(staff))
+    return Name(name: e.name)
+
+  on Organization.Employee.joined
+    [Staff.Id(id)].record(named: employeeName)
+
+  on Organization.Employee.renamed
+    [Staff.Id(id)].record(named: employeeName)
+
+  on Organization.Employee.dismissed
+    [Staff.Id(id)].activate(flag: false)
+
+  on Organization.Employee.reinstated
+    [Staff.Id(id)].activate(flag: true)
+
+  on Organization.Base.opened
+    [Base.Id(id)].record(baseName: baseName)
+
+  on Organization.Base.changed
+    [Base.Id(id)].record(baseName: baseName)
+
+  on Organization.Base.archivedSet
+    [Base.Id(id)].archive(flag: flag)

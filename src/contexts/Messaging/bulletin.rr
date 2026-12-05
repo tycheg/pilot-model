@@ -1,0 +1,111 @@
+# contexts/Messaging/bulletin.rr
+
+value BulletinRow
+  bulletinId Bulletin.Id
+  postedAt timestamp
+  text string
+  important bool
+  byName string
+  archived bool
+
+value BulletinDetails
+  bulletinId Bulletin.Id
+  postedAt timestamp
+  bulletinText string
+  isImportant bool
+  byName string
+  archived bool
+
+## A bulletin to the agents (the legacy operator messages): a text, maybe
+## important, on the agents' board until archived
+aggregate Bulletin(Archivable<Staff>)
+  id uuid
+  text string
+  important bool
+  postedAt timestamp
+  byName string
+
+  index byArchivedPostedAt(archived, desc(postedAt))
+  index byArchivedImportantPostedAt(archived, desc(important), desc(postedAt))
+
+  ## Post a bulletin
+  @create
+  @title("Post a bulletin")
+  command(Staff, admin) Post(bulletinText string, isImportant bool?)
+    prepare
+      let by Name = staffName(staff: me)
+    if bulletinText.trim() == ""
+      textRequired()
+      return
+    posted(body: bulletinText.trim(), flag: isImportant ?? false, at: now, by: by.name)
+
+  ## Change the bulletin
+  @title("Change the bulletin")
+  command(Staff, admin) Change(bulletinText string, isImportant bool?)
+    if ![id]
+      notFound()
+      return
+    if bulletinText.trim() == ""
+      textRequired()
+      return
+    changed(body: bulletinText.trim(), flag: isImportant ?? false)
+
+  @title("Posted")
+  event posted(body string, flag bool, at timestamp, by string)
+    text = body
+    important = flag
+    postedAt = at
+    byName = by
+
+  @title("Changed")
+  event changed(body string, flag bool)
+    text = body
+    important = flag
+
+  @title("Write the bulletin")
+  error textRequired
+
+  ## The bulletins, newest first
+  query(Staff, admin) Bulletins(showArchived bool?, pageReq PageRequest) page<BulletinRow>
+    return [Bulletin]
+      .filter(archived: showArchived)
+      .sort(desc(postedAt))
+      .page(pageReq)
+      .select(BulletinRow(
+        bulletinId: id,
+        postedAt: postedAt,
+        text: text,
+        important: important,
+        byName: byName,
+        archived: archived,
+      ))
+
+  ## A bulletin
+  query(Staff, admin) Details(bulletinId Bulletin.Id) BulletinDetails
+    let b = [bulletinId]
+    if b == none
+      notFound()
+      return
+    return BulletinDetails(
+      bulletinId: bulletinId,
+      postedAt: b.postedAt,
+      bulletinText: b.text,
+      isImportant: b.important,
+      byName: b.byName,
+      archived: b.archived,
+    )
+
+  ## The agents' board: the important bulletins first, then the newest
+  query(Staff, admin) Board() list<BulletinRow>
+    return [Bulletin]
+      .where(archived == false)
+      .sort(desc(important), desc(postedAt))
+      .limit(20)
+      .select(BulletinRow(
+        bulletinId: id,
+        postedAt: postedAt,
+        text: text,
+        important: important,
+        byName: byName,
+        archived: archived,
+      ))

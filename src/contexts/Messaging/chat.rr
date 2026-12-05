@@ -1,0 +1,177 @@
+# contexts/Messaging/chat.rr
+
+value ChatRow
+  driverId Driver.Id
+  driverName string
+  lastText string
+  lastAt timestamp
+  unread int
+  sos bool
+
+value ChatDetails
+  driverId Driver.Id
+  driverName string
+  unread int
+  sos bool
+  messages int
+
+## My chat with the office
+value MyChatState
+  driverId Driver.Id
+  messages int
+  sos bool
+
+value MessageRow
+  messageId ChatMessage.Id
+  at timestamp
+  author string
+  text string
+  fromDriver bool
+  sos bool
+
+## A driver's chat with the office (the legacy chat rooms of drivers): the
+## driver writes from the app, an agent answers from the office; an SOS
+## puts the chat first until an agent resolves it.
+actor Driver
+  chatted bool
+  lastText string
+  lastAt timestamp
+  unread int
+  sos bool
+  messages int
+
+  index byChattedSosLastAt(chatted, desc(sos), desc(lastAt))
+
+  ## Write to the office
+  @title("Write to the office")
+  command(self) Write(text string)
+    if text.trim() == ""
+      textRequired()
+      return
+    post(isDriver: true, by: callSign + " " + name, body: text.trim(), isSos: false)
+
+  ## Ask the office for help at once
+  @title("SOS")
+  command(self) Sos(note string?)
+    post(isDriver: true, by: callSign + " " + name, body: ("SOS " + (note ?? "")).trim(), isSos: true)
+
+  ## Answer the driver
+  @title("Answer")
+  command(Staff, admin) Reply(text string)
+    prepare
+      let by Name = staffName(staff: me)
+    if ![id]
+      notFound()
+      return
+    if text.trim() == ""
+      textRequired()
+      return
+    post(isDriver: false, by: by.name, body: text.trim(), isSos: false)
+    officeWrote(byName: by.name, body: text.trim(), to: id)
+    push(title: by.name, body: text.trim(), link: "chat")
+
+  ## The SOS is taken care of
+  @when(sos: true)
+  @title("Resolve the SOS")
+  command(Staff, admin) Resolve()
+    resolved()
+
+  command post(isDriver bool, by string, body string, isSos bool)
+    [new ChatMessage.Id].record(driverId: id, isDriver: isDriver, by: by, body: body, isSos: isSos, when: now)
+    let count = 0
+    if isDriver
+      count = unread + 1
+    posted(by: by, body: body, count: count, urgent: sos || isSos, when: now)
+
+  notification officeWrote(byName string, body string)
+
+  @title("{by}: {body}")
+  event posted(by string, body string, count int, urgent bool, when timestamp)
+    chatted = true
+    lastText = body
+    lastAt = when
+    messages = messages + 1
+    unread = count
+    sos = urgent
+
+  @title("The SOS is resolved")
+  event resolved()
+    sos = false
+
+  @title("The driver is not found")
+  error notFound
+  @title("Write something")
+  error textRequired
+
+  ## The drivers' chats: an SOS first, then the latest
+  query(Staff, admin) Chats(pageReq PageRequest) page<ChatRow>
+    return [Driver]
+      .where(chatted == true)
+      .sort(desc(sos), desc(lastAt))
+      .page(pageReq)
+      .select(ChatRow(
+        driverId: id,
+        driverName: callSign + " " + name,
+        lastText: lastText,
+        lastAt: lastAt,
+        unread: unread,
+        sos: sos,
+      ))
+
+  ## A driver's chat
+  query(Staff, admin) ChatDetails(driverId Driver.Id) ChatDetails
+    let d = [driverId]
+    if d == none
+      notFound()
+      return
+    return ChatDetails(
+      driverId: driverId,
+      driverName: d.callSign + " " + d.name,
+      unread: d.unread,
+      sos: d.sos,
+      messages: d.messages,
+    )
+
+  ## My chat with the office
+  query(Driver) MyChatState() MyChatState
+    let d = [me]
+    return MyChatState(driverId: me, messages: d?.messages ?? 0, sos: d?.sos ?? false)
+
+## A message of a driver's chat
+aggregate ChatMessage
+  id uuid
+  driver Driver.Id?
+  at timestamp
+  author string
+  text string
+  fromDriver bool
+  sos bool
+
+  index byDriverAt(driver, desc(at))
+
+  command record(driverId Driver.Id, isDriver bool, by string, body string, isSos bool, when timestamp)
+    recorded(driverId: driverId, isDriver: isDriver, by: by, body: body, isSos: isSos, when: when)
+
+  event recorded(driverId Driver.Id, isDriver bool, by string, body string, isSos bool, when timestamp)
+    driver = driverId
+    fromDriver = isDriver
+    author = by
+    text = body
+    sos = isSos
+    at = when
+
+  ## A driver's chat, newest first
+  query(Staff, admin) Messages(driverId Driver.Id, pageReq PageRequest) page<MessageRow>
+    return [ChatMessage]
+      .where(driver == driverId)
+      .sort(desc(at))
+      .page(pageReq)
+      .select(MessageRow(messageId: id, at: at, author: author, text: text, fromDriver: fromDriver, sos: sos))
+
+  ## My chat with the office, newest first
+  query(Driver) MyChat(pageReq PageRequest) page<MessageRow>
+    return [ChatMessage]
+      .where(driver == me)
+      .sort(desc(at))
+      .page(pageReq)
+      .select(MessageRow(messageId: id, at: at, author: author, text: text, fromDriver: fromDriver, sos: sos))

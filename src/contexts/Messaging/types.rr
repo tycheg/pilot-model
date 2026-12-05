@@ -1,0 +1,16 @@
+# contexts/Messaging/types.rr
+
+## The kind of a device a push token is of
+enum Platform
+  android
+  ios
+  web
+
+## What an employee's roles give: permissions and granted scopes
+value RoleGrants
+  permissions set<Permission>
+  scopes set<Scope>
+
+## A name another context keeps
+value Name
+  name string

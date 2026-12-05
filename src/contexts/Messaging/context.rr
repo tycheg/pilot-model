@@ -1,3 +1,5 @@
 # contexts/Messaging
-# Announcements to drivers, chats, tickets, bulletins to agents and push
-# devices, over the systems Push, Sms and Mail. Stage T7.
+# Announcements to drivers, chats between drivers and the office, tickets
+# of riders and drivers, bulletins to agents, and the devices they reach,
+# over the systems Push, Sms and Mail (stage T7). The drivers, riders,
+# bases and business accounts are copies their contexts keep.

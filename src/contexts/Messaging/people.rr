@@ -1,0 +1,290 @@
+# contexts/Messaging/people.rr
+
+value BaseOption
+  baseId Base.Id
+  name string
+
+## A driver an announcement is fanned out to
+value DriverRef
+  driverId Driver.Id
+
+## Whom a message reaches: the name, and the device if any
+value Reach
+  name string
+  deviceToken string
+  platform Platform
+
+## My device
+value DriverDevice
+  driverId Driver.Id
+  registered bool
+  platform Platform?
+  since timestamp?
+
+## My device
+value RiderDevice
+  riderId Rider.Id
+  registered bool
+  platform Platform?
+  since timestamp?
+
+## A base of the company, which announcements are for
+aggregate Base
+  id uuid
+  name string
+  archived bool
+
+  index byArchivedName(archived, name)
+
+  command record(baseName string)
+    recorded(baseName: baseName)
+
+  command archive(flag bool)
+    archivedSet(flag: flag)
+
+  event recorded(baseName string)
+    name = baseName
+
+  event archivedSet(flag bool)
+    archived = flag
+
+  ## The names of bases, for an announcement: every base for none
+  query namesOf(baseIds set<Base.Id>) BaseNames
+    if baseIds.isEmpty
+      return BaseNames(names: "Every base")
+    let names = ""
+    for b in baseIds
+      let n = [b]?.name ?? ""
+      if n == ""
+        continue
+      if names != ""
+        names = names + ", "
+      names = names + n
+    return BaseNames(names: names)
+
+  ## The bases to pick for an announcement
+  query(Staff, admin) Find(text string?) list<BaseOption>
+    return [Base]
+      .where(archived == false)
+      .sort(name)
+      .limit(50)
+      .select(BaseOption(baseId: id, name: name))
+
+## A driver of Drivers once approved: the base, whether on duty
+## (Dispatch), and the device the app registered for pushes
+actor Driver
+  id uuid
+  name string
+  callSign string
+  base Base.Id?
+  enrolled bool
+  onDuty bool
+  deviceToken string
+  platform Platform
+  pushable bool
+  deviceSince timestamp?
+
+  index byEnrolledBase(enrolled, base)
+
+  ## Drivers approved the driver
+  command record(named string, sign string, atBase Base.Id?)
+    recorded(named: named, sign: sign, atBase: atBase)
+
+  command moveTo(atBase Base.Id?)
+    moved(atBase: atBase)
+
+  command duty(on bool)
+    dutySet(on: on)
+
+  ## Get notifications on this device
+  @title("Get notifications on this device")
+  command(self) RegisterDevice(token string, devicePlatform Platform?)
+    if token.trim() == ""
+      tokenRequired()
+      return
+    deviceSet(pushToken: token.trim(), kind: devicePlatform ?? Platform.web, at: now)
+
+  ## No more notifications on the device
+  @when(pushable: true)
+  @title("Stop notifications")
+  command(self) ForgetDevice()
+    deviceForgotten()
+
+  ## A push to the driver's device, if there is one
+  command push(title string, body string, link string)
+    if !pushable
+      return
+    Push.send(token: deviceToken, platform: platform, title: title, body: body, link: link)
+
+  ## An announcement for the driver: into the feed, then to the app on
+  ## duty or by push off duty
+  command announce(announcementId Announcement.Id, heading string, body string, inFeed bool)
+    if inFeed
+      [NewsItem.Id(NewsKey(announcement: announcementId, driver: id))].record(
+        announcementId: announcementId,
+        driverId: id,
+        heading: heading,
+        body: body,
+        when: now,
+      )
+    if onDuty
+      newsArrived(announcementId: announcementId, heading: heading, to: id)
+      return
+    push(title: heading, body: body, link: "news")
+
+  ## The office answered a ticket
+  command ticketAnswered(ticketId Ticket.Id, subject string, body string)
+    ticketNews(ticketId: ticketId, subject: subject, body: body, to: id)
+    push(title: subject, body: body, link: "ticket/" + string(ticketId))
+
+  notification newsArrived(announcementId Announcement.Id, heading string)
+  notification ticketNews(ticketId Ticket.Id, subject string, body string)
+
+  event recorded(named string, sign string, atBase Base.Id?)
+    name = named
+    callSign = sign
+    base = atBase
+    enrolled = true
+
+  event moved(atBase Base.Id?)
+    base = atBase
+
+  event dutySet(on bool)
+    onDuty = on
+
+  @title("Notifications on a {kind} device")
+  event deviceSet(pushToken string, kind Platform, at timestamp)
+    deviceToken = pushToken
+    platform = kind
+    pushable = true
+    deviceSince = at
+
+  @title("No more notifications")
+  event deviceForgotten()
+    deviceToken = ""
+    pushable = false
+    deviceSince = none
+
+  @title("Enter the device's token")
+  error tokenRequired
+
+  ## The drivers of the bases (every base for none) an announcement is for
+  query audience(bases set<Base.Id>?, pageReq PageRequest) page<DriverRef>
+    return [Driver]
+      .where(enrolled == true)
+      .filter(base: bases)
+      .page(pageReq)
+      .select(DriverRef(driverId: id))
+
+  ## Whether my device gets notifications
+  query(Driver) MyDevice() DriverDevice
+    let d = [me]
+    if d == none || !d.pushable
+      return DriverDevice(driverId: me, registered: false)
+    return DriverDevice(driverId: me, registered: true, platform: d.platform, since: d.deviceSince)
+
+  query baseOf(driverId Driver.Id) BaseRef
+    return BaseRef(baseId: [driverId]?.base)
+
+  query nameOf(driverId Driver.Id) Name
+    let d = [driverId]
+    if d == none
+      return Name(name: "")
+    return Name(name: d.callSign + " " + d.name)
+
+value BaseRef
+  baseId Base.Id?
+
+## A rider of Riders, and the device the app registered for pushes
+actor Rider
+  id uuid
+  name string
+  phone string
+  deviceToken string
+  platform Platform
+  pushable bool
+  deviceSince timestamp?
+
+  ## Riders signed the rider up
+  command record(named string, phoneNumber string)
+    recorded(named: named, phoneNumber: phoneNumber)
+
+  ## Get notifications on this device
+  @title("Get notifications on this device")
+  command(self) RegisterDevice(token string, devicePlatform Platform?)
+    if token.trim() == ""
+      tokenRequired()
+      return
+    deviceSet(pushToken: token.trim(), kind: devicePlatform ?? Platform.web, at: now)
+
+  ## No more notifications on the device
+  @when(pushable: true)
+  @title("Stop notifications")
+  command(self) ForgetDevice()
+    deviceForgotten()
+
+  ## A push to the rider's device, if there is one
+  command push(title string, body string, link string)
+    if !pushable
+      return
+    Push.send(token: deviceToken, platform: platform, title: title, body: body, link: link)
+
+  ## The office answered a ticket
+  command ticketAnswered(ticketId Ticket.Id, subject string, body string)
+    ticketNews(ticketId: ticketId, subject: subject, body: body, to: id)
+    push(title: subject, body: body, link: "ticket/" + string(ticketId))
+
+  notification ticketNews(ticketId Ticket.Id, subject string, body string)
+
+  event recorded(named string, phoneNumber string)
+    name = named
+    phone = phoneNumber
+
+  @title("Notifications on a {kind} device")
+  event deviceSet(pushToken string, kind Platform, at timestamp)
+    deviceToken = pushToken
+    platform = kind
+    pushable = true
+    deviceSince = at
+
+  @title("No more notifications")
+  event deviceForgotten()
+    deviceToken = ""
+    pushable = false
+    deviceSince = none
+
+  @title("Enter the device's token")
+  error tokenRequired
+
+  ## Whether my device gets notifications
+  query(Rider) MyDevice() RiderDevice
+    let r = [me]
+    if r == none || !r.pushable
+      return RiderDevice(riderId: me, registered: false)
+    return RiderDevice(riderId: me, registered: true, platform: r.platform, since: r.deviceSince)
+
+  query nameOf(riderId Rider.Id) Name
+    return Name(name: [riderId]?.name ?? "")
+
+## A business account of Corporate: whom its rides are mailed to
+aggregate Account
+  id uuid
+  name string
+  email string
+
+  command record(named string, contact string)
+    recorded(named: named, contact: contact)
+
+  ## A work ride of the account is completed
+  command rideDone(riderName string, pickup string, dropoff string, fare decimal, at timestamp)
+    if email == ""
+      return
+    Mail.send(
+      to: email,
+      subject: "Fareline: a work ride of " + name,
+      text: "{riderName} rode from {pickup} to {dropoff} on {at}: {fare}.",
+    )
+
+  event recorded(named string, contact string)
+    name = named
+    email = contact

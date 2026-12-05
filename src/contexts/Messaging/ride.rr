@@ -1,0 +1,44 @@
+# contexts/Messaging/ride.rr
+
+## What a ride's rider hears of it: a rider of the app by push, one who
+## booked by phone by text message — the driver on the way and their
+## arrival (the legacy notification call); a business account's work ride,
+## completed, is mailed to its contact
+aggregate RideNotice
+  id uuid
+  rider Rider.Id?
+  phone string
+  account Account.Id?
+  riderName string
+  pickup string
+  dropoff string
+
+  command book(customerId Rider.Id?, phoneNumber string, named string, from string, to string, accountId Account.Id?)
+    booked(customerId: customerId, phoneNumber: phoneNumber, named: named, from: from, to: to, accountId: accountId)
+
+  command driverOnWay(driverName string)
+    tell(title: "Your driver is on the way", text: "{driverName} is coming to {pickup}.")
+
+  command driverHere()
+    tell(title: "Your driver is here", text: "Your driver is waiting at {pickup}.")
+
+  command done(fare decimal, at timestamp)
+    let a = account
+    if a != none
+      [a].rideDone(riderName: riderName, pickup: pickup, dropoff: dropoff, fare: fare, at: at)
+
+  command tell(title string, text string)
+    let r = rider
+    if r != none
+      [r].push(title: title, body: text, link: "ride/" + string(id))
+      return
+    if phone != ""
+      Sms.send(phone: phone, text: "Fareline: " + text)
+
+  event booked(customerId Rider.Id?, phoneNumber string, named string, from string, to string, accountId Account.Id?)
+    rider = customerId
+    phone = phoneNumber
+    riderName = named
+    pickup = from
+    dropoff = to
+    account = accountId
