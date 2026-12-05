@@ -1,0 +1,29 @@
+# contexts/Messaging/fixtures.test.rr
+# Names the tests of Messaging and of the robot's contract share: two
+# drivers (Maria at the North Lamar base, James at South Congress), a
+# rider, an announcement, a topic, a ticket, a bulletin, a support role
+# for the employees e1 and e2 of Organization's fixtures, and a vehicle.
+
+let msMaria = new Drivers.Driver.Id
+let msJames = new Drivers.Driver.Id
+let msMariaUnit = Dispatch.Unit.Id(msMaria)
+let msJamesUnit = Dispatch.Unit.Id(msJames)
+let msSophia = new Riders.Rider.Id
+let msNews = new Announcement.Id
+let msLost = new Topic.Id
+let msPayments = new Topic.Id
+let msTicket = new Ticket.Id
+let msBulletin = new Bulletin.Id
+let msSupport = new Organization.Role.Id
+let msRide = new Booking.Ride.Id
+let msJob = Dispatch.Job.Id(msRide)
+let msEconomy = Pricing.RateCard.Id("economy")
+let msToyota = new Fleet.VehicleMake.Id
+let msCamry = new Fleet.VehicleModel.Id
+let msWhite = new Fleet.VehicleColor.Id
+let msEconomyClass = new Fleet.VehicleClass.Id
+let msCar = new Fleet.Vehicle.Id
+let msAcme = new Corporate.BusinessAccount.Id
+let msInvite = new Corporate.MemberInvitation.Id
+let msHenry = new Auth.User.Id
+let msMia = new Riders.Rider.Id
