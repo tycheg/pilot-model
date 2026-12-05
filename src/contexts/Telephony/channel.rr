@@ -77,6 +77,26 @@ aggregate Channel
     [call]?.hungUp(channelId: id, busy: busy ?? false)
     [agent]?.deskHungUp(channelId: id)
 
+  ## An agent holds, resumes or hangs up the channel's party: the call
+  ## checks the agent has it
+  command holdFor(agentId Agent.Id)
+    if call == none
+      notInConversation()
+      return
+    [call]?.hold(agentId: agentId)
+
+  command resumeFor(agentId Agent.Id)
+    if call == none
+      notInConversation()
+      return
+    [call]?.resume(agentId: agentId)
+
+  command dropFor(agentId Agent.Id)
+    if call == none
+      notInConversation()
+      return
+    [call]?.dropBy(agentId: agentId)
+
   ## The channel now belongs to another call: the rider and the driver
   ## an agent left talking
   command moveTo(callId Call.Id)
@@ -100,3 +120,6 @@ aggregate Channel
 
   event moved(callId Call.Id)
     call = callId
+
+  @title("This party is not in the conversation")
+  error notInConversation

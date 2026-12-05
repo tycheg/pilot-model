@@ -1,0 +1,290 @@
+# contexts/Telephony/shift.test.rr
+# An agent's shift: the softphone rung into the agent's conference, away
+# and available, the end of the shift; enlisting and settings.
+
+test "An agent starts the shift: the PBX rings the softphone"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+  when
+    [ann].StartShift().as(ann)
+  then
+    request(Pbx.ringAgent(agentId: ann, extension: "1001"))
+    Agent.MyDesk().as(ann).matches(desk: starting)
+
+test "The softphone in the agent's conference starts the shift, away"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    [ann].StartShift().as(ann)
+    [annDesk].Originated(agentId: ann).as(pbx)
+    [annDesk].Answered().as(pbx)
+  when
+    [annDesk].Joined(room: "agent-1001", memberId: "7").as(pbx)
+  then
+    Agent.MyDesk().as(ann).matches(desk: away, extension: "1001", queueName: "Bookings")
+
+test "A softphone that does not answer in 10 seconds ends the shift"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    [ann].StartShift().as(ann)
+  when
+    clock(+11s)
+  then
+    Agent.MyDesk().as(ann).matches(desk: offline, notice: "The softphone did not answer")
+
+test "A softphone that hangs up while starting ends the shift"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    [ann].StartShift().as(ann)
+    [annDesk].Originated(agentId: ann).as(pbx)
+  when
+    [annDesk].HungUp().as(pbx)
+  then
+    Agent.MyDesk().as(ann).matches(desk: offline, notice: "The softphone hung up")
+
+test "A softphone the PBX cannot ring ends the shift"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    [ann].StartShift().as(ann)
+  when
+    [ann].SoftphoneFailed(cause: "USER_NOT_REGISTERED").as(pbx)
+  then
+    Agent.MyDesk().as(ann).matches(desk: offline, notice: "The softphone could not be rung: USER_NOT_REGISTERED")
+
+test "An employee the office has not enlisted does not start a shift"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+  when
+    [ann].StartShift().as(ann)
+  then
+    error(notEnlisted())
+
+test "A dismissed employee does not start a shift"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    [e1].Dismiss().as(admin)
+  when
+    [ann].StartShift().as(ann)
+  then
+    error(notEnlisted())
+
+test "With the softphone on, the shift starts at once"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    Pbx.Setup(answering: [], busy: [], failing: [])
+  when
+    [ann].StartShift().as(ann)
+  then
+    Agent.MyDesk().as(ann).matches(desk: away)
+
+test "Away, the agent takes calls"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    Pbx.Setup(answering: [], busy: [], failing: [])
+    [ann].StartShift().as(ann)
+  when
+    [ann].GoAvailable().as(ann)
+  then
+    Agent.MyDesk().as(ann).matches(desk: available)
+    CallCenter.Now().as(admin).matches(free: 1)
+
+test "Away for 15 minutes, the shift ends"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    Pbx.Setup(answering: [], busy: [], failing: [])
+    [ann].StartShift().as(ann)
+  when
+    clock(+16m)
+  then
+    request(Pbx.hangup(channelId: annDesk))
+    Agent.MyDesk().as(ann).matches(desk: offline, notice: "Away for 15 minutes")
+
+test "The softphone hangs up when away: the shift ends"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    Pbx.Setup(answering: [], busy: [], failing: [])
+    [ann].StartShift().as(ann)
+  when
+    [annDesk].HungUp().as(pbx)
+  then
+    Agent.MyDesk().as(ann).matches(desk: offline)
+
+test "Available, the agent steps away"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    Pbx.Setup(answering: [], busy: [], failing: [])
+    [ann].StartShift().as(ann)
+    [ann].GoAvailable().as(ann)
+  when
+    [ann].GoAway().as(ann)
+  then
+    Agent.MyDesk().as(ann).matches(desk: away)
+    CallCenter.Now().as(admin).matches(free: 0)
+
+test "The softphone hangs up when available: the agent takes no more calls"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    Pbx.Setup(answering: [], busy: [], failing: [])
+    [ann].StartShift().as(ann)
+    [ann].GoAvailable().as(ann)
+  when
+    [annDesk].HungUp().as(pbx)
+  then
+    Agent.MyDesk().as(ann).matches(desk: offline)
+    CallCenter.Now().as(admin).matches(free: 0)
+
+test "The agent ends the shift"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    Pbx.Setup(answering: [], busy: [], failing: [])
+    [ann].StartShift().as(ann)
+    [ann].GoAvailable().as(ann)
+  when
+    [ann].EndShift().as(ann)
+  then
+    request(Pbx.hangup(channelId: annDesk))
+    Agent.MyDesk().as(ann).matches(desk: offline, notice: "Ended the shift")
+
+test "An agent needs an extension of digits and a queue"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+  when
+    [ann].Enlist(agentExtension: "10a", agentQueues: []).as(admin)
+  then
+    error(badExtension())
+    error(queueRequired())
+
+test "An agent works only in the queues the office gave them"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    Pbx.Setup(answering: [], busy: [], failing: [])
+    [dispatchQueue].Add(queueName: "Dispatch", queueLines: [], takeDrivers: true).as(admin)
+  when
+    [ann].Settings(inQueue: dispatchQueue, takeBookings: true, takeRiders: true, takeDrivers: true, answerAutomatically: false).as(ann)
+  then
+    error(notInQueue())
+
+test "An agent chooses the calls they take"
+  given
+    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
+    [bookingsQueue].Add(
+      queueName: "Bookings",
+      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
+      takeDrivers: true,
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
+    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+    Pbx.Setup(answering: [], busy: [], failing: [])
+  when
+    [ann].Settings(inQueue: bookingsQueue, takeBookings: false, takeRiders: true, takeDrivers: false, answerAutomatically: true).as(ann)
+  then
+    Agent.MyDesk().as(ann).matches(bookings: false, riders: true, drivers: false, autoAnswer: true, queueName: "Bookings")

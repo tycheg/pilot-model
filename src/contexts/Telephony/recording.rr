@@ -8,11 +8,12 @@ value RecordingRow
   seconds int
   audio file?
 
-## A recording of a conversation at an agent's desk: the PBX records the
-## agent's conference from the first party's joining to the end of the
-## conversation, then uploads the file.
+## A recording of a conversation at an agent's desk, named after the
+## party's channel and the agent's extension: the PBX records the agent's
+## conference from the party's joining to the end of the conversation,
+## then uploads the file.
 aggregate Recording
-  id uuid
+  id string
   agent Agent.Id?
   call Call.Id?
   conference string

@@ -260,31 +260,22 @@ actor Agent
   ## A party hears nothing and is not heard
   @when(talking, adding, conference)
   @title("Hold")
-  command(self) Hold(callId Call.Id)
-    if !(callId in parties)
-      notInConversation()
-      return
-    [callId].hold()
-    held(callId: callId)
+  command(self) Hold(channelId Channel.Id)
+    [channelId].holdFor(agentId: id)
+    held(channelId: channelId)
 
   ## The party is back in the conversation
   @when(talking, adding, conference)
   @title("Resume")
-  command(self) Resume(callId Call.Id)
-    if !(callId in parties)
-      notInConversation()
-      return
-    [callId].resume()
-    resumed(callId: callId)
+  command(self) Resume(channelId Channel.Id)
+    [channelId].resumeFor(agentId: id)
+    resumed(channelId: channelId)
 
   ## Take a party out of the conversation: their phone hangs up
   @when(talking, adding, conference)
   @title("Hang up the party")
-  command(self) Drop(callId Call.Id)
-    if !(callId in parties) && callId != dialed
-      notInConversation()
-      return
-    [callId].drop()
+  command(self) Drop(channelId Channel.Id)
+    [channelId].dropFor(agentId: id)
 
   ## Leave the first party and the second talking to each other: a rider
   ## and their driver
@@ -358,6 +349,12 @@ actor Agent
       Pbx.hangup(channelId: channel)
     wentOffline(why: why)
 
+  ## The PBX could not ring the softphone: not registered, a failure
+  @when(starting)
+  @title("The softphone could not be rung: {cause}")
+  command(pbx) SoftphoneFailed(cause string)
+    shiftOver(why: "The softphone could not be rung: " + cause)
+
   ## The softphone did not join in time
   command notStarted()
     shiftOver(why: "The softphone did not answer")
@@ -395,18 +392,18 @@ actor Agent
 
   ## A caller is in the conference: the conversation and its recording
   ## start
-  command partyJoined(callId Call.Id)
+  command partyJoined(callId Call.Id, channelId Channel.Id)
     if desk == DeskStatus.ringing && offered == callId
-      let r = new Recording.Id
+      let r = Recording.Id(string(channelId) + "@" + extension)
       [r].start(agentId: id, callId: callId, room: room())
       talkingTo(callId: callId, recordingId: r, at: now)
 
   ## A dialed party answered
-  command partyAnswered(callId Call.Id)
+  command partyAnswered(callId Call.Id, channelId Channel.Id)
     if callId != dialed
       return
     if desk == DeskStatus.dialing
-      let r = new Recording.Id
+      let r = Recording.Id(string(channelId) + "@" + extension)
       [r].start(agentId: id, callId: callId, room: room())
       dialedAnswered(callId: callId, recordingId: r, at: now)
     if desk == DeskStatus.adding
@@ -677,11 +674,11 @@ actor Agent
     parties = []
 
   @title("Put a party on hold")
-  event held(callId Call.Id)
+  event held(channelId Channel.Id)
     notice = ""
 
   @title("Took a party off hold")
-  event resumed(callId Call.Id)
+  event resumed(channelId Channel.Id)
     notice = ""
 
   @title("Confirmed the automatic answer")

@@ -20,7 +20,9 @@ external(pbx) Pbx
   request hangup(channelId Channel.Id)
   ## Take a channel out of a conference and park it
   request park(channelId Channel.Id)
-  ## Ring the agent's softphone into the agent's conference
+  ## Ring the agent's softphone into the agent's conference; the softphone's
+  ## channel is reported with Channel.Originated, a failure with
+  ## Agent.SoftphoneFailed
   request ringAgent(agentId Agent.Id, extension string, conference string)
   ## Dial a phone into a conference for a call
   request dial(callId Call.Id, @personal phone string?, callerId string, conference string)

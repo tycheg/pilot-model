@@ -204,7 +204,7 @@ aggregate Call
             atOffice()
             welcome()
       withAgent
-        [agent]?.partyAnswered(callId: id)
+        [agent]?.partyAnswered(callId: id, channelId: channelId)
       else
         return
     callerAnswered()
@@ -332,7 +332,7 @@ aggregate Call
       return
     if status == CallStatus.offered && channelId == channel
       withAgent(at: now)
-      [agent]?.partyJoined(callId: id)
+      [agent]?.partyJoined(callId: id, channelId: channelId)
       return
     if status == CallStatus.direct && channelId == channel && room == room()
       [agent]?.handedOver(callId: id)
@@ -452,15 +452,24 @@ aggregate Call
     handed(peerChannel: peerChannel, otherName: otherName, at: now)
 
   ## The agent holds the party: they hear nothing and are not heard
-  @when(withAgent)
-  command hold()
-    if channel != none
-      Pbx.hold(channelId: channel)
+  command hold(agentId Agent.Id)
+    if status != CallStatus.withAgent || agent != agentId || channel == none
+      notInConversation()
+      return
+    Pbx.hold(channelId: channel)
 
-  @when(withAgent)
-  command resume()
-    if channel != none
-      Pbx.resume(channelId: channel)
+  command resume(agentId Agent.Id)
+    if status != CallStatus.withAgent || agent != agentId || channel == none
+      notInConversation()
+      return
+    Pbx.resume(channelId: channel)
+
+  ## The agent takes the party out of the conversation
+  command dropBy(agentId Agent.Id)
+    if status != CallStatus.withAgent || agent != agentId || channel == none
+      notInConversation()
+      return
+    Pbx.hangup(channelId: channel)
 
   ## An agent dials a party
   command dialOut(
@@ -749,6 +758,8 @@ aggregate Call
 
   @title("The call is not found")
   error notFound
+  @title("This party is not in the conversation")
+  error notInConversation
 
   ## Who is calling, by the phone: a driver, else a rider, and the menu
   ## their ride gives
