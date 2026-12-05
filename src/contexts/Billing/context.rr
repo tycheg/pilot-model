@@ -1,3 +1,5 @@
 # contexts/Billing
-# The drivers' ledger: top-ups, cash payouts, fines, commissions, work
-# passes and the cash desk. Stage T6.
+# The drivers' ledger (stage T6): each completed ride's earnings and the
+# company's commission, card top-ups, cash deposits and payouts at a base's
+# cash desk, fines and bonuses, work passes that replace the commission
+# for a number of hours, and the balance below which a driver may not work.

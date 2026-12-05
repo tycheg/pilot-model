@@ -19,12 +19,14 @@ value CardMethod
   method string
   label string
 
-## A rider's card, saved to their Stripe customer. The card form gives a
-## payment method; Stripe attaches it and tells the brand and the last
-## digits, or declines it. The first card a rider saves pays their rides.
+## A rider's or a driver's card, saved to their Stripe customer. The card
+## form gives a payment method; Stripe attaches it and tells the brand and
+## the last digits, or declines it. The first card a rider saves pays their
+## rides; the first a driver saves tops their balance up.
 aggregate Card
   id uuid
   rider Rider.Id?
+  driver Driver.Id?
   method string
   brand string
   last4 string
@@ -41,6 +43,7 @@ aggregate Card
 
   index byRider(rider, desc(addedAt))
   index byRiderStatus(rider, status, desc(addedAt))
+  index byDriver(driver, desc(addedAt))
 
   ## Save a card made by the card form
   @create
@@ -54,15 +57,32 @@ aggregate Card
     adding(owner: me, paymentMethod: paymentMethod, at: now)
     Stripe.attachCard(cardId: id, customer: w.customer, riderId: me, paymentMethod: paymentMethod)
 
+  ## Save a driver's card made by the card form
+  @create
+  @title("Add a card")
+  command(Driver) AddDriverCard(paymentMethod string)
+    prepare
+      let w Wallet = Driver.walletOf(driverId: me)
+    if !paymentMethod.matches("pm_[A-Za-z0-9_]{{3,60}}")
+      badMethod()
+      return
+    driverAdding(owner: me, paymentMethod: paymentMethod, at: now)
+    Stripe.attachCard(cardId: id, customer: w.customer, driverId: me, paymentMethod: paymentMethod)
+
   ## Stripe saved the card
   @when(adding)
   @title("Stripe saved the {cardBrand} card ending in {cardLast4}")
   command(stripe) CardAttached(customer string, cardBrand string, cardLast4 string, expMonth int, expYear int)
-    let owner = rider
-    if owner == none
+    if rider == none && driver == none
       return
     attached(cardBrand: cardBrand, cardLast4: cardLast4, expiry: string(expMonth) + "/" + string(expYear % 100))
-    [owner].cardSaved(customerId: customer, cardId: id)
+    # The owner's wallet is made by its first card: a call, not ?.
+    let r = rider
+    if r != none
+      [r].cardSaved(customerId: customer, cardId: id)
+    let d = driver
+    if d != none
+      [d].cardSaved(customerId: customer, cardId: id)
 
   ## Stripe declined the card
   @when(adding)
@@ -76,9 +96,10 @@ aggregate Card
   ## Remove the card: it pays no more rides
   @when(active)
   @title("Remove the card")
-  command(rider) Remove()
+  command(rider, driver) Remove()
     removed()
     [rider]?.cardGone(cardId: id)
+    [driver]?.cardGone(cardId: id)
 
   command hold(paymentId Payment.Id, customerId string, fare decimal)
     let owner = rider
@@ -98,6 +119,13 @@ aggregate Card
   @title("Pay by this card")
   command(rider) Prefer()
     [rider]?.preferCard(cardId: id)
+
+  @title("Adding a card")
+  event driverAdding(owner Driver.Id, paymentMethod string, at timestamp)
+    driver = owner
+    method = paymentMethod
+    addedAt = at
+    status = adding
 
   @title("Adding a card")
   event adding(owner Rider.Id, paymentMethod string, at timestamp)
@@ -132,6 +160,36 @@ aggregate Card
     let preferred = Rider.walletOf(riderId: me).card
     let cards = [Card]
       .where(rider == me)
+      .sort(desc(addedAt))
+      .limit(20)
+      .select(CardRow(
+        cardId: id,
+        label: brand + " •••• " + last4 + " " + expires,
+        status: status,
+        reason: reason,
+        preferred: false,
+        addedAt: addedAt,
+      ))
+    let out list<CardRow> = []
+    for c in cards
+      if c.status != removed
+        out = out.with(
+          CardRow(
+            cardId: c.cardId,
+            label: c.label,
+            status: c.status,
+            reason: c.reason,
+            preferred: preferred == c.cardId,
+            addedAt: c.addedAt,
+          ),
+        )
+    return out
+
+  ## The driver's cards, newest first
+  query(Driver) MyDriverCards() list<CardRow>
+    let preferred = Driver.walletOf(driverId: me).card
+    let cards = [Card]
+      .where(driver == me)
       .sort(desc(addedAt))
       .limit(20)
       .select(CardRow(

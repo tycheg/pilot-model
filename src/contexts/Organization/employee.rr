@@ -298,6 +298,10 @@ actor Employee
 
   ## The bases the scopes by base of the employee's roles see: none once
   ## dismissed
+  ## An employee's name, for another context's records
+  query nameOf(employeeId Employee.Id) EmployeeName
+    return EmployeeName(name: [employeeId]?.name ?? "")
+
   query reach(employeeId Employee.Id) RoleReach
     let e = [employeeId]
     let bases set<Base.Id> = []

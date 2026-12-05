@@ -32,3 +32,7 @@ value Label
 ## Records' names, for a card
 value Labels
   names list<string>
+
+## An employee's name
+value EmployeeName
+  name string

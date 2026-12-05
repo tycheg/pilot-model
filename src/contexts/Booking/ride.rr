@@ -94,6 +94,8 @@ aggregate Ride
   ## When the rider is picked up: the booking time for a ride now
   pickupAt timestamp
   driver string
+  ## The driver assigned, as Dispatch's unit and Drivers' driver: the same uuid
+  unit Driver.Id?
   reason string
   customer Rider.Id?
   member Member.Id?
@@ -238,8 +240,8 @@ aggregate Ride
     close(why: "The rider cancelled by phone")
 
   @when(booked)
-  command assign(driverName string, driverCallSign string)
-    driverAssigned(name: driverCallSign + " " + driverName)
+  command assign(driverName string, driverCallSign string, driverId Driver.Id)
+    driverAssigned(name: driverCallSign + " " + driverName, driverId: driverId)
 
   ## The driver did not confirm: the ride waits for another
   @when(assigned)
@@ -256,7 +258,16 @@ aggregate Ride
 
   @when(onBoard)
   command complete()
-    rideCompleted(amount: fare, inClass: classCode, at: now, customerId: customer, pay: payBy)
+    rideCompleted(
+      amount: fare,
+      inClass: classCode,
+      at: now,
+      customerId: customer,
+      pay: payBy,
+      byDriver: unit,
+      spentPoints: pointsUsed,
+      wasAhead: pickupAt > bookedAt + 20m,
+    )
 
   ## Stripe holds the fare on the card
   @when(payment: authorizing)
@@ -338,13 +349,15 @@ aggregate Ride
     status = booked
 
   @title("{name} is on the way")
-  event driverAssigned(name string)
+  event driverAssigned(name string, driverId Driver.Id)
     driver = name
+    unit = driverId
     status = assigned
 
   @title("The driver did not confirm; another is looked for")
   event driverRemoved()
     driver = ""
+    unit = none
     status = booked
 
   @title("The driver arrived")
@@ -356,7 +369,16 @@ aggregate Ride
     status = onBoard
 
   @title("The ride is completed")
-  event rideCompleted(amount decimal, inClass string, at timestamp, customerId Rider.Id?, pay PayBy)
+  event rideCompleted(
+    amount decimal,
+    inClass string,
+    at timestamp,
+    customerId Rider.Id?,
+    pay PayBy,
+    byDriver Driver.Id?,
+    spentPoints decimal,
+    wasAhead bool,
+  )
     status = completed
 
   @title("Cancelled: {why}")

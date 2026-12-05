@@ -6,5 +6,6 @@
 app(Auth.User, Drivers.Driver) Driver
   Menu
     Duty
+    DriverTopUp
     DriverCall
     DriverProfile

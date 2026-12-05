@@ -1,5 +1,9 @@
 # contexts/Booking/party.rr
 
+## A driver of Drivers assigned a ride, as Dispatch's unit: the same uuid
+aggregate Driver
+  id uuid
+
 ## A rider who books in the rider app: the user of Riders with the same id
 actor Rider
   id uuid

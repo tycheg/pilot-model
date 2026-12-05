@@ -1,0 +1,144 @@
+# contexts/Billing/entry.rr
+
+value EntryRow
+  entryId Entry.Id
+  at timestamp
+  kind EntryKind
+  amount decimal
+  balance decimal
+  category string
+  note string
+  fare decimal
+  commission decimal
+  byName string
+
+## A line of a driver's ledger: what moved the balance, by how much, and
+## the balance after it. A ride's line has its fare and the commission; a
+## desk's line the cashier.
+aggregate Entry
+  id uuid
+  account Account.Id?
+  at timestamp
+  kind EntryKind
+  amount decimal
+  balance decimal
+  category string
+  note string
+  ride Ride.Id?
+  fare decimal
+  commission decimal
+  byName string
+  desk CashDesk.Id?
+  cash bool
+
+  index byAccountAt(account, desc(at))
+  index byAccountKindAt(account, kind, desc(at))
+  index byDeskCashAt(desk, cash, desc(at))
+
+  command record(
+    accountId Account.Id,
+    entryKind EntryKind,
+    sum decimal,
+    balanceAfter decimal,
+    categoryName string,
+    entryNote string,
+    rideId Ride.Id?,
+    rideFare decimal,
+    taken decimal,
+    cashier string,
+    deskId CashDesk.Id?,
+    isCash bool,
+  )
+    recorded(
+      accountId: accountId,
+      entryKind: entryKind,
+      sum: sum,
+      balanceAfter: balanceAfter,
+      categoryName: categoryName,
+      entryNote: entryNote,
+      rideId: rideId,
+      rideFare: rideFare,
+      taken: taken,
+      cashier: cashier,
+      deskId: deskId,
+      isCash: isCash,
+      when: now,
+    )
+
+  @title("{categoryName}: {sum}")
+  event recorded(
+    accountId Account.Id,
+    entryKind EntryKind,
+    sum decimal,
+    balanceAfter decimal,
+    categoryName string,
+    entryNote string,
+    rideId Ride.Id?,
+    rideFare decimal,
+    taken decimal,
+    cashier string,
+    deskId CashDesk.Id?,
+    isCash bool,
+    when timestamp,
+  )
+    account = accountId
+    kind = entryKind
+    amount = sum
+    balance = balanceAfter
+    category = categoryName
+    note = entryNote
+    ride = rideId
+    fare = rideFare
+    commission = taken
+    byName = cashier
+    desk = deskId
+    cash = isCash
+    at = when
+
+  ## A driver's ledger, newest first, by kind
+  query(Staff, admin) Ledger(accountId Account.Id, ofKind EntryKind?, pageReq PageRequest) page<EntryRow>
+    return Entry.ledgerOf(accountId: accountId, ofKind: ofKind, pageReq: pageReq)
+
+  ## My ledger
+  query(Account) MyLedger(ofKind EntryKind?, pageReq PageRequest) page<EntryRow>
+    return Entry.ledgerOf(accountId: me, ofKind: ofKind, pageReq: pageReq)
+
+  query ledgerOf(accountId Account.Id, ofKind EntryKind?, pageReq PageRequest) page<EntryRow>
+    return [Entry]
+      .where(account == accountId)
+      .filter(kind: ofKind)
+      .sort(desc(at))
+      .page(pageReq)
+      .totals(kind)
+      .select(EntryRow(
+        entryId: id,
+        at: at,
+        kind: kind,
+        amount: amount,
+        balance: balance,
+        category: category,
+        note: note,
+        fare: fare,
+        commission: commission,
+        byName: byName,
+      ))
+
+  ## A desk's cash: the deposits and payouts made there, newest first
+  query(Staff, admin) DeskCash(deskId CashDesk.Id, pageReq PageRequest) page<EntryRow>
+    return [Entry]
+      .where(desk == deskId && cash == true)
+      .sort(desc(at))
+      .page(pageReq)
+      .totals(kind)
+      .select(EntryRow(
+        entryId: id,
+        at: at,
+        kind: kind,
+        amount: amount,
+        balance: balance,
+        category: category,
+        note: note,
+        fare: fare,
+        commission: commission,
+        byName: byName,
+      ))

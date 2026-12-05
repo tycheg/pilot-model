@@ -1,0 +1,17 @@
+# contexts/Billing/drivers.acl.rr
+# A driver of Drivers has an account once approved: the same uuid; the
+# desk of the driver's base serves them.
+
+acl Drivers
+  actor Account = Drivers.Driver
+
+  on Drivers.Driver.approved
+    [Terms.Id("terms")].enroll(
+      accountId: Account.Id(id),
+      named: driverName,
+      sign: withCallSign,
+      deskId: CashDesk.Id(atBase),
+    )
+
+  on Drivers.Driver.movedToBase
+    [Account.Id(id)].moveTo(deskId: CashDesk.Id(atBase))

@@ -73,6 +73,9 @@ actor Unit
   name string
   callSign string
   enlisted bool
+  ## The driver's balance is below the limit: they may not work until a
+  ## top-up or a deposit lifts it (Billing)
+  unfunded bool
   state UnitState
   job Job.Id?
   ## A job offered to the unit and until when it may take it
@@ -111,6 +114,16 @@ actor Unit
       wentOffline()
     discharged()
 
+  ## The balance fell below the limit: an available unit goes off duty
+  command lowFunds()
+    if state == available
+      wentOffline()
+    fundsLow()
+
+  ## The balance is back over the limit
+  command fundsRestored()
+    fundsBack()
+
   ## The driver may work again
   command restore()
     if enlisted || callSign == ""
@@ -123,6 +136,9 @@ actor Unit
   command(self) GoAvailable()
     if !enlisted
       notEnlisted()
+      return
+    if unfunded
+      lowBalance()
       return
     wentAvailable()
 
@@ -190,6 +206,14 @@ actor Unit
   event restored()
     enlisted = true
 
+  @title("The balance is below the limit")
+  event fundsLow()
+    unfunded = true
+
+  @title("The balance is back over the limit")
+  event fundsBack()
+    unfunded = false
+
   event wentAvailable()
     state = available
 
@@ -227,6 +251,8 @@ actor Unit
 
   @title("You are not on the dispatch list yet")
   error notEnlisted
+  @title("Your balance is below the limit: top it up to go on duty")
+  error lowBalance
   @title("The offer is gone")
   error noSuchOffer
   @title("The position is not on the globe")

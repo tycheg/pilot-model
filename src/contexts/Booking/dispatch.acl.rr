@@ -4,11 +4,11 @@
 acl Dispatch
   ## A dispatcher assigned a driver
   on Dispatch.Job.assigned
-    [Ride.Id(id)].assign(driverName: unitName, driverCallSign: unitCallSign)
+    [Ride.Id(id)].assign(driverName: unitName, driverCallSign: unitCallSign, driverId: Driver.Id(unitId))
 
   ## A driver took the robot's offer
   on Dispatch.Job.accepted
-    [Ride.Id(id)].assign(driverName: unitName, driverCallSign: unitCallSign)
+    [Ride.Id(id)].assign(driverName: unitName, driverCallSign: unitCallSign, driverId: Driver.Id(unitId))
 
   ## The assigned driver did not confirm: another is looked for
   on Dispatch.Job.unassigned

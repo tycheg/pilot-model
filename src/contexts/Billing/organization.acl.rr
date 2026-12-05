@@ -1,0 +1,26 @@
+# contexts/Billing/organization.acl.rr
+# An employee is staff here; a base of Organization has a cash desk: the
+# same uuid.
+
+acl Organization
+  ## An employee acts as staff here
+  actor Staff = Organization.Employee
+
+  ## The staff member's permissions and scopes are the employee's
+  query staffGrants(staff Staff.Id) RoleGrants
+    let g = Organization.Employee.grants(actorId: Organization.Employee.Id(staff))
+    return RoleGrants(permissions: g.permissions, scopes: g.scopes)
+
+  ## The cashier's name, for the ledger
+  query staffName(staff Staff.Id) Name
+    let e = Organization.Employee.nameOf(employeeId: Organization.Employee.Id(staff))
+    return Name(name: e.name)
+
+  on Organization.Base.opened
+    [CashDesk.Id(id)].record(deskName: baseName)
+
+  on Organization.Base.changed
+    [CashDesk.Id(id)].record(deskName: baseName)
+
+  on Organization.Base.archivedSet
+    [CashDesk.Id(id)].archive(flag: flag)

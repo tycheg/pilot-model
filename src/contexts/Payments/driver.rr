@@ -1,0 +1,30 @@
+# contexts/Payments/driver.rr
+
+## A driver as Payments knows them: the Stripe customer their cards are
+## saved to and the card that tops their balance up
+actor Driver
+  id uuid
+  customer string
+  card Card.Id?
+
+  ## A saved card: the customer is the driver's, and the first card tops up
+  command cardSaved(customerId string, cardId Card.Id)
+    if customer == ""
+      customerCreated(customerId: customerId)
+    if card == none
+      cardPreferred(cardId: cardId)
+
+  command cardGone(cardId Card.Id)
+    if card == cardId
+      cardPreferred(cardId: none)
+
+  event customerCreated(customerId string)
+    customer = customerId
+
+  event cardPreferred(cardId Card.Id?)
+    card = cardId
+
+  query walletOf(driverId Driver.Id) Wallet
+    let d = [driverId]
+    let c = Card.methodOf(cardId: d?.card)
+    return Wallet(customer: d?.customer ?? "", card: d?.card, method: c.method, label: c.label)

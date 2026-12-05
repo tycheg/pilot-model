@@ -16,7 +16,7 @@ fake Stripe
   event configured(failCapture set<string>)
     failing = failCapture
 
-  request attachCard(cardId Card.Id, customer string, riderId Rider.Id, paymentMethod string)
+  request attachCard(cardId Card.Id, customer string, riderId Rider.Id?, driverId Driver.Id?, paymentMethod string)
     if paymentMethod == "pm_card_chargeDeclined"
       [cardId].CardDeclined(declineReason: "Your card was declined.")
       return
@@ -45,3 +45,9 @@ fake Stripe
 
   request refund(paymentId Payment.Id, intent string, cents int)
     [paymentId].Refunded(refundedAmount: decimal(cents) / 100)
+
+  request charge(topUpId TopUp.Id, customer string, paymentMethod string, cents int)
+    if paymentMethod == "pm_card_visa_chargeDeclined"
+      [topUpId].ChargeDeclined(declineReason: "Your card was declined.")
+      return
+    [topUpId].Charged(paymentIntent: "pi_topup_" + paymentMethod)
