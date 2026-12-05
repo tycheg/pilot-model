@@ -8,17 +8,20 @@ The product engineers' part: **Fareline**, a multi-city taxi dispatch service fo
 | `Geo` | Regions with their time zones, cities; the map services (address search, routes) other contexts reach through their ACL | T0–T1 |
 | `Fleet` | Vehicle classes and their groups, makes, models, colors; vehicles under review with their photos, vehicle groups, their types and pay plans | T0–T2 |
 | `Drivers` | Drivers: the application, the license and the ID with their photos and their review, the base, tags, the vehicle, suspension, deactivation, dispatchers' notes | T1–T2 |
-| `Dispatch`, `Booking`, `Pricing` | Units and jobs, rides and quotes, rate cards | T1–T4 |
-| `Riders`, `Corporate`, `Payments`, `Billing` | Riders, business accounts, Stripe payments, the drivers' ledger | T4, T6 |
-| `Telephony`, `Messaging`, `Reporting` | The call center, messages to drivers and agents, counters and reports | T3–T7 |
+| `Dispatch` | Units with their positions in H3 cells; a job as a machine with timeouts: rides ahead, the robot's offers to the units nearby, assignment, confirmation, timing | T1–T3 |
+| `Booking`, `Pricing` | Rides booked by a rider, a business member or an operator, the fare of every class; rate cards with extras, out-of-area bands on the map, surcharges, surges and their cap | T1–T4 |
+| `Riders`, `Corporate`, `Payments` | Riders with reward points, vouchers and promo codes; business accounts with members and their limits; card payments on Stripe (a hold, the capture, refunds) | T4 |
+| `Billing` | The drivers' ledger | T6 |
+| `Reporting` | Rides and revenue by day and class | T3 |
+| `Telephony`, `Messaging` | The call center, messages to drivers and agents | T5–T7 |
 
 Access: a signed-in user of the identity provider (the module `Auth`) acts as an employee everywhere; the roles of the employee's record give the permissions, and one without roles may do nothing. A company administrator has the role `admin`. Each context that the staff works in has its own configurable actor `Staff`, whose grants are the employee's, through the context's ACL of `Organization`. A new employee is invited: the invited person signs in and accepts the invitation by its link. Scopes limit the records: a role grants `Drivers.AllDrivers` or `Drivers.BaseDrivers` (and `Fleet.AllVehicles` or `Fleet.BaseVehicles`), and the scopes by base see the bases the role reaches. Drivers and Fleet keep their own copies of the company's bases (and Drivers of its tags and vehicles), kept by their ACLs.
 
 The idioms every context includes are the project's traits in `src/traits/` (`Archivable`).
 
-Own primitives are in `src/primitives/` (`PointInput`, a point chosen on the map); [pilot-ui](https://github.com/tycheg/pilot-ui) draws them, and until it does the automatic UI stands in their place: `reasonrd dev --ui <pilot-ui build>` shows them.
+Own primitives are in `src/primitives/` (`PointInput`, a point chosen on the map; `CardForm`, a card for Stripe); [pilot-ui](https://github.com/tycheg/pilot-ui) draws them, and until it does the automatic UI stands in their place: `reasonrd dev --ui <pilot-ui build>` shows them.
 
-The apps are `Office` (the company, the staff, the reference data, drivers and their review, the fleet's vehicles, rates, booking rides by phone and the dispatch board) and `Driver` (the profile with the application and the documents, going on duty, the current job step by step); stage T2. Every public command and query is covered by acceptance tests on `memory`, `api` and `web`, and `--coverage` reports no UI place no test went through.
+The apps are `Office` (the company, the staff, the reference data, drivers and their review, the fleet's vehicles, rates and prices, booking rides by phone, the dispatch board and map, riders, payments, business accounts, reports), `Driver` (the profile with the application and the documents, going on duty, offers, the current job step by step), `Rider` (booking with the fare of each class, the ride followed live, cards, the account) and `Business` (work rides within a member's limit, the account's members); stage T4. An administrator opens an app as one of its users from the office (`OpenAs`; the engine's `impersonation.roles`). Every public command and query is covered by acceptance tests on `memory`, `api` and `web`, and `--coverage` reports no UI place no test went through.
 
 The model runs on the Fareline platform image: the engine with its own adapters and the UI build with own primitives. `reasonr.yaml` sets the sources (`src`) and the image (`fareline-engine` of the needed version); `reasonr` takes it locally or from the platform registry, otherwise it says where to get it; [pilot-platform](https://github.com/tycheg/pilot-platform) builds it (`make images` there). A product engineer needs `reasonr` (the compiler) and Docker; `--driver web` also needs `reasonrd` with a browser (`make tools` installs both, the browser — `reasonrd web install`):
 
