@@ -204,7 +204,7 @@ actor Driver
     )
     let b = base
     if b != none
-      [BaseDay.Id(BaseDayKey(base: b, day: day))].count(baseId: b, onDay: day, t: t)
+      [b].tally(day: day, t: t)
 
   event recorded(named string, sign string, atBase Base.Id?, at timestamp)
     name = named

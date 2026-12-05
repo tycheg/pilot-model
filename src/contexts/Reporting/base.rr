@@ -32,6 +32,10 @@ aggregate Base
   command record(baseName string)
     recorded(baseName: baseName)
 
+  ## A fact of a driver of the base: on the base's day, with its name
+  command tally(day date, t Tally)
+    [BaseDay.Id(BaseDayKey(base: id, day: day))].count(baseId: id, onDay: day, named: name, t: t)
+
   event recorded(baseName string)
     name = baseName
 
@@ -64,12 +68,13 @@ aggregate BaseDay
 
   index byDay(desc(day), baseName)
 
-  command count(baseId Base.Id, onDay date, t Tally)
-    counted(baseId: baseId, onDay: onDay, t: t)
+  command count(baseId Base.Id, onDay date, named string, t Tally)
+    counted(baseId: baseId, onDay: onDay, named: named, t: t)
 
-  event counted(baseId Base.Id, onDay date, t Tally)
+  event counted(baseId Base.Id, onDay date, named string, t Tally)
     base = baseId
     day = onDay
+    baseName = named
     rides = rides + t.rides
     fares = fares + t.fares
     commission = commission + t.commission

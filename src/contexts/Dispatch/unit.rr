@@ -94,7 +94,7 @@ actor Unit
   machine(state, [
     offline: [available],
     available: [offline, onJob],
-    onJob: [available],
+    onJob: [available, offline],
   ])
 
   index byState(state, callSign)
@@ -193,9 +193,13 @@ actor Unit
   command take(jobId Job.Id)
     tookJob(jobId: jobId)
 
+  ## The job is over: the unit is free, or off duty if its balance fell
+  ## below the limit meanwhile
   @when(onJob)
   command release()
     released()
+    if unfunded
+      wentOffline(minutes: int((now - dutySince).seconds / 60))
 
   event enlisted(unitName string, unitCallSign string)
     name = unitName
