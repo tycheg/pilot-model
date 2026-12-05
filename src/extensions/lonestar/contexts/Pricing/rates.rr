@@ -1,0 +1,18 @@
+# extensions/lonestar/contexts/Pricing/rates.rr
+# Lone Star Cabs, a customer of Fareline with its own rates: the miles of a
+# long ride past the fifteenth cost half.
+
+extend RateCard
+  ## Past 15 miles a mile costs half the card's rate
+  rule fareOfRoute(
+    classCode string,
+    baseRate decimal,
+    perMileRate decimal,
+    perMinuteRate decimal,
+    minimumRate decimal,
+    miles decimal,
+    minutes decimal,
+  ) decimal
+    let near = min(miles, 15)
+    let far = max(miles - 15, 0)
+    return max(round(baseRate + perMileRate * near + perMileRate / 2 * far + perMinuteRate * minutes, 2), minimumRate)

@@ -120,6 +120,20 @@ aggregate RateCard
       .limit(100)
       .select(CardOption(cardId: id, classCode: string(id)))
 
+  ## The fare of a route before the bands, the extras and the surge: the
+  ## base, the miles and the minutes at the card's rates, not under its
+  ## minimum. An extension may price a route its own way.
+  rule fareOfRoute(
+    classCode string,
+    baseRate decimal,
+    perMileRate decimal,
+    perMinuteRate decimal,
+    minimumRate decimal,
+    miles decimal,
+    minutes decimal,
+  ) decimal
+    return max(round(baseRate + perMileRate * miles + perMinuteRate * minutes, 2), minimumRate)
+
   ## What a ride of the class costs: the base fare, the miles and the
   ## minutes at their rates, not under the minimum; the out-of-area bands at
   ## both ends, the extras and the surcharge of the hour; then the surge:
@@ -142,7 +156,15 @@ aggregate RateCard
       return Quote(found: false, routeFare: 0, bandFare: 0, extrasFare: 0, surcharge: 0, surge: 1, amount: 0)
     let miles = decimal(meters) / 1609.344
     let minutes = decimal(seconds) / 60
-    let routeFare = max(round(c.base + c.mile * miles + c.minute * minutes, 2), c.minimum)
+    let routeFare = fareOfRoute(
+      classCode: classCode,
+      baseRate: c.base,
+      perMileRate: c.mile,
+      perMinuteRate: c.minute,
+      minimumRate: c.minimum,
+      miles: miles,
+      minutes: minutes,
+    )
     let bands = OutOfAreaBand.faresAt(
       pickupCell: H3.cell(lat: fromLat, lon: fromLon, res: 7),
       dropoffCell: H3.cell(lat: toLat, lon: toLon, res: 7),
