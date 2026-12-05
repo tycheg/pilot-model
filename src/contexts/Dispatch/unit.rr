@@ -338,12 +338,17 @@ actor Unit
       .limit(50)
       .select(NearbyUnit(unitId: id, label: callSign + " " + name, steps: H3.distance(from: here, to: cell ?? here)))
 
-  ## The units on duty that reported a position, for the dispatch map
-  query(Staff, admin) Positions() list<UnitSpot>
+  ## The units on duty, for the dispatch map: a hundred a page, those of a
+  ## state
+  query(Staff, admin) Positions(withState UnitState?, pageReq PageRequest) page<UnitSpot>
+    let states = [UnitState.available, UnitState.onJob]
+    if withState != none
+      states = [withState]
     return [Unit]
       .where(enlisted == true)
-      .filter(state: [UnitState.available, UnitState.onJob])
-      .limit(100)
+      .filter(state: states)
+      .sort(callSign)
+      .page(pageReq)
       .select(UnitSpot(unitId: id, label: callSign + " " + name, state: state, lat: lat, lon: lon))
 
   ## The units, by call sign, with their counts by state
