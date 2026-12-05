@@ -8,7 +8,9 @@
 # codes and vouchers, a business account with its members; the call
 # center's lines, queues and agents and a call an agent took; the
 # drivers' billing terms, the ledger's categories, work passes, a cashier
-# and a day of a cash desk, a driver's pass, fine, bonus and card top-up.
+# and a day of a cash desk, a driver's pass, fine, bonus and card top-up;
+# messages: an announcement to the drivers, a driver's chat with the
+# office, ticket topics and a rider's ticket, bulletins to the agents.
 # The demo answers for Stripe, the robot and the PBX.
 # reasonrd demo load "Fareline in Austin" --tenant demo --config engine.yaml
 
@@ -184,6 +186,9 @@ test "Fareline in Austin"
         Booking.Ride.Details,
         Booking.Ride.History,
         Booking.Ride.Cancel,
+        Messaging.DriverChats,
+        Messaging.Support,
+        Messaging.BulletinBoard,
       ],
       roleScopes: [],
     ).as(admin)
@@ -695,3 +700,28 @@ test "Fareline in Austin"
     [fourthTopUp].Charge(topUpAmount: 40.00).as(fourthDriver)
     [fourthTopUp].Charged(paymentIntent: "pi_demo_topup_4").as(stripe)
     [southDesk].HandOver(amount: 50.00, note: "Bank of Texas").as(lucas)
+    # Messaging (T7): ticket topics, an announcement to every driver, the
+    # first driver's chat with Mia, Sophia's ticket Mia answered, two
+    # bulletins on the agents' board.
+    let lostTopic = new Messaging.Topic.Id
+    let paymentsTopic = new Messaging.Topic.Id
+    let sophiaTicket = new Messaging.Ticket.Id
+    [lostTopic].Add(topicName: "Lost items").as(admin)
+    [paymentsTopic].Add(topicName: "Payments").as(admin)
+    [new Messaging.Topic.Id].Add(topicName: "My account").as(admin)
+    [new Messaging.Topic.Id].Add(topicName: "Driver app").as(admin)
+    [new Messaging.Announcement.Id].Publish(
+      heading: "Road works on Lamar",
+      body: "Lamar Blvd is closed north of 45th St this weekend: take Guadalupe.",
+    ).as(admin)
+    [Messaging.Driver.Id(firstDriver)].Write(text: "The airport queue is full, where do I wait?").as(firstDriver)
+    [Messaging.Driver.Id(firstDriver)].Reply(text: "Wait at the cell phone lot, we call you in.").as(mia)
+    [sophiaTicket].AskAsRider(
+      topicId: lostTopic,
+      subjectLine: "A scarf left in the car",
+      text: "I left a red scarf in my ride from the Domain yesterday.",
+    ).as(sophia)
+    [sophiaTicket].Take().as(mia)
+    [sophiaTicket].Answer(text: "The driver found it: pick it up at North Lamar.").as(mia)
+    [new Messaging.Bulletin.Id].Post(bulletinText: "The airport queue is closed from 6 pm to 8 pm.", isImportant: true).as(admin)
+    [new Messaging.Bulletin.Id].Post(bulletinText: "New rates of the van class from Monday.").as(admin)
