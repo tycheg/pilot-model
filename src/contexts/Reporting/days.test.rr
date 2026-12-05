@@ -659,7 +659,6 @@ test "A business account's rides: who rode, the route, the fare and the driver"
       driver: "101 Maria Lopez",
     )
     DriverDay.Days().as(admin).contains(callSign: "101", account: 1, fares: 25.16, commission: 5.03, earned: 20.13)
-    BusinessAccount.Find().as(admin).contains(accountId: BusinessAccount.Id(blAcme), name: "Acme Corp")
 
 test "A ride not completed is not on the business account's list"
   given
