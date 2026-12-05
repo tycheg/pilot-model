@@ -83,7 +83,7 @@ aggregate PassOffer(Archivable<Staff>)
   error badPercent(percent decimal)
 
   ## The work passes for sale
-  query(Staff, admin, Account) Offers(showArchived bool?, pageReq PageRequest) page<OfferRow>
+  query(Staff, admin) Offers(showArchived bool?, pageReq PageRequest) page<OfferRow>
     return [PassOffer]
       .filter(archived: showArchived)
       .sort(name)

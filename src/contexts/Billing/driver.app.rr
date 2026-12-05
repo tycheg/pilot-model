@@ -14,7 +14,7 @@ screen Balance
     Actions
       Edit(Account.TakePass, label: "Take a work pass")
       Confirm(Account.DropPass, label: "Give the pass up")
-  List(PassOffer.Offers, label: "Work passes")
+  List(PassOffer.Find, label: "Work passes")
     name
     hours
     price
