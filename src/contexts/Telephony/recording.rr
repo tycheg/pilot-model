@@ -15,23 +15,26 @@ value RecordingRow
 aggregate Recording
   id string
   agent Agent.Id?
+  agentName string
   call Call.Id?
+  callName string
   conference string
   startedAt timestamp
   endedAt timestamp?
+  seconds int
   audio file?
 
   index byStartedAt(desc(startedAt))
   index byCallStartedAt(call, desc(startedAt))
 
-  command start(agentId Agent.Id, callId Call.Id, room string)
-    started(agentId: agentId, callId: callId, room: room, at: now)
+  command start(agentId Agent.Id, agentNamed string, callId Call.Id, callNamed string, room string)
+    started(agentId: agentId, agentNamed: agentNamed, callId: callId, callNamed: callNamed, room: room, at: now)
     Pbx.record(recordingId: id, conference: room)
 
   command stop()
     if endedAt != none
       return
-    stopped(at: now)
+    stopped(at: now, lasted: int((now - startedAt).seconds))
     Pbx.stopRecording(recordingId: id, conference: conference)
 
   ## The PBX uploaded the recording
@@ -43,15 +46,18 @@ aggregate Recording
     saved(recordedAudio: recordedAudio)
 
   @title("Recording")
-  event started(agentId Agent.Id, callId Call.Id, room string, at timestamp)
+  event started(agentId Agent.Id, agentNamed string, callId Call.Id, callNamed string, room string, at timestamp)
     agent = agentId
+    agentName = agentNamed
     call = callId
+    callName = callNamed
     conference = room
     startedAt = at
 
   @title("Stopped")
-  event stopped(at timestamp)
+  event stopped(at timestamp, lasted int)
     endedAt = at
+    seconds = lasted
 
   @title("Saved")
   event saved(recordedAudio file)
@@ -69,8 +75,8 @@ aggregate Recording
       .select(RecordingRow(
         recordingId: id,
         startedAt: startedAt,
-        agentName: "",
-        callName: "",
-        seconds: 0,
+        agentName: agentName,
+        callName: callName,
+        seconds: seconds,
         audio: audio,
       ))

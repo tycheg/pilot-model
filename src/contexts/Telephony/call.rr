@@ -204,7 +204,7 @@ aggregate Call
             atOffice()
             welcome()
       withAgent
-        [agent]?.partyAnswered(callId: id, channelId: channelId)
+        [agent]?.partyAnswered(callId: id, channelId: channelId, who: label())
       else
         return
     callerAnswered()
@@ -332,9 +332,9 @@ aggregate Call
       return
     if status == CallStatus.offered && channelId == channel
       withAgent(at: now)
-      [agent]?.partyJoined(callId: id, channelId: channelId)
+      [agent]?.partyJoined(callId: id, channelId: channelId, who: label())
       return
-    if status == CallStatus.direct && channelId == channel && room == room()
+    if status == CallStatus.direct && channelId == channel
       [agent]?.handedOver(callId: id)
 
   ## A channel of the call hung up
@@ -362,6 +362,7 @@ aggregate Call
         else
           end(why: "The caller hung up", left: channelId)
       direct
+        [agent]?.partyLeft(callId: id, why: "")
         end(why: "The conversation ended", left: channelId)
       ended
         return
@@ -581,6 +582,12 @@ aggregate Call
     if peer != none && peer != left
       Pbx.hangup(channelId: peer)
     ended(why: why, at: now)
+
+  ## Who is on the call, for people: the name, else the phone
+  rule label() string
+    if name != ""
+      return name
+    return phone ?? "a hidden number"
 
   ## The conference of a direct call
   rule room() string

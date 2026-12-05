@@ -392,19 +392,19 @@ actor Agent
 
   ## A caller is in the conference: the conversation and its recording
   ## start
-  command partyJoined(callId Call.Id, channelId Channel.Id)
+  command partyJoined(callId Call.Id, channelId Channel.Id, who string)
     if desk == DeskStatus.ringing && offered == callId
       let r = Recording.Id(string(channelId) + "@" + extension)
-      [r].start(agentId: id, callId: callId, room: room())
+      [r].start(agentId: id, agentNamed: name, callId: callId, callNamed: who, room: room())
       talkingTo(callId: callId, recordingId: r, at: now)
 
   ## A dialed party answered
-  command partyAnswered(callId Call.Id, channelId Channel.Id)
+  command partyAnswered(callId Call.Id, channelId Channel.Id, who string)
     if callId != dialed
       return
     if desk == DeskStatus.dialing
       let r = Recording.Id(string(channelId) + "@" + extension)
-      [r].start(agentId: id, callId: callId, room: room())
+      [r].start(agentId: id, agentNamed: name, callId: callId, callNamed: who, room: room())
       dialedAnswered(callId: callId, recordingId: r, at: now)
     if desk == DeskStatus.adding
       inConference(callId: callId, at: now)
