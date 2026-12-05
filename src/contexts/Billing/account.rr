@@ -350,10 +350,8 @@ actor Account
   ## The accounts, by name: of a desk, those below the limit
   query(Staff, admin) Accounts(atDesk CashDesk.Id?, belowLimit bool?, pageReq PageRequest) page<AccountRow>
     let funds bool? = none
-    if belowLimit == true
-      funds = false
-    if belowLimit == false
-      funds = true
+    if belowLimit != none
+      funds = !belowLimit
     return [Account]
       .where(enrolled == true)
       .filter(desk: atDesk, funded: funds)
