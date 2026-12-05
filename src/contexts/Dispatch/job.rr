@@ -49,6 +49,15 @@ value JobBrief
   fare decimal
   pickupAt timestamp?
 
+## A job that waits for a unit, for the robot
+value WaitingJob
+  jobId Job.Id
+  lat float
+  lon float
+  classCode string
+  rideSeconds int
+  pickupAt timestamp
+
 ## The H3 cell of a job's pickup
 value JobCell
   cell H3.Cell?
@@ -88,6 +97,10 @@ aggregate Job
   arriveBy timestamp
   ahead bool
   near H3.Cell?
+  ## The pickup's position and how long the ride takes, for the robot
+  pickupLat float
+  pickupLon float
+  rideSeconds int
   unit Unit.Id?
   unitLabel string
   offeredTo Unit.Id?
@@ -125,6 +138,7 @@ aggregate Job
   index byStatusFare(status, fare)
   index byPickupAt(pickupAt)
   index byStatusPickupAt(status, pickupAt)
+  index byStatusNear(status, near)
 
   ## A ride is booked: for now, or ahead when the pickup is over 20 minutes
   ## away
@@ -137,6 +151,7 @@ aggregate Job
     pickupTime timestamp,
     lat float,
     lon float,
+    seconds int,
   )
     let isAhead = pickupTime > at + 20m
     let expected = at + 10m
@@ -158,6 +173,9 @@ aggregate Job
       expected: expected,
       isAhead: isAhead,
       cell: H3.cell(lat: lat, lon: lon, res: 9),
+      atLat: lat,
+      atLon: lon,
+      rideTime: seconds,
       first: first,
       firstTiming: firstTiming,
       arrival: arrival,
@@ -169,7 +187,15 @@ aggregate Job
     let skipped = declined
     for u in lapsed
       skipped = skipped.with(u)
-    Matching.findDriver(jobId: id, near: near, inClass: classCode, exclude: skipped)
+    Matching.findDriver(
+      jobId: id,
+      near: near,
+      lat: pickupLat,
+      lon: pickupLon,
+      rideSeconds: rideSeconds,
+      inClass: classCode,
+      exclude: skipped,
+    )
 
   @when(scheduled, searching, offered, assigned, confirmed, arrived)
   command close()
@@ -242,7 +268,7 @@ aggregate Job
       unitNotAvailable()
       return
     [offeredTo]?.withdraw(jobId: id)
-    [unitId].reserve(jobId: id)
+    [unitId].reserve(jobId: id, pickupTime: pickupAt)
     if ahead && pickupAt - 15m > now
       assigned(
         unitId: unitId,
@@ -314,6 +340,9 @@ aggregate Job
     expected timestamp,
     isAhead bool,
     cell H3.Cell,
+    atLat float,
+    atLon float,
+    rideTime int,
     first JobStatus,
     firstTiming JobTiming,
     arrival timestamp,
@@ -328,6 +357,9 @@ aggregate Job
     arriveBy = arrival
     ahead = isAhead
     near = cell
+    pickupLat = atLat
+    pickupLon = atLon
+    rideSeconds = rideTime
     timing = firstTiming
     status = first
 
@@ -454,6 +486,21 @@ aggregate Job
     )
 
   ## The H3 cell of a job's pickup; none for no job
+  ## The jobs that wait for a unit within some grid steps of a cell, for
+  ## the robot
+  query(matching) Waiting(around H3.Cell, rings int) list<WaitingJob>
+    return [Job]
+      .filter(status: JobStatus.searching, near: H3.ring(origin: around, k: min(rings, 20)))
+      .limit(20)
+      .select(WaitingJob(
+        jobId: id,
+        lat: pickupLat,
+        lon: pickupLon,
+        classCode: classCode,
+        rideSeconds: rideSeconds,
+        pickupAt: pickupAt,
+      ))
+
   query cellOf(jobId Job.Id?) JobCell
     let j = [jobId]
     return JobCell(cell: j?.near)

@@ -13,6 +13,7 @@ acl Booking
       pickupTime: pickupWhen,
       lat: from.lat,
       lon: from.lon,
+      seconds: duration,
     )
 
   ## The ride is cancelled: the job closes and frees its unit

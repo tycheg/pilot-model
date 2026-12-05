@@ -66,6 +66,15 @@ value Shift
   offerDropoff string
   offerFare decimal
 
+## A unit on duty near a pickup, for the robot: where it is, since when it
+## is free, when its next ride ahead is
+value Candidate
+  unitId Unit.Id
+  lat float
+  lon float
+  freeSince timestamp
+  upcomingAt timestamp?
+
 ## A unit: an approved driver on duty or off it. Going on duty makes the
 ## unit available; a dispatcher assigns an available unit a job.
 actor Unit
@@ -83,8 +92,14 @@ actor Unit
   ## A job offered to the unit and until when it may take it
   offer Job.Id?
   offerUntil timestamp
-  ## A job a dispatcher assigned that the driver has yet to confirm
+  ## A job a dispatcher assigned that the driver has yet to confirm, and
+  ## its pickup time
   upcoming Job.Id?
+  upcomingAt timestamp?
+  ## The class of the driver's vehicle (Drivers), and since when the unit
+  ## is free: the robot offers a job of the class, the longest free first
+  vehicleClass string
+  freeSince timestamp
   ## Where the driver was last, and its H3 cell at resolution 9
   lat float
   lon float
@@ -103,6 +118,7 @@ actor Unit
   index byEnlistedStateName(enlisted, state, name)
   index byStateCell(state, cell)
   index byStateCellCallSign(state, cell, callSign)
+  index byStateClassCellLocatedAt(state, vehicleClass, cell, locatedAt)
 
   command enlist(unitName string, unitCallSign string)
     enlisted(unitName: unitName, unitCallSign: unitCallSign)
@@ -143,6 +159,7 @@ actor Unit
       lowBalance()
       return
     wentAvailable(at: now)
+    askForJob()
 
   ## Go off duty
   @when(available)
@@ -180,8 +197,19 @@ actor Unit
 
   ## A dispatcher assigned the unit a job: it waits for the driver's
   ## confirmation
-  command reserve(jobId Job.Id)
-    reserved(jobId: jobId)
+  command reserve(jobId Job.Id, pickupTime timestamp)
+    reserved(jobId: jobId, pickupTime: pickupTime)
+
+  ## The driver's vehicle and its class
+  command equip(inClass string)
+    equipped(inClass: inClass)
+
+  ## A unit gone free asks the robot for the nearest job that waits
+  command askForJob()
+    let here = cell
+    if here == none
+      return
+    Matching.findJob(unitId: id, near: here, lat: lat, lon: lon, inClass: vehicleClass)
 
   ## The assigned job went away unconfirmed: cancelled or given to another
   command unreserve(jobId Job.Id)
@@ -197,9 +225,11 @@ actor Unit
   ## below the limit meanwhile
   @when(onJob)
   command release()
-    released()
+    released(at: now)
     if unfunded
       wentOffline(minutes: int((now - dutySince).seconds / 60))
+      return
+    askForJob()
 
   event enlisted(unitName string, unitCallSign string)
     name = unitName
@@ -224,6 +254,7 @@ actor Unit
   event wentAvailable(at timestamp)
     state = available
     dutySince = at
+    freeSince = at
 
   @title("Off duty after {minutes} minutes")
   event wentOffline(minutes int)
@@ -233,13 +264,20 @@ actor Unit
     job = jobId
     offer = none
     upcoming = none
+    upcomingAt = none
     state = onJob
 
-  event reserved(jobId Job.Id)
+  event reserved(jobId Job.Id, pickupTime timestamp)
     upcoming = jobId
+    upcomingAt = pickupTime
 
   event unreserved()
     upcoming = none
+    upcomingAt = none
+
+  @title("The vehicle's class: {inClass}")
+  event equipped(inClass string)
+    vehicleClass = inClass
 
   event located(atLat float, atLon float, at timestamp, here H3.Cell)
     lat = atLat
@@ -254,9 +292,10 @@ actor Unit
   event offerWithdrawn()
     offer = none
 
-  event released()
+  event released(at timestamp)
     job = none
     state = available
+    freeSince = at
 
   @title("You are not on the dispatch list yet")
   error notEnlisted
@@ -314,6 +353,15 @@ actor Unit
       .select(UnitRow(unitId: id, callSign: callSign, name: name, state: state))
 
   ## A unit's call sign and name
+  ## The units on duty of a class within some grid steps of a cell, whose
+  ## position is fresh (5 minutes), for the robot
+  query(matching) Candidates(around H3.Cell, rings int, inClass string) list<Candidate>
+    return [Unit]
+      .where(locatedAt >= now - 5m)
+      .filter(state: UnitState.available, vehicleClass: inClass, cell: H3.ring(origin: around, k: min(rings, 20)))
+      .limit(20)
+      .select(Candidate(unitId: id, lat: lat, lon: lon, freeSince: freeSince, upcomingAt: upcomingAt))
+
   query labelOf(unitId Unit.Id) UnitLabel
     let u = [unitId]
     return UnitLabel(

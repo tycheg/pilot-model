@@ -2,8 +2,19 @@
 
 role matching
 
-## The dispatch robot: finds a unit for a job near its pickup and answers
-## with DriverFound or NoDriverFound. Fake now; a Go port of the legacy
-## robot at T7.
+## The dispatch robot (a Go port of the legacy one in the integrations):
+## finds a unit for a job near its pickup — the units on duty of the class
+## around it (Unit.Candidates), by the time to the pickup — and answers with
+## DriverFound or NoDriverFound; a unit gone free asks for the nearest job
+## that waits (Job.Waiting), answered with that job's DriverFound.
 external(matching) Matching
-  request findDriver(jobId Job.Id, near H3.Cell?, inClass string, exclude set<Unit.Id>)
+  request findDriver(
+    jobId Job.Id,
+    near H3.Cell?,
+    lat float,
+    lon float,
+    rideSeconds int,
+    inClass string,
+    exclude set<Unit.Id>,
+  )
+  request findJob(unitId Unit.Id, near H3.Cell, lat float, lon float, inClass string)

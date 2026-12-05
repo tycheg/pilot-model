@@ -22,3 +22,10 @@ acl Drivers
 
   on Drivers.Driver.reactivated
     [Unit.Id(id)].restore()
+
+  ## The driver's vehicle: its class is the unit's
+  on Drivers.Driver.vehicleAttached
+    [Unit.Id(id)]?.equip(inClass: vehicleClass)
+
+  on Drivers.Driver.vehicleDetached
+    [Unit.Id(id)]?.equip(inClass: "")
