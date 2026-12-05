@@ -1,0 +1,26 @@
+# contexts/Telephony/organization.acl.rr
+# An employee is staff here, and an agent once the office enlists them: the
+# same uuid, the name kept by Organization's events.
+
+acl Organization
+  ## An employee acts as staff here
+  actor Staff = Organization.Employee
+
+  ## The staff member's permissions and scopes are the employee's
+  query staffGrants(staff Staff.Id) RoleGrants
+    let g = Organization.Employee.grants(actorId: Organization.Employee.Id(staff))
+    return RoleGrants(permissions: g.permissions, scopes: g.scopes)
+
+  ## A new employee may become an agent
+  on Organization.Employee.joined
+    [Agent.Id(id)].hire(agentName: employeeName)
+
+  on Organization.Employee.renamed
+    [Agent.Id(id)].rename(agentName: employeeName)
+
+  ## A dismissed employee takes no more calls
+  on Organization.Employee.dismissed
+    [Agent.Id(id)].dismiss()
+
+  on Organization.Employee.reinstated
+    [Agent.Id(id)].reinstate()

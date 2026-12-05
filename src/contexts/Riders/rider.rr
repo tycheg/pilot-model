@@ -52,6 +52,11 @@ value RiderTerms
   lastClass string
   lastPayment string
 
+## The rider of a caller's phone, as the call center sees them
+value PhoneRider
+  riderId Rider.Id?
+  name string
+
 ## A change of a rider's points
 value PointsEvent
   name string
@@ -369,6 +374,14 @@ actor Rider
         rides: rides,
         joinedAt: joinedAt,
       ))
+
+  ## The rider who signed up with a phone, none for a stranger
+  query riderOfPhone(callerPhone string) PhoneRider
+    let found = [Rider]
+      .where(phone == callerPhone)
+      .limit(1)
+      .select(PhoneRider(riderId: id, name: name))
+    return found.first ?? PhoneRider(name: "")
 
   ## A rider
   query(Staff, admin) Details(riderId Rider.Id) RiderDetails

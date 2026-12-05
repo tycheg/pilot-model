@@ -1,0 +1,75 @@
+# contexts/Telephony/recording.rr
+
+value RecordingRow
+  recordingId Recording.Id
+  startedAt timestamp
+  agentName string
+  callName string
+  seconds int
+  audio file?
+
+## A recording of a conversation at an agent's desk: the PBX records the
+## agent's conference from the first party's joining to the end of the
+## conversation, then uploads the file.
+aggregate Recording
+  id uuid
+  agent Agent.Id?
+  call Call.Id?
+  conference string
+  startedAt timestamp
+  endedAt timestamp?
+  audio file?
+
+  index byStartedAt(desc(startedAt))
+  index byCallStartedAt(call, desc(startedAt))
+
+  command start(agentId Agent.Id, callId Call.Id, room string)
+    started(agentId: agentId, callId: callId, room: room, at: now)
+    Pbx.record(recordingId: id, conference: room)
+
+  command stop()
+    if endedAt != none
+      return
+    stopped(at: now)
+    Pbx.stopRecording(recordingId: id, conference: conference)
+
+  ## The PBX uploaded the recording
+  @title("The recording is saved")
+  command(pbx) Saved(recordedAudio file)
+    if ![id]
+      notFound()
+      return
+    saved(recordedAudio: recordedAudio)
+
+  @title("Recording")
+  event started(agentId Agent.Id, callId Call.Id, room string, at timestamp)
+    agent = agentId
+    call = callId
+    conference = room
+    startedAt = at
+
+  @title("Stopped")
+  event stopped(at timestamp)
+    endedAt = at
+
+  @title("Saved")
+  event saved(recordedAudio file)
+    audio = recordedAudio
+
+  @title("The recording is not found")
+  error notFound
+
+  ## The recordings, newest first
+  query(Staff, admin) Recordings(ofCall Call.Id?, pageReq PageRequest) page<RecordingRow>
+    return [Recording]
+      .filter(call: ofCall)
+      .sort(desc(startedAt))
+      .page(pageReq)
+      .select(RecordingRow(
+        recordingId: id,
+        startedAt: startedAt,
+        agentName: "",
+        callName: "",
+        seconds: 0,
+        audio: audio,
+      ))

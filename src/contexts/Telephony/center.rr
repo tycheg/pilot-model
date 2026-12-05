@@ -1,0 +1,228 @@
+# contexts/Telephony/center.rr
+
+## A call waiting for an agent: who calls, to which line, about a ride;
+## sent to one agent or a queue; waiting since
+value Waiting
+  callId Call.Id
+  party Party
+  line PhoneLine.Id?
+  withRide bool
+  toAgent Agent.Id?
+  toQueue CallQueue.Id?
+  since timestamp
+
+## An agent free to take a call, free since, and what calls they take
+value FreeAgent
+  agentId Agent.Id
+  name string
+  since timestamp
+  queue CallQueue.Id?
+  bookings bool
+  riders bool
+  drivers bool
+  autoAnswer bool
+
+## A queue's rules: the lines it takes, and drivers
+value QueueRules
+  queueId CallQueue.Id
+  lines list<LineRule>
+  drivers bool
+
+## The call center's queue now
+value QueueNow
+  waiting int
+  free int
+
+## The call center of the company: the calls waiting for an agent and the
+## agents free to take one. Each time either changes it pairs them: calls
+## passed to an agent first, then by how long they wait, each with the
+## agent free the longest whom their queue's rules and own settings let
+## take it. One change makes one pair at most; a waiting call's reminder
+## pairs again, so a change of the queues' rules is followed within 30
+## seconds.
+aggregate CallCenter
+  id string
+  waiting list<Waiting>
+  free list<FreeAgent>
+  rules list<QueueRules>
+
+  ## A queue's rules changed
+  command queueSet(queueId CallQueue.Id, queueLines list<LineRule>, takesDrivers bool)
+    let kept list<QueueRules> = []
+    for r in rules
+      if r.queueId != queueId
+        kept = kept.with(r)
+    rulesSet(all: kept.with(QueueRules(queueId: queueId, lines: queueLines, drivers: takesDrivers)))
+    match()
+
+  ## A call waits for an agent
+  command enqueue(
+    callId Call.Id,
+    kind Party,
+    onLine PhoneLine.Id?,
+    withRide bool,
+    forAgent Agent.Id?,
+    forQueue CallQueue.Id?,
+    since timestamp,
+  )
+    waitingSet(
+      all: rest(callId: callId).with(
+        Waiting(
+          callId: callId,
+          party: kind,
+          line: onLine,
+          withRide: withRide,
+          toAgent: forAgent,
+          toQueue: forQueue,
+          since: since,
+        ),
+      ),
+    )
+    match()
+
+  ## The call no longer waits: hung up
+  command dequeue(callId Call.Id)
+    waitingSet(all: rest(callId: callId))
+
+  ## An agent is free to take a call
+  command free(
+    agentId Agent.Id,
+    named string,
+    since timestamp,
+    inQueue CallQueue.Id?,
+    takesBookings bool,
+    takesRiders bool,
+    takesDrivers bool,
+    answers bool,
+  )
+    freeSet(
+      all: others(agentId: agentId).with(
+        FreeAgent(
+          agentId: agentId,
+          name: named,
+          since: since,
+          queue: inQueue,
+          bookings: takesBookings,
+          riders: takesRiders,
+          drivers: takesDrivers,
+          autoAnswer: answers,
+        ),
+      ),
+    )
+    match()
+
+  ## The agent is no longer free
+  command busy(agentId Agent.Id)
+    freeSet(all: others(agentId: agentId))
+
+  ## Pair the first waiting call an agent may take with the agent free the
+  ## longest who may take it
+  command match()
+    let pick Waiting? = none
+    let chosen FreeAgent? = none
+    for c in waiting
+      if pick == none || before(c: c, other: pick)
+        let agent FreeAgent? = none
+        for a in free
+          if canTake(a: a, c: c) && (agent == none || a.since < agent.since)
+            agent = a
+        if agent != none
+          pick = c
+          chosen = agent
+    if pick == none || chosen == none
+      return
+    matched(calls: rest(callId: pick.callId), agents: others(agentId: chosen.agentId))
+    [pick.callId].offerTo(agentId: chosen.agentId, named: chosen.name)
+    [chosen.agentId].offer(callId: pick.callId, auto: chosen.autoAnswer && pick.party != Party.driver && !pick.withRide)
+
+  ## Tell a waiting call its place among the calls of its kind, by how long
+  ## they wait; pair again first
+  command announce(callId Call.Id)
+    let mine Waiting? = none
+    for w in waiting
+      if w.callId == callId
+        mine = w
+    if mine == none
+      return
+    let position = 1
+    for w in waiting
+      if w.callId != callId && sameKind(a: w, b: mine) && before(c: w, other: mine)
+        position = position + 1
+    [callId].tellPosition(position: position)
+    match()
+
+  event rulesSet(all list<QueueRules>)
+    rules = all
+
+  event waitingSet(all list<Waiting>)
+    waiting = all
+
+  event freeSet(all list<FreeAgent>)
+    free = all
+
+  event matched(calls list<Waiting>, agents list<FreeAgent>)
+    waiting = calls
+    free = agents
+
+  ## The waiting calls but one
+  rule rest(callId Call.Id) list<Waiting>
+    let kept list<Waiting> = []
+    for w in waiting
+      if w.callId != callId
+        kept = kept.with(w)
+    return kept
+
+  ## The free agents but one
+  rule others(agentId Agent.Id) list<FreeAgent>
+    let kept list<FreeAgent> = []
+    for f in free
+      if f.agentId != agentId
+        kept = kept.with(f)
+    return kept
+
+  ## A call passed to an agent goes first, then by how long it waits
+  rule before(c Waiting, other Waiting) bool
+    if c.toAgent != none && other.toAgent == none
+      return true
+    if c.toAgent == none && other.toAgent != none
+      return false
+    return c.since < other.since
+
+  ## Calls of one kind share a line: to one agent, to one queue, riders
+  ## with a ride and drivers, the rest
+  rule sameKind(a Waiting, b Waiting) bool
+    if a.toAgent != none || b.toAgent != none
+      return a.toAgent == b.toAgent
+    if a.toQueue != none || b.toQueue != none
+      return a.toQueue == b.toQueue
+    return dispatch(w: a) == dispatch(w: b)
+
+  rule dispatch(w Waiting) bool
+    return w.party == Party.driver || w.withRide
+
+  ## Whether an agent takes a call: one passed to them; a driver's, when
+  ## they and their queue take drivers; one passed to their queue; else
+  ## the line's rule in their queue for callers without a ride or riders
+  ## with one
+  rule canTake(a FreeAgent, c Waiting) bool
+    if c.toAgent != none
+      return c.toAgent == a.agentId
+    if c.toQueue != none
+      return c.toQueue == a.queue
+    for r in rules
+      if r.queueId == a.queue
+        if c.party == Party.driver
+          return a.drivers && r.drivers
+        for l in r.lines
+          if l.line == c.line
+            if c.withRide
+              return a.riders && l.riders
+            return a.bookings && l.bookings
+    return false
+
+  ## The calls waiting and the agents free
+  query(Agent, Staff, admin) Now() QueueNow
+    let c = [CallCenter.Id("center")]
+    if c == none
+      return QueueNow(waiting: 0, free: 0)
+    return QueueNow(waiting: c.waiting.count, free: c.free.count)

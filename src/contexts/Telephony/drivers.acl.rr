@@ -1,0 +1,14 @@
+# contexts/Telephony/drivers.acl.rr
+
+acl Drivers
+  ## The driver who applied with the caller's phone
+  query driverOfPhone(phone string) Caller
+    let d = Drivers.Driver.driverOfPhone(callerPhone: phone)
+    if d.driverId == none
+      return Caller(party: Party.unknown, name: "", menu: Menu.plain)
+    return Caller(party: Party.driver, driver: Driver.Id(d.driverId), name: d.callSign + " " + d.name, menu: Menu.plain)
+
+  ## A driver's phone, for a rider who calls them or an agent who dials them
+  query driverPhone(driver Driver.Id) Peer
+    let d = Drivers.Driver.phoneOfDriver(driverId: Drivers.Driver.Id(driver))
+    return Peer(party: Party.driver, name: d.callSign + " " + d.name, phone: d.phone)

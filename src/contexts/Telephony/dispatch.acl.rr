@@ -1,0 +1,16 @@
+# contexts/Telephony/dispatch.acl.rr
+
+acl Dispatch
+  ## The driver assigned a ride
+  query driverOfRide(ride Ride.Id) RideDriver
+    let j = Dispatch.Job.unitOfJob(jobId: Dispatch.Job.Id(ride))
+    if j.unitId == none
+      return RideDriver()
+    return RideDriver(driver: Driver.Id(j.unitId))
+
+  ## The ride a driver drives now or has yet to confirm
+  query rideOfDriver(driver Driver.Id) DriverRide
+    let u = Dispatch.Unit.jobOfUnit(unitId: Dispatch.Unit.Id(driver))
+    if u.jobId == none
+      return DriverRide()
+    return DriverRide(ride: Ride.Id(u.jobId))

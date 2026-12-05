@@ -1,0 +1,14 @@
+# contexts/Telephony/booking.acl.rr
+
+acl Booking
+  ## The ride of the caller's phone that is not over
+  query rideOfPhone(phone string) CallerRide
+    let r = Booking.Ride.rideOfPhone(callerPhone: phone)
+    if r.rideId == none
+      return CallerRide(booked: false, riderName: "")
+    return CallerRide(ride: Ride.Id(r.rideId), booked: r.status == Booking.RideStatus.booked, riderName: r.riderName)
+
+  ## Who rides and their phone, for a driver who calls them
+  query riderOfRide(ride Ride.Id) Peer
+    let d = Booking.Ride.detailsOf(rideId: Booking.Ride.Id(ride))
+    return Peer(party: Party.rider, name: d.riderName, phone: d.riderPhone)

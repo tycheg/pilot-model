@@ -1,0 +1,40 @@
+# contexts/Telephony/pbx.rr
+
+role pbx
+
+## The PBX (FreeSWITCH). It parks a call to one of the company's lines and
+## reports each channel's events as commands of the role pbx on Channel —
+## parked, answered, a key pressed, in a conference, hung up. The model
+## answers, speaks prompts, dials and moves channels between conferences.
+## A conference is a name: an agent's ("agent-…") or a direct call's
+## ("call-…"). A request that opens a channel is answered with
+## Channel.Originated for the call it was asked for.
+external(pbx) Pbx
+  ## Answer a parked channel
+  request answer(channelId Channel.Id)
+  ## Speak the prompts on a channel, then hold music when music is true
+  request play(channelId Channel.Id, prompts list<string>, music bool)
+  ## Stop what plays on a channel
+  request stopPlaying(channelId Channel.Id)
+  ## Hang a channel up
+  request hangup(channelId Channel.Id)
+  ## Take a channel out of a conference and park it
+  request park(channelId Channel.Id)
+  ## Ring the agent's softphone into the agent's conference
+  request ringAgent(agentId Agent.Id, extension string, conference string)
+  ## Dial a phone into a conference for a call
+  request dial(callId Call.Id, @personal phone string?, callerId string, conference string)
+  ## Dial a phone and park it when it answers, for a call from the apps
+  request ring(callId Call.Id, @personal phone string?, callerId string)
+  ## Move a parked or playing channel into a conference
+  request transfer(channelId Channel.Id, conference string)
+  ## Move a channel from its conference into another
+  request move(channelId Channel.Id, toConference string)
+  ## A channel in a conference hears nothing and is not heard: on hold
+  request hold(channelId Channel.Id)
+  ## The channel is back in the conversation
+  request resume(channelId Channel.Id)
+  ## Record a conference until stopRecording; the file comes with
+  ## Recording.Saved
+  request record(recordingId Recording.Id, conference string)
+  request stopRecording(recordingId Recording.Id, conference string)

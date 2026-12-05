@@ -122,6 +122,7 @@ actor Driver
 
   @text
   index byWords(name)
+  index byPhone(phone)
   index byStatusBaseCallSign(status, base, callSign)
   index byStatusBaseName(status, base, name)
 
@@ -542,6 +543,21 @@ actor Driver
   ## The driver's name; none for no driver
   query nameOf(driverId Driver.Id?) Label
     return Label(name: [driverId]?.name ?? "")
+
+  ## The driver who applied with a phone, none for another caller
+  query driverOfPhone(callerPhone string) PhoneDriver
+    let found = [Driver]
+      .where(phone == callerPhone)
+      .limit(1)
+      .select(PhoneDriver(driverId: id, name: name, callSign: callSign ?? "", phone: phone ?? ""))
+    return found.first ?? PhoneDriver(name: "", callSign: "", phone: "")
+
+  ## A driver and their phone, for the call center to dial
+  query phoneOfDriver(driverId Driver.Id) PhoneDriver
+    let d = [driverId]
+    if d == none
+      return PhoneDriver(name: "", callSign: "", phone: "")
+    return PhoneDriver(driverId: driverId, name: d.name, callSign: d.callSign ?? "", phone: d.phone ?? "")
 
   ## A driver's record; empty for no driver
   query detailsOf(driverId Driver.Id) DriverDetails

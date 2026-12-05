@@ -49,6 +49,13 @@ value RideDetails
   pickupAt timestamp
   reason string
 
+## A caller's ride as the call center sees it: the latest ride of the
+## phone that is not over, none without one
+value PhoneRide
+  rideId Ride.Id?
+  status RideStatus?
+  riderName string
+
 ## An event of a ride's history
 value RideEvent
   name string
@@ -116,6 +123,7 @@ aggregate Ride
   index byCustomer(customer, desc(bookedAt))
   index byMember(member, desc(bookedAt))
   index byAccount(account, desc(bookedAt))
+  index byPhone(phone, desc(bookedAt))
 
   ## Book a ride, now or for a time: the addresses are found on the map, the
   ## route and the price of the class are prepared; the rider pays the
@@ -222,6 +230,12 @@ aggregate Ride
       pay: payBy,
       paymentState: settled,
     )
+
+  ## The rider cancelled by phone, from the call center's menu, before a
+  ## driver is assigned
+  @when(booked)
+  command cancelByPhone()
+    close(why: "The rider cancelled by phone")
 
   @when(booked)
   command assign(driverName string, driverCallSign string)
@@ -490,6 +504,19 @@ aggregate Ride
   ## What happened to the ride, newest first
   query(Staff, admin) History(rideId Ride.Id, pageReq PageRequest) page<RideEvent>
     return history(rideId, pageReq)
+
+  ## The ride of a caller's phone that is not over: booked, with a driver
+  ## or under way
+  query rideOfPhone(callerPhone string) PhoneRide
+    let rides = [Ride]
+      .where(phone == callerPhone)
+      .sort(desc(bookedAt))
+      .limit(5)
+      .select(PhoneRide(rideId: id, status: status, riderName: rider))
+    for r in rides
+      if r.status != RideStatus.completed && r.status != RideStatus.cancelled
+        return r
+    return PhoneRide(riderName: "")
 
   ## The places whose address matches the text
   query(Staff, admin, Rider, Member) Places(text string?) list<Place>

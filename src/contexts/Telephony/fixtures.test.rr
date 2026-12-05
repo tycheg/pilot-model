@@ -1,0 +1,25 @@
+# contexts/Telephony/fixtures.test.rr
+# Names the tests of Telephony share: the lines, the queues, the agents
+# (employees e1 and e2 of Organization's fixtures), the PBX's channels and
+# the phones of the callers.
+
+let austinLine = new PhoneLine.Id
+let driversLine = new PhoneLine.Id
+let bookingsQueue = new CallQueue.Id
+let dispatchQueue = new CallQueue.Id
+let ann = Agent.Id(e1)
+let bob = Agent.Id(e2)
+let annDesk = Channel.Id("desk-1001")
+let bobDesk = Channel.Id("desk-1002")
+let inbound = Channel.Id("in-1")
+let second = Channel.Id("in-2")
+let strangerPhone = "+15125550177"
+let emmaPhone = "+15125550123"
+let mariaPhone = "+15125550101"
+let lineNumber = "+15125550100"
+let driversNumber = "+15125550199"
+let greeting = "Thank you for calling Fareline."
+let tEconomy = Pricing.RateCard.Id("economy")
+let tRide = new Booking.Ride.Id
+let tMaria = new Drivers.Driver.Id
+let tEmma = new Riders.Rider.Id

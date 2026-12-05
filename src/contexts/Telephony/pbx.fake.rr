@@ -1,0 +1,65 @@
+# contexts/Telephony/pbx.fake.rr
+# The PBX in tests and demos: a softphone answers at once and is in the
+# agent's conference; a phone answers when it is among those set up to
+# answer, is busy when among the busy ones, cannot be dialed when among
+# the failing ones, and rings out otherwise. A
+# channel moved into a conference joins it. The fake's channels are named
+# after what opened them: "desk-<extension>", "dial-<phone>",
+# "ring-<phone>".
+
+fake Pbx
+  answers set<string>
+  busyPhones set<string>
+  failingPhones set<string>
+
+  ## The phones that answer, those that are busy and those the PBX cannot
+  ## dial
+  command Setup(answering set<string>, busy set<string>, failing set<string>)
+    configured(answering: answering, busy: busy, failing: failing)
+
+  event configured(answering set<string>, busy set<string>, failing set<string>)
+    answers = answering
+    busyPhones = busy
+    failingPhones = failing
+
+  request ringAgent(agentId Agent.Id, extension string, conference string)
+    let c = Channel.Id("desk-" + extension)
+    [c].Originated(agentId: agentId)
+    [c].Answered()
+    [c].Joined(room: conference, memberId: "m-desk-" + extension)
+
+  request dial(callId Call.Id, phone string?, callerId string, conference string)
+    let number = phone ?? ""
+    if number in failingPhones
+      [callId].DialFailed(cause: "NO_ROUTE_DESTINATION")
+      return
+    let c = Channel.Id("dial-" + number)
+    [c].Originated(callId: callId)
+    if number in busyPhones
+      [c].HungUp(busy: true)
+      return
+    if number in answers
+      [c].Answered()
+      [c].Joined(room: conference, memberId: "m-dial-" + number)
+
+  request ring(callId Call.Id, phone string?, callerId string)
+    let number = phone ?? ""
+    if number in failingPhones
+      [callId].DialFailed(cause: "NO_ROUTE_DESTINATION")
+      return
+    let c = Channel.Id("ring-" + number)
+    [c].Originated(callId: callId)
+    if number in busyPhones
+      [c].HungUp(busy: true)
+      return
+    if number in answers
+      [c].Answered()
+
+  request answer(channelId Channel.Id)
+    [channelId].Answered()
+
+  request transfer(channelId Channel.Id, conference string)
+    [channelId].Joined(room: conference, memberId: "m-" + string(channelId))
+
+  request move(channelId Channel.Id, toConference string)
+    [channelId].Joined(room: toConference, memberId: "m-" + string(channelId))

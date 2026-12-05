@@ -4,6 +4,14 @@
 value Label
   name string
 
+## The driver of a caller's phone, as the call center sees them; the
+## phone the call center dials
+value PhoneDriver
+  driverId Driver.Id?
+  name string
+  callSign string
+  phone string
+
 ## Records' names, for a card
 value Labels
   names list<string>
