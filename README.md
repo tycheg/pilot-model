@@ -24,6 +24,12 @@ Own primitives are in `src/primitives/` (`PointInput`, a point chosen on the map
 
 The apps are `Office` (the agent's desk with the softphone, the company, the staff, the reference data, drivers and their review, the fleet's vehicles, rates and prices, booking rides by phone, the dispatch board and map, riders, payments, business accounts, the call center's calls, agents, lines, queues and recordings, messages — announcements, driver chats, tickets and their topics, bulletins and the agents' board — driver billing — accounts, cash desks, work passes, ledger categories, the terms — and the reports), `Driver` (the profile with the application and the documents, going on duty, offers, the current job step by step, earnings by day and week, the balance with its ledger and work passes, a top-up by card, messages — announcements, the chat with the office, SOS — help with tickets, notifications on the device, a call to the rider or the office), `Rider` (booking with the fare of each class, the ride followed live, cards, the account, a call to the driver or the office, help with tickets, notifications on the device) and `Business` (work rides within a member's limit, the account's members); stage T7. An administrator opens an app as one of its users from the office (`OpenAs`; the engine's `impersonation.roles`). Every public command and query is covered by acceptance tests on `memory`, `api` and `web`, and `--coverage` reports no UI place no test went through.
 
+The apps are in English with a German translation: `texts.de.rr` in each context and app (the user or the browser picks the language).
+
+A customer with its own rules is an extension (RFC §21): `src/extensions/lonestar` — Lone Star Cabs prices the miles of a long ride past the fifteenth at half the rate (it replaces Pricing's rule `fareOfRoute`) and books no cash ride over $100. Every base test runs on it too, with its own tests (`ok src [lonestar] tests: …`).
+
+The demo data are the Austin metro area ("Fareline in Austin": 200 drivers with their vehicles at three bases, 120 riders and a day of 150 rides, the company's settings, staff, billing, the call center and messages) and a day of rides for the dispatch robot ("A day of rides"). The load tests are `*.perf.rr`: a thousand units reporting their positions, the robot's search of the nearest units, the evening peak of bookings and calls (`reasonrd perf load --rate 200/s …`); the live board's subscribers are pilot-platform's.
+
 The model runs on the Fareline platform image: the engine with its own adapters and the UI build with own primitives. `reasonr.yaml` sets the sources (`src`) and the image (`fareline-engine` of the needed version); `reasonr` takes it locally or from the platform registry, otherwise it says where to get it; [pilot-platform](https://github.com/tycheg/pilot-platform) builds it (`make images` there). A product engineer needs `reasonr` (the compiler) and Docker; `--driver web` also needs `reasonrd` with a browser (`make tools` installs both, the browser — `reasonrd web install`):
 
 ```sh
@@ -34,6 +40,7 @@ reasonr check                           # the base model and all extensions
 reasonr test                            # acceptance tests in memory, in the platform image
 reasonr test src/contexts/Fleet/fleet.test.rr:25      # one test: the one containing the line
 reasonr test --driver api,web           # the same through the API and through UI places (as in the pipeline)
+reasonrd perf load --rate 200/s --duration 1m --ramp 10s -run positions src   # a load test
 reasonr dev                             # http://localhost:8080/ui/ — a real database, the platform engine and UI, fakes
 ```
 
