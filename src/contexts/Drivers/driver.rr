@@ -53,6 +53,12 @@ value ReviewRow
   idDocument DocumentReview
   appliedAt timestamp
 
+## The vehicle a driver works in and their phone, for the rider
+value DriverCar
+  plate string
+  name string
+  phone string
+
 ## A driver; status is none for one who has not applied
 value DriverDetails
   driverId Driver.Id
@@ -566,6 +572,15 @@ actor Driver
     if d == none
       return PhoneDriver(name: "", callSign: "", phone: "")
     return PhoneDriver(driverId: driverId, name: d.name, callSign: d.callSign ?? "", phone: d.phone ?? "")
+
+  ## The vehicle a driver works in, for the rider of their ride: its plate
+  ## and name ("Toyota Camry, white"); empty without one
+  query carOf(driverId Driver.Id) DriverCar
+    let d = [driverId]
+    if d == none || d.vehicle == none
+      return DriverCar(plate: "", name: "", phone: d?.phone ?? "")
+    let v VehicleState = Vehicle.stateOf(vehicleId: d.vehicle)
+    return DriverCar(plate: v.plate, name: Vehicle.nameOf(vehicleId: d.vehicle).name, phone: d.phone ?? "")
 
   ## A driver's record; empty for no driver
   query detailsOf(driverId Driver.Id) DriverDetails

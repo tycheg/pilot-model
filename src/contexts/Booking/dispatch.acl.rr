@@ -25,3 +25,16 @@ acl Dispatch
   ## The driver completed the ride
   on Dispatch.Job.completed
     [Ride.Id(id)].complete()
+
+  ## Where the car of a ride's driver is; found is false without one
+  query carPoint(unit Driver.Id?) CarPoint
+    if unit == none
+      return CarPoint(found: false, lat: 0.0, lon: 0.0)
+    let p = Dispatch.Unit.pointOf(unitId: Dispatch.Unit.Id(unit))
+    return CarPoint(found: p.found, lat: p.lat, lon: p.lon)
+
+  ## How many minutes the nearest free car of a class is from a point;
+  ## found is false without one near
+  query carsAway(classCode string, atLat float, atLon float) CarsAway
+    let a = Dispatch.Unit.minutesAway(inClass: classCode, atLat: atLat, atLon: atLon)
+    return CarsAway(found: a.found, minutes: a.minutes)

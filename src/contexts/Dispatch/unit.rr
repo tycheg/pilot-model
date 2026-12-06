@@ -31,6 +31,18 @@ value UnitSpot
   lat float
   lon float
 
+## Where a unit is, for the rider of its job; found is false for no unit
+value UnitPoint
+  found bool
+  lat float
+  lon float
+
+## How far the nearest available unit of a class is from a point, in
+## minutes; found is false without one near
+value UnitsAway
+  found bool
+  minutes int
+
 ## A unit's job now or the one it has yet to confirm, none without one
 value UnitJob
   jobId Job.Id?
@@ -371,6 +383,30 @@ actor Unit
       .filter(state: UnitState.available, vehicleClass: inClass, cell: H3.ring(origin: around, k: min(rings, 20)))
       .limit(20)
       .select(Candidate(unitId: id, lat: lat, lon: lon, freeSince: freeSince, upcomingAt: upcomingAt))
+
+  ## Where a unit is, for the rider of its job
+  query pointOf(unitId Unit.Id?) UnitPoint
+    let u = [unitId]
+    if u == none
+      return UnitPoint(found: false, lat: 0.0, lon: 0.0)
+    return UnitPoint(found: true, lat: u.lat, lon: u.lon)
+
+  ## How many minutes the nearest available unit of a class is from a point,
+  ## by grid steps of resolution 9 (about 300 m each at 30 km/h, at least
+  ## two minutes); not found within 20 steps or with a stale position
+  query minutesAway(inClass string, atLat float, atLon float) UnitsAway
+    let around = H3.cell(lat: atLat, lon: atLon, res: 9)
+    let near = [Unit]
+      .where(locatedAt >= now - 5m)
+      .filter(state: UnitState.available, vehicleClass: inClass, cell: H3.ring(origin: around, k: 20))
+      .limit(20)
+      .select(Candidate(unitId: id, lat: lat, lon: lon, freeSince: freeSince, upcomingAt: upcomingAt))
+    if near.isEmpty
+      return UnitsAway(found: false, minutes: 0)
+    let best = 1000
+    for c in near
+      best = min(best, H3.distance(from: around, to: H3.cell(lat: c.lat, lon: c.lon, res: 9)))
+    return UnitsAway(found: true, minutes: max(2, 1 + (best * 4 + 4) / 5))
 
   query labelOf(unitId Unit.Id) UnitLabel
     let u = [unitId]

@@ -163,6 +163,10 @@ aggregate Vehicle
       vehicleClass: v?.vehicleClass ?? "",
     )
 
+  ## The vehicle's name ("Toyota Camry, white"); none for no vehicle
+  query nameOf(vehicleId Vehicle.Id?) Label
+    return Label(name: [vehicleId]?.name ?? "")
+
   ## The vehicle's plate and name; none for no vehicle
   query labelOf(vehicleId Vehicle.Id?) Label
     let v = [vehicleId]

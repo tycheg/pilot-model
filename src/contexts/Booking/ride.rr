@@ -103,6 +103,8 @@ aggregate Ride
   payBy PayBy
   payment RidePayment
   paymentNote string
+  ## The rider has seen how the ride ended: the ride sheet no longer shows it
+  closed bool
 
   machine(status, [
     booked: [assigned, cancelled],
@@ -215,6 +217,7 @@ aggregate Ride
   @title("Cancel my ride")
   command(customer, member) Withdraw()
     close(why: "The rider cancelled")
+    closedByRider()
 
   command close(why string)
     let settled = payment

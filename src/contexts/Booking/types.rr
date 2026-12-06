@@ -78,6 +78,24 @@ value QuoteRow
   pickupAddress string
   dropoffAddress string
 
+## Where a ride's car is; found is false without one
+value CarPoint
+  found bool
+  lat float
+  lon float
+
+## How many minutes the nearest free car of a class is from a point; found
+## is false without one near
+value CarsAway
+  found bool
+  minutes int
+
+## The car of a ride's driver: its plate and its name ("Toyota Camry,
+## white"), empty without one
+value Car
+  plate string
+  name string
+
 ## A class to pick for a booking: its name with the fare of the route,
 ## once both addresses are given
 value ClassFare
