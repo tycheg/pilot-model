@@ -23,7 +23,6 @@ screen RiderHome
               rideExtras: rideExtras,
               pickupTime: pickupTime,
             ),
-            key: code,
           ),
         )
         paidBy(RiderPayment)

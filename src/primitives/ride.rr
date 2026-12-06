@@ -5,26 +5,27 @@
 ## the pickup and the dropoff — and in the sheet the driver, the car and
 ## how soon it comes, with the ride's actions. Without a ride the sheet
 ## holds the nodes inside: the form of a new ride
-primitive RideMap<V value>(live bool = false)
-  binds(V)
+primitive RideMap(live bool = false)
+  binds(Booking.Trip)
   part Actions
 
 ## A ride's request in steps on the map: where to, the pickup on the map,
 ## the classes with their fares. places finds the points of the addresses
 ## for the map, placeAt the address at a point the pickup pin is moved to
-primitive RideRequest<P value>(places(text string) list<P>, placeAt(lat float, lon float) list<P>)
+primitive RideRequest(places(text string) list<Booking.Place>, placeAt(lat float, lon float) list<Booking.Place>)
   binds(command)
   children(inputs)
   event done
 
-## A class to choose: each with its fare and how soon a car comes
-primitive ClassOptions<R, K>(options() list<R>, key field<R, K> = auto)
-  binds(input K)
+## A class to choose by its code: each with its fare and how soon a car
+## comes
+primitive ClassOptions(options() list<Booking.RideOption>)
+  binds(input string)
 
 ## How the rider pays: in cash to the driver or by card (a business
 ## account's member books in the business portal)
-primitive RiderPayment<E enum>
-  binds(input E)
+primitive RiderPayment
+  binds(input Booking.PayBy)
 
 ## An amount in dollars, always with its currency: $27.96
 primitive Money
