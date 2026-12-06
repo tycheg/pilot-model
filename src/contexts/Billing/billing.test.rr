@@ -260,7 +260,13 @@ test "A driver takes a work pass: it waits for the next ride"
   when
     [blAccount].TakePass(offerId: blDayPass).as(blMaria)
   then
-    Account.Mine().as(blMaria).matches(pass: taken, passName: "Day pass", passPrice: 15.00, passPercent: 5.00, balance: 0)
+    Account.Mine().as(blMaria).matches(
+      pass: taken,
+      passName: "Day pass",
+      passPrice: 15.00,
+      passPercent: 5.00,
+      balance: 0,
+    )
     PassOffer.Find().as(blMaria).contains(offerId: blDayPass, name: "Day pass", hours: 12, price: 15.00, percent: 5.00)
 
 test "The first ride pays the work pass, and its commission replaces the class's"
@@ -308,7 +314,13 @@ test "The first ride pays the work pass, and its commission replaces the class's
     [blJob].Complete().as(blMaria)
   then
     Account.Mine().as(blMaria).matches(pass: running, balance: -16.40)
-    Entry.MyLedger().as(blMaria).contains(kind: pass, amount: -15.00, balance: -15.00, category: "Work pass", note: "Day pass")
+    Entry.MyLedger().as(blMaria).contains(
+      kind: pass,
+      amount: -15.00,
+      balance: -15.00,
+      category: "Work pass",
+      note: "Day pass",
+    )
     Entry.MyLedger().as(blMaria).contains(kind: ride, amount: -1.40, balance: -16.40, commission: 1.40)
     Entry.MyLedger(ofKind: EntryKind.pass).as(blMaria).excludes(kind: ride)
 
@@ -585,7 +597,12 @@ test "The office changes a work pass"
   when
     [blDayPass].Change(offerName: "Night pass", offerHours: 8, offerPrice: 10.00, offerPercent: 4.00).as(admin)
   then
-    PassOffer.Details(offerId: blDayPass).as(admin).matches(offerName: "Night pass", offerHours: 8, offerPrice: 10.00, offerPercent: 4.00)
+    PassOffer.Details(offerId: blDayPass).as(admin).matches(
+      offerName: "Night pass",
+      offerHours: 8,
+      offerPrice: 10.00,
+      offerPercent: 4.00,
+    )
 
 test "Below the limit the driver goes off duty"
   given

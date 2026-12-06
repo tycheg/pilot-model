@@ -47,8 +47,14 @@ test "An announcement reaches the drivers: in the app on duty, by push off duty"
     ).as(msJames)
     [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
     [msMariaUnit].GoAvailable().as(msMaria)
-    [Messaging.Driver.Id(msJames)].RegisterDevice(token: "tok-james", devicePlatform: Messaging.Platform.android).as(msJames)
-    [msNews].Publish(heading: "Road works on Lamar", body: "Lamar Blvd is closed north of 45th St this weekend.").as(admin)
+    [Messaging.Driver.Id(msJames)].RegisterDevice(
+      token: "tok-james",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msJames)
+    [msNews].Publish(
+      heading: "Road works on Lamar",
+      body: "Lamar Blvd is closed north of 45th St this weekend.",
+    ).as(admin)
   when
     clock(+1s)
   then
@@ -108,8 +114,15 @@ test "An announcement for a base reaches its drivers only"
       idPhoto: idPhoto,
     ).as(msJames)
     [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
-    [Messaging.Driver.Id(msJames)].RegisterDevice(token: "tok-james", devicePlatform: Messaging.Platform.android).as(msJames)
-    [msNews].Publish(heading: "Road works on Lamar", body: "Lamar Blvd is closed north of 45th St this weekend.", forBases: [Messaging.Base.Id(b1)]).as(admin)
+    [Messaging.Driver.Id(msJames)].RegisterDevice(
+      token: "tok-james",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msJames)
+    [msNews].Publish(
+      heading: "Road works on Lamar",
+      body: "Lamar Blvd is closed north of 45th St this weekend.",
+      forBases: [Messaging.Base.Id(b1)],
+    ).as(admin)
   when
     clock(+1s)
   then
@@ -161,8 +174,15 @@ test "A push-only announcement stays out of the feed"
       idPhoto: idPhoto,
     ).as(msJames)
     [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
-    [Messaging.Driver.Id(msJames)].RegisterDevice(token: "tok-james", devicePlatform: Messaging.Platform.android).as(msJames)
-    [msNews].Publish(heading: "Road works on Lamar", body: "Lamar Blvd is closed north of 45th St this weekend.", onlyPush: true).as(admin)
+    [Messaging.Driver.Id(msJames)].RegisterDevice(
+      token: "tok-james",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msJames)
+    [msNews].Publish(
+      heading: "Road works on Lamar",
+      body: "Lamar Blvd is closed north of 45th St this weekend.",
+      onlyPush: true,
+    ).as(admin)
   when
     clock(+1s)
   then
@@ -214,9 +234,16 @@ test "The office publishes an announcement"
     ).as(msJames)
     [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
   when
-    [msNews].Publish(heading: "Road works on Lamar", body: "Lamar Blvd is closed north of 45th St this weekend.").as(admin)
+    [msNews].Publish(
+      heading: "Road works on Lamar",
+      body: "Lamar Blvd is closed north of 45th St this weekend.",
+    ).as(admin)
   then
-    Announcement.Announcements().as(admin).contains(announcementId: msNews, title: "Road works on Lamar", baseNames: "Every base")
+    Announcement.Announcements().as(admin).contains(
+      announcementId: msNews,
+      title: "Road works on Lamar",
+      baseNames: "Every base",
+    )
 
 test "An announcement has a title and a text"
   when
@@ -269,7 +296,10 @@ test "A withdrawn announcement leaves the feeds"
       idPhoto: idPhoto,
     ).as(msJames)
     [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
-    [msNews].Publish(heading: "Road works on Lamar", body: "Lamar Blvd is closed north of 45th St this weekend.").as(admin)
+    [msNews].Publish(
+      heading: "Road works on Lamar",
+      body: "Lamar Blvd is closed north of 45th St this weekend.",
+    ).as(admin)
     clock(+1s)
     [msNews].Withdraw().as(admin)
   when
@@ -322,7 +352,10 @@ test "The office withdraws an announcement"
       idPhoto: idPhoto,
     ).as(msJames)
     [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
-    [msNews].Publish(heading: "Road works on Lamar", body: "Lamar Blvd is closed north of 45th St this weekend.").as(admin)
+    [msNews].Publish(
+      heading: "Road works on Lamar",
+      body: "Lamar Blvd is closed north of 45th St this weekend.",
+    ).as(admin)
     clock(+1s)
   when
     [msNews].Withdraw().as(admin)
@@ -373,7 +406,10 @@ test "An announcement put back returns to the feeds"
       idPhoto: idPhoto,
     ).as(msJames)
     [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
-    [msNews].Publish(heading: "Road works on Lamar", body: "Lamar Blvd is closed north of 45th St this weekend.").as(admin)
+    [msNews].Publish(
+      heading: "Road works on Lamar",
+      body: "Lamar Blvd is closed north of 45th St this weekend.",
+    ).as(admin)
     clock(+1s)
     [msNews].Withdraw().as(admin)
     clock(+1s)
@@ -427,7 +463,10 @@ test "The office puts an announcement back"
       idPhoto: idPhoto,
     ).as(msJames)
     [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
-    [msNews].Publish(heading: "Road works on Lamar", body: "Lamar Blvd is closed north of 45th St this weekend.").as(admin)
+    [msNews].Publish(
+      heading: "Road works on Lamar",
+      body: "Lamar Blvd is closed north of 45th St this weekend.",
+    ).as(admin)
     clock(+1s)
     [msNews].Withdraw().as(admin)
   when
@@ -468,7 +507,10 @@ test "An announcement reaches every driver off duty, page after page"
       ).as(d)
       [d].Approve(withCallSign: string(300 + k), atBase: lamar).as(admin)
       [Messaging.Driver.Id(d)].RegisterDevice(token: "tok-" + string(k)).as(d)
-    [msNews].Publish(heading: "Road works on Lamar", body: "Lamar Blvd is closed north of 45th St this weekend.").as(admin)
+    [msNews].Publish(
+      heading: "Road works on Lamar",
+      body: "Lamar Blvd is closed north of 45th St this weekend.",
+    ).as(admin)
   when
     clock(+1s)
   then
@@ -618,7 +660,10 @@ test "A driver stops notifications: announcements wait in the feed"
       idPhoto: idPhoto,
     ).as(msJames)
     [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
-    [Messaging.Driver.Id(msJames)].RegisterDevice(token: "tok-james", devicePlatform: Messaging.Platform.android).as(msJames)
+    [Messaging.Driver.Id(msJames)].RegisterDevice(
+      token: "tok-james",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msJames)
   when
     [Messaging.Driver.Id(msJames)].ForgetDevice().as(msJames)
   then

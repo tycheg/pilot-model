@@ -45,7 +45,10 @@ test "A rider who booked by phone hears of the driver by text message"
   when
     [msJob].Assign(unitId: msMariaUnit).as(admin)
   then
-    request(Sms.send(phone: "+15125550123", text: "Fareline: 101 Maria Lopez is coming to Texas State Capitol, 1100 Congress Ave, Austin, TX."))
+    request(Sms.send(
+      phone: "+15125550123",
+      text: "Fareline: 101 Maria Lopez is coming to Texas State Capitol, 1100 Congress Ave, Austin, TX.",
+    ))
 
 test "A rider who booked by phone hears the driver arrived"
   given
@@ -91,7 +94,10 @@ test "A rider who booked by phone hears the driver arrived"
   when
     [msJob].Arrive().as(msMaria)
   then
-    request(Sms.send(phone: "+15125550123", text: "Fareline: Your driver is waiting at Texas State Capitol, 1100 Congress Ave, Austin, TX."))
+    request(Sms.send(
+      phone: "+15125550123",
+      text: "Fareline: Your driver is waiting at Texas State Capitol, 1100 Congress Ave, Austin, TX.",
+    ))
 
 test "A rider of the app hears of the driver by push"
   given
@@ -127,7 +133,12 @@ test "A rider of the app hears of the driver by push"
     [msEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [msSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(msSophia)
     [Messaging.Rider.Id(msSophia)].RegisterDevice(token: "tok-sophia").as(msSophia)
-    [msRide].Request(pickupAddress: "Capitol", dropoffAddress: "Airport", vehicleClass: "economy", paidBy: Booking.PayBy.cash).as(msSophia)
+    [msRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: Booking.PayBy.cash,
+    ).as(msSophia)
   when
     [msJob].Assign(unitId: msMariaUnit).as(admin)
   then
@@ -165,7 +176,10 @@ test "The robot's offer reaches the driver's device"
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [msMariaUnit].GoAvailable().as(msMaria)
     [msEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
-    [Messaging.Driver.Id(msMaria)].RegisterDevice(token: "tok-maria", devicePlatform: Messaging.Platform.android).as(msMaria)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
     Dispatch.Matching.Setup(freeUnits: [msMariaUnit])
   when
     [msRide].Book(

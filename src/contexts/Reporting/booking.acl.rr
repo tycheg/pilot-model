@@ -28,7 +28,13 @@ acl Booking
       amount: amount,
     )
     if byDriver != none
-      [Driver.Id(byDriver)].rideDone(rideId: RideLine.Id(id), at: at, fare: amount, pay: string(pay), wasAhead: wasAhead)
+      [Driver.Id(byDriver)].rideDone(
+        rideId: RideLine.Id(id),
+        at: at,
+        fare: amount,
+        pay: string(pay),
+        wasAhead: wasAhead,
+      )
 
   on Booking.Ride.cancelled
     [RideDay.Id(DayClass(day: at.date, classCode: inClass))].countCancelled(onDay: at.date, inClass: inClass)

@@ -12,8 +12,18 @@ test "A base picker offers the bases in use whose name matches"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
-    [b2].Open(baseName: "Lamar Annex", baseCity: "austin", baseAddress: "1200 S Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "Lamar Annex",
+      baseCity: "austin",
+      baseAddress: "1200 S Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [b2].Archive().as(admin)
   when
     Base.Find(text: "lamar").as(admin)
@@ -25,7 +35,12 @@ test "A base's city picker offers the cities in use"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [roundRock].Add(cityCode: "round-rock", cityName: "Round Rock", inRegion: texas, cityCenter: roundRockCenter).as(admin)
+    [roundRock].Add(
+      cityCode: "round-rock",
+      cityName: "Round Rock",
+      inRegion: texas,
+      cityCenter: roundRockCenter,
+    ).as(admin)
     [roundRock].Archive().as(admin)
   when
     Base.Cities(text: none).as(admin)
@@ -73,8 +88,14 @@ test "A tag picker leaves out archived tags"
 
 test "A schedule picker leaves out archived schedules"
   given
-    [pkDay].Add(scheduleName: "Day shift", scheduleHours: [DayHours(day: 1, from: time"07:00", to: time"19:00")]).as(admin)
-    [pkWeekend].Add(scheduleName: "Weekends", scheduleHours: [DayHours(day: 6, from: time"08:00", to: time"20:00")]).as(admin)
+    [pkDay].Add(
+      scheduleName: "Day shift",
+      scheduleHours: [DayHours(day: 1, from: time"07:00", to: time"19:00")],
+    ).as(admin)
+    [pkWeekend].Add(
+      scheduleName: "Weekends",
+      scheduleHours: [DayHours(day: 6, from: time"08:00", to: time"20:00")],
+    ).as(admin)
     [pkWeekend].Archive().as(admin)
   when
     WorkSchedule.Find(text: none).as(admin)

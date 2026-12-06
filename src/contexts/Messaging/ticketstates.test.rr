@@ -34,7 +34,13 @@ test "An agent resolves the SOS"
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
@@ -75,17 +81,30 @@ test "The requester's answer opens a held ticket"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Messaging.Driver.Id(msMaria)].RegisterDevice(token: "tok-maria", devicePlatform: Messaging.Platform.android).as(msMaria)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
     [msLost].Add(topicName: "Lost items").as(admin)
     [msPayments].Add(topicName: "Payments").as(admin)
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
     [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
-    [msTicket].Ask(topicId: msLost, subjectLine: "A phone left in the car", text: "My rider left a black phone.").as(msMaria)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
     [msTicket].Hold().as(e1)
   when
     [msTicket].Reply(text: "Any news?").as(msMaria)
@@ -122,22 +141,39 @@ test "An agent solves a ticket: the requester hears of it"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Messaging.Driver.Id(msMaria)].RegisterDevice(token: "tok-maria", devicePlatform: Messaging.Platform.android).as(msMaria)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
     [msLost].Add(topicName: "Lost items").as(admin)
     [msPayments].Add(topicName: "Payments").as(admin)
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
     [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
-    [msTicket].Ask(topicId: msLost, subjectLine: "A phone left in the car", text: "My rider left a black phone.").as(msMaria)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
   when
     [msTicket].Solve().as(e1)
   then
     Ticket.Details(ticketId: msTicket).as(e1).matches(status: solved)
-    notification(ticketNews(ticketId: msTicket, subject: "A phone left in the car", body: "Your request is solved. Answer if it is not."), to: Messaging.Driver.Id(msMaria))
+    notification(ticketNews(
+      ticketId: msTicket,
+      subject: "A phone left in the car",
+      body: "Your request is solved. Answer if it is not.",
+    ), to: Messaging.Driver.Id(msMaria))
 
 test "The requester's answer opens a solved ticket"
   given
@@ -169,17 +205,30 @@ test "The requester's answer opens a solved ticket"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Messaging.Driver.Id(msMaria)].RegisterDevice(token: "tok-maria", devicePlatform: Messaging.Platform.android).as(msMaria)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
     [msLost].Add(topicName: "Lost items").as(admin)
     [msPayments].Add(topicName: "Payments").as(admin)
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
     [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
-    [msTicket].Ask(topicId: msLost, subjectLine: "A phone left in the car", text: "My rider left a black phone.").as(msMaria)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
     [msTicket].Solve().as(e1)
   when
     [msTicket].Reply(text: "I did not get it back.").as(msMaria)
@@ -216,17 +265,30 @@ test "A solved ticket closes in three days"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Messaging.Driver.Id(msMaria)].RegisterDevice(token: "tok-maria", devicePlatform: Messaging.Platform.android).as(msMaria)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
     [msLost].Add(topicName: "Lost items").as(admin)
     [msPayments].Add(topicName: "Payments").as(admin)
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
     [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
-    [msTicket].Ask(topicId: msLost, subjectLine: "A phone left in the car", text: "My rider left a black phone.").as(msMaria)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
     [msTicket].Solve().as(e1)
   when
     clock(+72h)
@@ -263,17 +325,30 @@ test "An agent closes a ticket"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Messaging.Driver.Id(msMaria)].RegisterDevice(token: "tok-maria", devicePlatform: Messaging.Platform.android).as(msMaria)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
     [msLost].Add(topicName: "Lost items").as(admin)
     [msPayments].Add(topicName: "Payments").as(admin)
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
     [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
-    [msTicket].Ask(topicId: msLost, subjectLine: "A phone left in the car", text: "My rider left a black phone.").as(msMaria)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
   when
     [msTicket].Close().as(e1)
   then
@@ -309,17 +384,30 @@ test "A closed ticket is not put on hold"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Messaging.Driver.Id(msMaria)].RegisterDevice(token: "tok-maria", devicePlatform: Messaging.Platform.android).as(msMaria)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
     [msLost].Add(topicName: "Lost items").as(admin)
     [msPayments].Add(topicName: "Payments").as(admin)
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
     [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
-    [msTicket].Ask(topicId: msLost, subjectLine: "A phone left in the car", text: "My rider left a black phone.").as(msMaria)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
     [msTicket].Close().as(e1)
   when
     [msTicket].Hold().as(e1)
@@ -356,17 +444,30 @@ test "An agent marks a ticket as spam"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Messaging.Driver.Id(msMaria)].RegisterDevice(token: "tok-maria", devicePlatform: Messaging.Platform.android).as(msMaria)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
     [msLost].Add(topicName: "Lost items").as(admin)
     [msPayments].Add(topicName: "Payments").as(admin)
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
     [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
-    [msTicket].Ask(topicId: msLost, subjectLine: "A phone left in the car", text: "My rider left a black phone.").as(msMaria)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
   when
     [msTicket].MarkSpam().as(e1)
   then
@@ -402,17 +503,30 @@ test "An agent sets a ticket's priority"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Messaging.Driver.Id(msMaria)].RegisterDevice(token: "tok-maria", devicePlatform: Messaging.Platform.android).as(msMaria)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
     [msLost].Add(topicName: "Lost items").as(admin)
     [msPayments].Add(topicName: "Payments").as(admin)
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
     [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
-    [msTicket].Ask(topicId: msLost, subjectLine: "A phone left in the car", text: "My rider left a black phone.").as(msMaria)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
   when
     [msTicket].Prioritize(level: TicketPriority.high).as(e1)
   then
@@ -422,7 +536,13 @@ test "Only a ticket that exists gets a priority"
   given
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
@@ -462,17 +582,30 @@ test "An agent puts an answered ticket on hold"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Messaging.Driver.Id(msMaria)].RegisterDevice(token: "tok-maria", devicePlatform: Messaging.Platform.android).as(msMaria)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
     [msLost].Add(topicName: "Lost items").as(admin)
     [msPayments].Add(topicName: "Payments").as(admin)
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
     [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
-    [msTicket].Ask(topicId: msLost, subjectLine: "A phone left in the car", text: "My rider left a black phone.").as(msMaria)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
     [msTicket].Answer(text: "We are looking.").as(e1)
   when
     [msTicket].Hold().as(e1)
@@ -509,17 +642,30 @@ test "An agent solves an answered ticket"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Messaging.Driver.Id(msMaria)].RegisterDevice(token: "tok-maria", devicePlatform: Messaging.Platform.android).as(msMaria)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
     [msLost].Add(topicName: "Lost items").as(admin)
     [msPayments].Add(topicName: "Payments").as(admin)
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
     [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
-    [msTicket].Ask(topicId: msLost, subjectLine: "A phone left in the car", text: "My rider left a black phone.").as(msMaria)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
     [msTicket].Answer(text: "We are looking.").as(e1)
   when
     [msTicket].Solve().as(e1)
@@ -556,17 +702,30 @@ test "An agent closes an answered ticket"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Messaging.Driver.Id(msMaria)].RegisterDevice(token: "tok-maria", devicePlatform: Messaging.Platform.android).as(msMaria)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
     [msLost].Add(topicName: "Lost items").as(admin)
     [msPayments].Add(topicName: "Payments").as(admin)
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
     [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
-    [msTicket].Ask(topicId: msLost, subjectLine: "A phone left in the car", text: "My rider left a black phone.").as(msMaria)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
     [msTicket].Answer(text: "We are looking.").as(e1)
   when
     [msTicket].Close().as(e1)
@@ -603,17 +762,30 @@ test "An agent marks an answered ticket as spam"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Messaging.Driver.Id(msMaria)].RegisterDevice(token: "tok-maria", devicePlatform: Messaging.Platform.android).as(msMaria)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
     [msLost].Add(topicName: "Lost items").as(admin)
     [msPayments].Add(topicName: "Payments").as(admin)
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
     [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
-    [msTicket].Ask(topicId: msLost, subjectLine: "A phone left in the car", text: "My rider left a black phone.").as(msMaria)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
     [msTicket].Answer(text: "We are looking.").as(e1)
   when
     [msTicket].MarkSpam().as(e1)
@@ -650,17 +822,30 @@ test "An agent solves a held ticket"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Messaging.Driver.Id(msMaria)].RegisterDevice(token: "tok-maria", devicePlatform: Messaging.Platform.android).as(msMaria)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
     [msLost].Add(topicName: "Lost items").as(admin)
     [msPayments].Add(topicName: "Payments").as(admin)
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
     [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
-    [msTicket].Ask(topicId: msLost, subjectLine: "A phone left in the car", text: "My rider left a black phone.").as(msMaria)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
     [msTicket].Hold().as(e1)
   when
     [msTicket].Solve().as(e1)
@@ -697,17 +882,30 @@ test "An agent closes a held ticket"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Messaging.Driver.Id(msMaria)].RegisterDevice(token: "tok-maria", devicePlatform: Messaging.Platform.android).as(msMaria)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
     [msLost].Add(topicName: "Lost items").as(admin)
     [msPayments].Add(topicName: "Payments").as(admin)
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
     [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
-    [msTicket].Ask(topicId: msLost, subjectLine: "A phone left in the car", text: "My rider left a black phone.").as(msMaria)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
     [msTicket].Hold().as(e1)
   when
     [msTicket].Close().as(e1)
@@ -744,17 +942,30 @@ test "An agent marks a held ticket as spam"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Messaging.Driver.Id(msMaria)].RegisterDevice(token: "tok-maria", devicePlatform: Messaging.Platform.android).as(msMaria)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
     [msLost].Add(topicName: "Lost items").as(admin)
     [msPayments].Add(topicName: "Payments").as(admin)
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
     [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
-    [msTicket].Ask(topicId: msLost, subjectLine: "A phone left in the car", text: "My rider left a black phone.").as(msMaria)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
     [msTicket].Hold().as(e1)
   when
     [msTicket].MarkSpam().as(e1)

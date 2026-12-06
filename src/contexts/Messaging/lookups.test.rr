@@ -5,8 +5,18 @@ test "An announcement's base picker offers the bases in use"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
-    [b2].Open(baseName: "South Congress", baseCity: "austin", baseAddress: "2400 S Congress Ave", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "2400 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
     [b2].Archive().as(admin)
   when
     Base.Find(text: none).as(admin)

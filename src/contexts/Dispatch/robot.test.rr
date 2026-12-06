@@ -331,7 +331,11 @@ test "A unit free again asks the robot for a job"
     [msJob].Complete().as(msMaria)
   then
     request(Matching.findJob(unitId: msMariaUnit))
-    Unit.Candidates(around: H3.cell(lat: 30.2747, lon: -97.7404, res: 9), rings: 5, inClass: "economy").as(matching).contains(unitId: msMariaUnit)
+    Unit.Candidates(
+      around: H3.cell(lat: 30.2747, lon: -97.7404, res: 9),
+      rings: 5,
+      inClass: "economy",
+    ).as(matching).contains(unitId: msMariaUnit)
 
 test "The robot offers a waiting job to a unit gone free"
   given
@@ -511,4 +515,8 @@ test "A detached vehicle takes the unit out of its class"
   when
     [msMaria].DetachVehicle().as(admin)
   then
-    Unit.Candidates(around: H3.cell(lat: 30.2747, lon: -97.7404, res: 9), rings: 5, inClass: "economy").as(matching).excludes(unitId: msMariaUnit)
+    Unit.Candidates(
+      around: H3.cell(lat: 30.2747, lon: -97.7404, res: 9),
+      rings: 5,
+      inClass: "economy",
+    ).as(matching).excludes(unitId: msMariaUnit)

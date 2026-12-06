@@ -34,8 +34,18 @@ test "A driver saves a card for top-ups"
   when
     [blMariaCard].AddDriverCard(paymentMethod: "pm_card_visa").as(blMaria)
   then
-    Card.MyDriverCards().as(blMaria).contains(cardId: blMariaCard, label: "visa •••• 4242 12/30", status: active, preferred: true)
-    request(Stripe.attachCard(cardId: blMariaCard, customer: "", driverId: Driver.Id(blMaria), paymentMethod: "pm_card_visa"))
+    Card.MyDriverCards().as(blMaria).contains(
+      cardId: blMariaCard,
+      label: "visa •••• 4242 12/30",
+      status: active,
+      preferred: true,
+    )
+    request(Stripe.attachCard(
+      cardId: blMariaCard,
+      customer: "",
+      driverId: Driver.Id(blMaria),
+      paymentMethod: "pm_card_visa",
+    ))
 
 test "A driver tops the balance up by card"
   given
@@ -72,7 +82,12 @@ test "A driver tops the balance up by card"
   then
     TopUp.MyTopUps().as(blMaria).contains(topUpId: blTopUp, amount: 40.00, cardLabel: "visa •••• 4242", status: paid)
     Billing.Account.Mine().as(blMaria).matches(balance: 40.00)
-    Billing.Entry.MyLedger().as(blMaria).contains(kind: topUp, amount: 40.00, category: "Card top-up", note: "visa •••• 4242")
+    Billing.Entry.MyLedger().as(blMaria).contains(
+      kind: topUp,
+      amount: 40.00,
+      category: "Card top-up",
+      note: "visa •••• 4242",
+    )
     request(Stripe.charge(topUpId: blTopUp, customer: "cus_test", paymentMethod: "pm_card_visa", cents: 4000))
 
 test "A top-up lifts the balance over the limit: the driver works again"

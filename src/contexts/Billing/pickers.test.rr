@@ -6,10 +6,25 @@ test "An account picker offers the drivers' accounts by call sign and name"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [blMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(blMaria)
-    [blMaria].SubmitLicense(licenseNumber: "TX1234567", licenseState: "TX", licenseExpires: expires, licensePhoto: licensePhoto).as(blMaria)
-    [blMaria].SubmitIdDocument(idKind: Drivers.IdKind.stateId, idNumber: "S7654321", idExpires: expires, idPhoto: idPhoto).as(blMaria)
+    [blMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(blMaria)
+    [blMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(blMaria)
     [blMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
   when
     Account.Find(text: none).as(admin)
@@ -20,7 +35,12 @@ test "A desk picker offers the bases' desks"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
   when
     CashDesk.Find(text: none).as(admin)
   then

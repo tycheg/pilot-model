@@ -72,7 +72,15 @@ aggregate AgentDay
     booked = booked + isBooked
 
   command clock(agentId Agent.Id, onDay date, named string, shift int, available int, away int, awayCount int)
-    clocked(agentId: agentId, onDay: onDay, named: named, shift: shift, available: available, away: away, awayCount: awayCount)
+    clocked(
+      agentId: agentId,
+      onDay: onDay,
+      named: named,
+      shift: shift,
+      available: available,
+      away: away,
+      awayCount: awayCount,
+    )
 
   event clocked(agentId Agent.Id, onDay date, named string, shift int, available int, away int, awayCount int)
     agent = agentId

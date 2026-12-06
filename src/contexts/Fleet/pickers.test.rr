@@ -6,8 +6,18 @@ test "A base picker offers the bases whose name matches"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
-    [b2].Open(baseName: "South Congress", baseCity: "austin", baseAddress: "2400 S Congress Ave", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "2400 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
   when
     Base.Find(text: "north").as(admin)
   then
@@ -82,8 +92,22 @@ test "A vehicle group picker names the group's type and plan"
   given
     [owned].Add(typeName: "Owned").as(admin)
     [carPlan].Add(planName: "Company car", planFee: 25.00).as(admin)
-    [g1].Add(groupName: "Company cars", ofType: owned, onPlan: carPlan, groupPriority: 50, groupBalanceLimit: -50.00, allowed: []).as(admin)
-    [g2].Add(groupName: "Old cars", ofType: owned, onPlan: carPlan, groupPriority: 10, groupBalanceLimit: 0.00, allowed: []).as(admin)
+    [g1].Add(
+      groupName: "Company cars",
+      ofType: owned,
+      onPlan: carPlan,
+      groupPriority: 50,
+      groupBalanceLimit: -50.00,
+      allowed: [],
+    ).as(admin)
+    [g2].Add(
+      groupName: "Old cars",
+      ofType: owned,
+      onPlan: carPlan,
+      groupPriority: 10,
+      groupBalanceLimit: 0.00,
+      allowed: [],
+    ).as(admin)
     [g2].Archive().as(admin)
   when
     VehicleGroup.Find(text: none).as(admin)

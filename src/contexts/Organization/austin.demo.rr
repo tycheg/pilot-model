@@ -686,7 +686,12 @@ test "Fareline in Austin"
     [bonus].Add(categoryName: "Bonus", credits: true).as(admin)
     [new Billing.LedgerCategory.Id].Add(categoryName: "Correction", credits: true, debits: true).as(admin)
     [dayPass].Add(offerName: "Day pass", offerHours: 12, offerPrice: 15.00, offerPercent: 5.00).as(admin)
-    [new Billing.PassOffer.Id].Add(offerName: "Week pass", offerHours: 168, offerPrice: 90.00, offerPercent: 0).as(admin)
+    [new Billing.PassOffer.Id].Add(
+      offerName: "Week pass",
+      offerHours: 168,
+      offerPrice: 90.00,
+      offerPercent: 0,
+    ).as(admin)
     [cashierRole].Define(
       roleName: "Cashier",
       rolePermissions: [Billing.CashDeskWork, Billing.DriverAccounts],
@@ -699,7 +704,13 @@ test "Fareline in Austin"
     [fourthAccount].Credit(amount: 5.00, categoryId: bonus, note: "Five-star week").as(lucas)
     [fourthAccount].TakePass(offerId: dayPass).as(fourthDriver)
     [fourthCard].AddDriverCard(paymentMethod: "pm_card_visa").as(fourthDriver)
-    [fourthCard].CardAttached(customer: "cus_demo_driver_4", cardBrand: "visa", cardLast4: "4242", expMonth: 12, expYear: 2030).as(stripe)
+    [fourthCard].CardAttached(
+      customer: "cus_demo_driver_4",
+      cardBrand: "visa",
+      cardLast4: "4242",
+      expMonth: 12,
+      expYear: 2030,
+    ).as(stripe)
     [fourthTopUp].Charge(topUpAmount: 40.00).as(fourthDriver)
     [fourthTopUp].Charged(paymentIntent: "pi_demo_topup_4").as(stripe)
     [southDesk].HandOver(amount: 50.00, note: "Bank of Texas").as(lucas)
@@ -726,7 +737,10 @@ test "Fareline in Austin"
     ).as(sophia)
     [sophiaTicket].Take().as(mia)
     [sophiaTicket].Answer(text: "The driver found it: pick it up at North Lamar.").as(mia)
-    [new Messaging.Bulletin.Id].Post(bulletinText: "The airport queue is closed from 6 pm to 8 pm.", isImportant: true).as(admin)
+    [new Messaging.Bulletin.Id].Post(
+      bulletinText: "The airport queue is closed from 6 pm to 8 pm.",
+      isImportant: true,
+    ).as(admin)
     [new Messaging.Bulletin.Id].Post(bulletinText: "New rates of the van class from Monday.").as(admin)
     # The metro area's fleet (T8): 194 more drivers, 200 in all, with their
     # vehicles at the three bases — economy, comfort, XL and vans — four in
@@ -734,8 +748,30 @@ test "Fareline in Austin"
     # phone, which dispatchers assign: most completed, every tenth
     # cancelled, the last five waiting for a unit.
     let fleetBases = [northBase, southBase, rrBase]
-    let fleetClasses = [economyClass, economyClass, economyClass, economyClass, economyClass, economyClass, comfortClass, comfortClass, xlClass, vanClass]
-    let fleetModels = [camryModel, priusModel, camryModel, priusModel, camryModel, priusModel, camryModel, priusModel, siennaModel, siennaModel]
+    let fleetClasses = [
+      economyClass,
+      economyClass,
+      economyClass,
+      economyClass,
+      economyClass,
+      economyClass,
+      comfortClass,
+      comfortClass,
+      xlClass,
+      vanClass,
+    ]
+    let fleetModels = [
+      camryModel,
+      priusModel,
+      camryModel,
+      priusModel,
+      camryModel,
+      priusModel,
+      camryModel,
+      priusModel,
+      siennaModel,
+      siennaModel,
+    ]
     let fleetColors = [whiteColor, blackColor, silverColor]
     let onDuty list<Drivers.Driver.Id> = []
     for k in range(194)
@@ -772,10 +808,7 @@ test "Fareline in Austin"
       if k % 5 != 0
         let u = Dispatch.Unit.Id(d)
         [u].GoAvailable().as(d)
-        [u].Locate(
-          atLat: 30.20 + float(k * 37 % 250) / 1000.0,
-          atLon: -97.85 + float(k * 53 % 200) / 1000.0,
-        ).as(d)
+        [u].Locate(atLat: 30.20 + float(k * 37 % 250) / 1000.0, atLon: -97.85 + float(k * 53 % 200) / 1000.0).as(d)
         onDuty = onDuty.with(d)
     let fleetRiders list<string> = []
     for k in range(120)
@@ -816,4 +849,3 @@ test "Fareline in Austin"
       [job].Arrive().as(drv)
       [job].PickUp().as(drv)
       [job].Complete().as(drv)
-

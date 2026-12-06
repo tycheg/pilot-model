@@ -593,7 +593,12 @@ test "A member sees the work fares with the account's discount"
   given
     [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
-    [bkAcme].Open(accountName: "Acme Corp", contactEmail: "billing@acme.example", creditLimit: 100.00, accountDiscount: 10).as(admin)
+    [bkAcme].Open(
+      accountName: "Acme Corp",
+      contactEmail: "billing@acme.example",
+      creditLimit: 100.00,
+      accountDiscount: 10,
+    ).as(admin)
     [bkInvite].Invite(toAccount: bkAcme, personName: "Henry Ford", monthlyLimit: 0, asManager: false).as(admin)
     [bkInvite].Accept(memberPhone: "+15125550161").as(bkHenry)
   when

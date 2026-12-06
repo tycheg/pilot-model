@@ -74,10 +74,19 @@ test "An agent answers the driver: in the app and by push"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Messaging.Driver.Id(msMaria)].RegisterDevice(token: "tok-maria", devicePlatform: Messaging.Platform.android).as(msMaria)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
@@ -86,10 +95,16 @@ test "An agent answers the driver: in the app and by push"
   when
     [Messaging.Driver.Id(msMaria)].Reply(text: "Wait at the north entrance.").as(e1)
   then
-    notification(officeWrote(byName: "Ann Baker", body: "Wait at the north entrance."), to: Messaging.Driver.Id(msMaria))
+    notification(officeWrote(byName: "Ann Baker", body: "Wait at the north entrance."), to: Messaging.Driver.Id(
+      msMaria,
+    ))
     request(Push.send(token: "tok-maria", title: "Ann Baker", body: "Wait at the north entrance.", link: "chat"))
     Messaging.Driver.ChatDetails(driverId: Messaging.Driver.Id(msMaria)).as(e1).matches(unread: 0, messages: 2)
-    ChatMessage.Messages(driverId: Messaging.Driver.Id(msMaria)).as(e1).contains(author: "Ann Baker", text: "Wait at the north entrance.", fromDriver: false)
+    ChatMessage.Messages(driverId: Messaging.Driver.Id(msMaria)).as(e1).contains(
+      author: "Ann Baker",
+      text: "Wait at the north entrance.",
+      fromDriver: false,
+    )
 
 test "An SOS puts the driver's chat first"
   given
@@ -139,7 +154,11 @@ test "An SOS puts the driver's chat first"
   when
     [Messaging.Driver.Id(msMaria)].Sos(note: "A rider is aggressive").as(msMaria)
   then
-    Messaging.Driver.Chats().as(admin).contains(driverId: Messaging.Driver.Id(msMaria), sos: true, lastText: "SOS A rider is aggressive")
+    Messaging.Driver.Chats().as(admin).contains(
+      driverId: Messaging.Driver.Id(msMaria),
+      sos: true,
+      lastText: "SOS A rider is aggressive",
+    )
     Messaging.Driver.MyChatState().as(msMaria).matches(sos: true)
 
 test "A message has a text"
@@ -209,7 +228,13 @@ test "An answer has a text"
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
@@ -224,7 +249,13 @@ test "Only a chat that was started is answered"
   given
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
@@ -275,7 +306,13 @@ test "A bulletin reaches the agents' board, the important first"
   given
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
@@ -291,7 +328,13 @@ test "A bulletin has a text"
   given
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
@@ -305,7 +348,13 @@ test "The office changes a bulletin"
   given
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
@@ -314,13 +363,22 @@ test "The office changes a bulletin"
   when
     [msBulletin].Change(bulletinText: "The airport queue is open again.", isImportant: false).as(e1)
   then
-    Bulletin.Details(bulletinId: msBulletin).as(e1).matches(bulletinText: "The airport queue is open again.", isImportant: false)
+    Bulletin.Details(bulletinId: msBulletin).as(e1).matches(
+      bulletinText: "The airport queue is open again.",
+      isImportant: false,
+    )
 
 test "A changed bulletin keeps a text"
   given
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
@@ -335,7 +393,13 @@ test "Only a bulletin that exists is changed"
   given
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
@@ -349,7 +413,13 @@ test "An archived bulletin leaves the board"
   given
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
@@ -364,7 +434,13 @@ test "A bulletin is restored"
   given
     [msSupport].Define(
       roleName: "Support",
-      rolePermissions: [Messaging.Support, Messaging.DriverChats, Messaging.Bulletins, Messaging.BulletinBoard, Messaging.Announcements],
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
       roleScopes: [],
     ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)

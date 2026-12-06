@@ -8,9 +8,18 @@ test "The evening peak of bookings and calls"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     [Pricing.RateCard.Id("economy")].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
-    [new Telephony.PhoneLine.Id].Add(lineName: "Fareline Austin", lineNumber: "+15125550100", lineGreeting: "Thank you for calling Fareline.").as(admin)
+    [new Telephony.PhoneLine.Id].Add(
+      lineName: "Fareline Austin",
+      lineNumber: "+15125550100",
+      lineGreeting: "Thank you for calling Fareline.",
+    ).as(admin)
     Dispatch.Matching.Setup(freeUnits: [])
     Telephony.Pbx.Setup(answering: [], busy: [], failing: [])
     for k in range(300)
@@ -22,7 +31,12 @@ test "The evening peak of bookings and calls"
         licenseExpires: expires,
         licensePhoto: licensePhoto,
       ).as(d)
-      [d].SubmitIdDocument(idKind: Drivers.IdKind.stateId, idNumber: faker.pattern("S#######"), idExpires: expires, idPhoto: idPhoto).as(d)
+      [d].SubmitIdDocument(
+        idKind: Drivers.IdKind.stateId,
+        idNumber: faker.pattern("S#######"),
+        idExpires: expires,
+        idPhoto: idPhoto,
+      ).as(d)
       [d].Approve(withCallSign: string(1000 + k), atBase: lamar).as(admin)
       [Dispatch.Unit.Id(d)].GoAvailable().as(d)
       [Dispatch.Unit.Id(d)].Locate(atLat: faker.float(30.15, 30.45), atLon: faker.float(-97.90, -97.60)).as(d)
@@ -30,7 +44,12 @@ test "The evening peak of bookings and calls"
     let r = new Riders.Rider.Id
     let ride = new Ride.Id
     [r].SignUp(riderName: faker.name(), riderPhone: faker.pattern("+1512#######")).as(r)
-    [ride].Request(pickupAddress: "Capitol", dropoffAddress: "Airport", vehicleClass: "economy", paidBy: PayBy.cash).as(r)
+    [ride].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+    ).as(r)
     Ride.MyRide(rideId: ride).as(r)
     let call = Telephony.Channel.Id("peak-" + faker.pattern("############"))
     [call].Parked(from: faker.pattern("+1512#######"), to: "+15125550100").as(pbx)

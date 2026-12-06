@@ -8,7 +8,12 @@ test "The robot looks for the nearest units"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
     let make = new Fleet.VehicleMake.Id
     let model = new Fleet.VehicleModel.Id
     let color = new Fleet.VehicleColor.Id
@@ -37,7 +42,12 @@ test "The robot looks for the nearest units"
         licenseExpires: expires,
         licensePhoto: licensePhoto,
       ).as(d)
-      [d].SubmitIdDocument(idKind: Drivers.IdKind.stateId, idNumber: faker.pattern("S#######"), idExpires: expires, idPhoto: idPhoto).as(d)
+      [d].SubmitIdDocument(
+        idKind: Drivers.IdKind.stateId,
+        idNumber: faker.pattern("S#######"),
+        idExpires: expires,
+        idPhoto: idPhoto,
+      ).as(d)
       [d].Approve(withCallSign: string(1000 + k), atBase: lamar).as(admin)
       [d].AttachVehicle(vehicleId: Drivers.Vehicle.Id(car)).as(admin)
       [Unit.Id(d)].GoAvailable().as(d)

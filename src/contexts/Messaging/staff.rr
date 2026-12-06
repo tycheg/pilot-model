@@ -53,13 +53,7 @@ permissions(Announcements, [
 ])
 
 ## The drivers' chats with the office
-permissions(DriverChats, [
-  Driver.Reply,
-  Driver.Resolve,
-  Driver.Chats,
-  Driver.ChatDetails,
-  ChatMessage.Messages,
-])
+permissions(DriverChats, [Driver.Reply, Driver.Resolve, Driver.Chats, Driver.ChatDetails, ChatMessage.Messages])
 
 ## Riders' and drivers' tickets and their topics
 permissions(Support, [
@@ -95,6 +89,4 @@ permissions(Bulletins, [
 ])
 
 ## Reading the bulletins at the desk
-permissions(BulletinBoard, [
-  Bulletin.Board,
-])
+permissions(BulletinBoard, [Bulletin.Board])

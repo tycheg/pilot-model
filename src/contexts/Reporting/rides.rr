@@ -116,7 +116,12 @@ aggregate RideLine
     done = true
 
   ## A business account's rides completed between two days, the last first
-  query(Staff, admin) BusinessRides(accountId BusinessAccount.Id, fromDay date?, toDay date?, pageReq PageRequest) page<RideLineRow>
+  query(Staff, admin) BusinessRides(
+    accountId BusinessAccount.Id,
+    fromDay date?,
+    toDay date?,
+    pageReq PageRequest,
+  ) page<RideLineRow>
     let first = (fromDay ?? today.addDays(-30)).at(time"00:00", zone"UTC")
     let last = (toDay ?? today).at(time"23:59", zone"UTC")
     return [RideLine]

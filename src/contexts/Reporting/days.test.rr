@@ -271,7 +271,11 @@ test "The cash desk's day by category: taken, paid and handed over"
     [blCashOut].Add(categoryName: "Cash out", isCash: true, debits: true).as(admin)
     [blFine].Add(categoryName: "Fine", debits: true).as(admin)
     [blBonus].Add(categoryName: "Bonus", credits: true).as(admin)
-    [blCashier].Define(roleName: "Cashier", rolePermissions: [Billing.CashDeskWork, Billing.DriverAccounts], roleScopes: []).as(admin)
+    [blCashier].Define(
+      roleName: "Cashier",
+      rolePermissions: [Billing.CashDeskWork, Billing.DriverAccounts],
+      roleScopes: [],
+    ).as(admin)
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [blCashier]).as(admin)
     [Billing.CashDesk.Id(b1)].Deposit(driverId: blAccount, amount: 50.00, categoryId: blCashIn).as(e1)
     [Billing.CashDesk.Id(b1)].Deposit(driverId: blAccount, amount: 10.00, categoryId: blCashIn).as(e1)
@@ -279,7 +283,13 @@ test "The cash desk's day by category: taken, paid and handed over"
   when
     [Billing.CashDesk.Id(b1)].HandOver(amount: 25.00).as(e1)
   then
-    DeskDay.Days(atBase: Base.Id(b1)).as(admin).contains(day: today, category: "Cash in", taken: 60.00, paid: 0, entries: 2)
+    DeskDay.Days(atBase: Base.Id(b1)).as(admin).contains(
+      day: today,
+      category: "Cash in",
+      taken: 60.00,
+      paid: 0,
+      entries: 2,
+    )
     DeskDay.Days(atBase: Base.Id(b1)).as(admin).contains(day: today, category: "Cash out", taken: 0, paid: 20.00)
     DeskDay.Days(atBase: Base.Id(b1)).as(admin).contains(day: today, category: "Hand-over", handedOver: 25.00)
     DriverDay.Days().as(admin).contains(callSign: "101", deposits: 60.00, payouts: 20.00)

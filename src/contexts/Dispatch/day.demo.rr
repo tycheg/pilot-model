@@ -80,7 +80,10 @@ test "A day of rides"
       [d].Approve(withCallSign: string(201 + k), atBase: Drivers.Base.Id(dayBase)).as(admin)
       [d].AttachVehicle(vehicleId: Drivers.Vehicle.Id(car)).as(admin)
       [Dispatch.Unit.Id(d)].GoAvailable().as(d)
-      [Dispatch.Unit.Id(d)].Locate(atLat: float(dayLats.at(k) ?? 30.2672), atLon: float(dayLons.at(k) ?? -97.7431)).as(d)
+      [Dispatch.Unit.Id(d)].Locate(
+        atLat: float(dayLats.at(k) ?? 30.2672),
+        atLon: float(dayLons.at(k) ?? -97.7431),
+      ).as(d)
     for k in range(12)
       [new Booking.Ride.Id].Book(
         riderName: faker.name(),

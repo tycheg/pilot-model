@@ -395,15 +395,31 @@ test "Two bands do not share a name"
 test "Two surcharges do not share a name"
   let otherSurcharge = new Surcharge.Id
   given
-    [nightSurcharge].Add(surchargeName: "Night", surchargeAmount: 5.00, forClasses: [], surchargeHours: mondayNight).as(admin)
+    [nightSurcharge].Add(
+      surchargeName: "Night",
+      surchargeAmount: 5.00,
+      forClasses: [],
+      surchargeHours: mondayNight,
+    ).as(admin)
   when
-    [otherSurcharge].Add(surchargeName: "Night", surchargeAmount: 3.00, forClasses: [], surchargeHours: mondayNight).as(admin)
+    [otherSurcharge].Add(
+      surchargeName: "Night",
+      surchargeAmount: 3.00,
+      forClasses: [],
+      surchargeHours: mondayNight,
+    ).as(admin)
   then
     error(nameTaken())
 
 test "A scheduled surge needs a name and its hours"
   when
-    [eveningPeak].Add(surgeName: " ", surgeMultiplier: 1.5, forClasses: [], surgeHours: [], forBusiness: false).as(admin)
+    [eveningPeak].Add(
+      surgeName: " ",
+      surgeMultiplier: 1.5,
+      forClasses: [],
+      surgeHours: [],
+      forBusiness: false,
+    ).as(admin)
   then
     error(nameRequired())
     error(hoursRequired())
@@ -411,9 +427,21 @@ test "A scheduled surge needs a name and its hours"
 test "Two scheduled surges do not share a name"
   let otherSurge = new ScheduledSurge.Id
   given
-    [eveningPeak].Add(surgeName: "Monday night", surgeMultiplier: 1.5, forClasses: [], surgeHours: mondayNight, forBusiness: false).as(admin)
+    [eveningPeak].Add(
+      surgeName: "Monday night",
+      surgeMultiplier: 1.5,
+      forClasses: [],
+      surgeHours: mondayNight,
+      forBusiness: false,
+    ).as(admin)
   when
-    [otherSurge].Add(surgeName: "Monday night", surgeMultiplier: 2.0, forClasses: [], surgeHours: mondayNight, forBusiness: false).as(admin)
+    [otherSurge].Add(
+      surgeName: "Monday night",
+      surgeMultiplier: 2.0,
+      forClasses: [],
+      surgeHours: mondayNight,
+      forBusiness: false,
+    ).as(admin)
   then
     error(nameTaken())
 
