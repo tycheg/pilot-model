@@ -29,6 +29,7 @@ value RideDetails
   pickup string
   dropoff string
   classCode string
+  className string
   miles decimal
   minutes int
   quoted decimal
@@ -480,6 +481,7 @@ aggregate Ride
         pickup: "",
         dropoff: "",
         classCode: "",
+        className: "",
         miles: 0,
         minutes: 0,
         quoted: 0,
@@ -500,6 +502,10 @@ aggregate Ride
         pickupAt: now,
         reason: "",
       )
+    let name = r.classCode
+    for c in classOptions()
+      if c.code == r.classCode
+        name = c.name
     return RideDetails(
       rideId: r.id,
       riderName: r.rider,
@@ -507,6 +513,7 @@ aggregate Ride
       pickup: r.pickup.label,
       dropoff: r.dropoff.label,
       classCode: r.classCode,
+      className: name,
       miles: round(decimal(r.meters) / 1609.344, 1),
       minutes: (r.seconds + 59) / 60,
       quoted: r.quoted,

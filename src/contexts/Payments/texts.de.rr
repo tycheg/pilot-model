@@ -65,7 +65,7 @@ texts de
   Payments.Payments "Kartenzahlungen"
   Payments.Rider.cardPreferred "Zahlt mit einer anderen Karte"
   Payments.Rider.noCard "Fügen Sie eine Karte hinzu, um mit Karte zu zahlen"
-  Payments.RiderCards "Meine Karten"
+  Payments.RiderCards "Zahlung"
   Payments.RiderCards:Card.Add "Karte hinzufügen"
   Payments.RiderCards:Card.Prefer "Mit dieser Karte zahlen"
   Payments.RiderCards:Card.Remove "Entfernen"

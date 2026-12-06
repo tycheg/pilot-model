@@ -1,16 +1,19 @@
 # apps/Rider/app.rr
-# The rider app (mobile web): booking with the fare of each class, the
-# ride followed live, the history, the cards and the account.
+# The rider app (mobile web) after Uber: the map with "Where to?" and the
+# ride sheet, the rides, and the account's sections — the profile, payment,
+# saved places, notifications, help and calls.
 
 @title("Fareline") @language(en) @platforms(web)
 app(Auth.User, Riders.Rider) Rider
   default(set<Booking.Extra>, MultiSelect)
   default(Messaging.Topic.Id, EntityPicker(search: Messaging.Topic.Find(text: text), label: name))
   Menu
-    RiderBook
-    RiderRides
-    RiderCards
-    RiderAccount
-    RiderCall
-    RiderHelp
-    RiderNotifications
+    RiderHome
+    RiderActivity
+    MenuGroup(label: "Account")
+      RiderAccount
+      RiderCards
+      RiderPlaces
+      RiderNotifications
+      RiderHelp
+      RiderCall

@@ -1,7 +1,7 @@
 # contexts/Payments/rider.app.rr
 
 ## The rider's cards: added with the card form, one of them pays the rides
-@title("My cards")
+@title("Payment")
 screen RiderCards
   Toolbar
     Edit(Card.Add, label: "Add a card")

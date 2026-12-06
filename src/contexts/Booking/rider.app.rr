@@ -1,69 +1,36 @@
 # contexts/Booking/rider.app.rr
 # The rides of the rider app and the business portal.
 
-## The rider's booking: the addresses with suggestions, when, the class
-## with the fare of the route, the payment, a promo code and points. It
-## starts from the class and the payment of the rider's last booking and all
-## their points: a booking spends what it may of them
-@title("Book a ride")
-screen RiderBook
-  With(Ride.MyDefaults)
-    Form(Ride.Request, onDone: RiderRides)
-      pickupAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
-      dropoffAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
-      pickupTime(WhenInput, label: "Pickup")
-      rideExtras(label: "Extras")
-      vehicleClass(
-        EntityPicker(
-          search: Ride.ClassFares(
-            pickupAddress: pickupAddress,
-            dropoffAddress: dropoffAddress,
-            rideExtras: rideExtras,
-            pickupTime: pickupTime,
-            text: text,
-          ),
-          key: code,
-          label: label,
-        ),
-      )
-      paidBy
-      promoCode
-      usePoints(label: "Points to spend")
-      note
+## The rider's rides, newest first: where to, when, how it ended, the fare
+@title("Activity")
+screen RiderActivity
+  List(Ride.MyRides, live: true, onOpen: RiderRide)
+    dropoff
+    pickupAt
+    status(StateBadge)
+    fare(Money)
 
-## The rider's rides, newest first
-@title("My rides")
-screen RiderRides
-  Table(Ride.MyRides, live: true, tone: status, onOpen: RiderRide)
-    Columns
-      pickupAt
-      pickup
-      dropoff
-      fare
-      status(StateBadge)
-      payment(StateBadge)
-
-## A ride as its rider follows it
-@title("My ride")
+## A ride as its rider sees it later: the route, the price and how it was
+## paid
+@title("Ride")
 screen RiderRide(rideId Ride.Id)
   Card(Ride.MyRide, live: true)
-    status(Stepper)
-    driver
+    status(StateBadge)
     pickupAt
     pickup
     dropoff
-    classCode
-    extras
-    quoted
-    discount
-    points
-    fare
+    className
+    driver
+    quoted(Money, label: "Fare")
+    discount(Money, label: "Discount")
+    points(Money, label: "Points spent")
+    fare(Money, label: "You paid")
     payBy
     payment(StateBadge)
     paymentNote
     reason
     Actions
-      Confirm(Ride.Withdraw, label: "Cancel the ride")
+      Confirm(Ride.Withdraw, label: "Cancel ride")
 
 ## A member's booking, paid by the account: the class with the fare of the
 ## route at the account's discount

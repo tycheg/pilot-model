@@ -429,6 +429,7 @@ test "A voucher takes its percent off every ride; a promo code worth more replac
       vehicleClass: "economy",
       paidBy: PayBy.cash,
     ).as(sophia)
+    [sophiaRide].Withdraw().as(sophia)
   when
     [new Ride.Id].Request(
       pickupAddress: "Capitol",

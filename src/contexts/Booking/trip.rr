@@ -121,7 +121,10 @@ aggregate Ride
       if r?.status == RideStatus.onBoard
         to = r?.dropoff ?? to
       # By grid steps of resolution 9: about 300 m each at 30 km/h
-      let steps = H3.distance(from: H3.cell(lat: at.lat, lon: at.lon, res: 9), to: H3.cell(lat: to.lat, lon: to.lon, res: 9))
+      let steps = H3.distance(
+        from: H3.cell(lat: at.lat, lon: at.lon, res: 9),
+        to: H3.cell(lat: to.lat, lon: to.lon, res: 9),
+      )
       minutes = max(1, 1 + (steps * 4 + 4) / 5)
     let name = r?.classCode ?? ""
     for c in classOptions()
