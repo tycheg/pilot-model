@@ -33,5 +33,7 @@ screen RiderHome
         promoCode
         usePoints(label: "Points to spend")
       Actions
+        AlertsPrompt(Ride.AlertMe, visible: !alerts)
+          token(PushToken)
         Confirm(Ride.Withdraw, label: "Cancel ride")
         Button(Ride.Done, label: "Done")

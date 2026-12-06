@@ -35,6 +35,10 @@ value Trip
   minutes int?
   pickupAt timestamp?
   reason string
+  ## The rider's device hears of the driver (pushes are on)
+  alerts bool
+  ## The rider has a profile: a new one is asked for their name first
+  signedUp bool
 
 aggregate Ride
   ## The classes for the rider's ride, each with the fare of the route and
@@ -108,6 +112,8 @@ aggregate Ride
       minutes: none,
       pickupAt: none,
       reason: "",
+      alerts: false,
+      signedUp: riderTerms(riderId: me).known,
     )
 
   ## A ride as its rider follows it: the car and how soon it comes
@@ -148,7 +154,24 @@ aggregate Ride
       minutes: minutes,
       pickupAt: r?.pickupAt,
       reason: r?.reason ?? "",
+      alerts: alertsOn(rider: r?.customer).on,
+      signedUp: true,
     )
+
+  ## Hear of the driver on this device: Messaging sends the ride's pushes to it
+  @when(booked, assigned, arrived, onBoard)
+  @title("Tell me when the driver arrives")
+  command(customer) AlertMe(token string)
+    if token.trim() == ""
+      tokenRequired()
+      return
+    alertsAsked(riderId: customer, token: token.trim())
+
+  @title("The rider asked to hear of the driver")
+  event alertsAsked(riderId Rider.Id?, token string)
+
+  @title("The device has no token for notifications")
+  error tokenRequired
 
   ## Close the ride's summary: the ride sheet goes back to "Where to?"
   @when(completed, cancelled)

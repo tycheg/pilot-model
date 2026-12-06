@@ -26,3 +26,8 @@ acl Booking
 
   on Booking.Ride.rideCompleted
     [RideNotice.Id(id)]?.done(fare: amount, at: at)
+
+  ## The rider asked on the ride sheet to hear of their driver on this device
+  on Booking.Ride.alertsAsked
+    if riderId != none
+      [Rider.Id(riderId)]?.alertsFrom(token: token)

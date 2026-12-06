@@ -78,6 +78,10 @@ value QuoteRow
   pickupAddress string
   dropoffAddress string
 
+## Whether the rider's device gets pushes (Messaging keeps the devices)
+value AlertsState
+  on bool
+
 ## Where a ride's car is; found is false without one
 value CarPoint
   found bool

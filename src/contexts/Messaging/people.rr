@@ -195,6 +195,10 @@ actor Driver
 value BaseRef
   baseId Base.Id?
 
+## Whether a rider's device gets pushes
+value Alerts
+  on bool
+
 ## A rider of Riders, and the device the app registered for pushes
 actor Rider
   id uuid
@@ -222,6 +226,17 @@ actor Rider
   @title("Stop notifications")
   command(self) ForgetDevice()
     deviceForgotten()
+
+  ## The rider asked on the ride sheet to hear of their driver: this device
+  ## gets the pushes
+  command alertsFrom(token string)
+    if token.trim() == ""
+      return
+    deviceSet(pushToken: token.trim(), kind: Platform.web, at: now)
+
+  ## Whether the rider's device gets pushes, for the ride sheet
+  query alertsOf(riderId Rider.Id) Alerts
+    return Alerts(on: [riderId]?.pushable ?? false)
 
   ## A push to the rider's device, if there is one
   command push(title string, body string, link string)

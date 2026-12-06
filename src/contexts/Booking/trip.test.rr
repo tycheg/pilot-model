@@ -284,3 +284,65 @@ test "A ride the office cancelled is on the ride sheet with the reason"
     [trRide].Cancel(cancelReason: "No cars at the airport tonight").as(admin)
   then
     Ride.MyTrip().as(trSophia).matches(rideId: trRide, status: cancelled, reason: "No cars at the airport tonight")
+
+test "A rider hears of the driver on this device from the ride sheet"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [trSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(trSophia)
+    [trRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+    ).as(trSophia)
+  when
+    [trRide].AlertMe(token: "web-0123456789abcdef01234567").as(trSophia)
+  then
+    Ride.MyTrip().as(trSophia).matches(rideId: trRide, alerts: true)
+    Messaging.Rider.MyDevice().as(trSophia).matches(registered: true)
+
+test "The ride sheet's alerts need the device's token"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [trSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(trSophia)
+    [trRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+    ).as(trSophia)
+  when
+    [trRide].AlertMe(token: " ").as(trSophia)
+  then
+    error(tokenRequired())
+
+test "Without alerts the ride sheet offers them"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [trSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(trSophia)
+  when
+    [trRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+    ).as(trSophia)
+  then
+    Ride.MyTrip().as(trSophia).matches(rideId: trRide, alerts: false)
+
+test "A new rider's ride sheet asks for their profile first"
+  when
+    Ride.MyTrip().as(trSophia)
+  then
+    matches(rideId: none, signedUp: false)
+
+test "A signed-up rider's ride sheet starts with where to"
+  given
+    [trSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(trSophia)
+  when
+    Ride.MyTrip().as(trSophia)
+  then
+    matches(rideId: none, signedUp: true)

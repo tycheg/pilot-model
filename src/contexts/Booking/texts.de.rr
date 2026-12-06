@@ -123,6 +123,7 @@ texts de
   Booking.RideRow.status "Status"
   Booking.RiderActivity "Aktivität"
   Booking.RiderHome "Fahrt"
+  Booking.RiderHome:Ride.AlertMe "Benachrichtigen, wenn der Fahrer ankommt"
   Booking.RiderHome:Ride.Done "Fertig"
   Booking.RiderHome:Ride.Withdraw "Fahrt stornieren"
   Booking.RiderHome:note "Notiz für den Fahrer"

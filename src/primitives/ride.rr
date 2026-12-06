@@ -29,3 +29,10 @@ primitive RiderPayment<E enum>
 ## An amount in dollars, always with its currency: $27.96
 primitive Money
   binds(field decimal)
+
+## The ride sheet's offer to hear of the driver on this device, once: Turn
+## on sends the device's token (its input), Not now hides it on the device
+primitive AlertsPrompt
+  binds(command)
+  children(inputs)
+  event done
