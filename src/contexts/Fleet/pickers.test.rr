@@ -1,0 +1,114 @@
+# contexts/Fleet/pickers.test.rr
+# The searches of the fleet's pickers: what they offer and what they leave
+# out.
+
+test "A base picker offers the bases whose name matches"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b2].Open(baseName: "South Congress", baseCity: "austin", baseAddress: "2400 S Congress Ave", basePoint: downtown).as(admin)
+  when
+    Base.Find(text: "north").as(admin)
+  then
+    contains(baseId: lamarFleet, name: "North Lamar")
+    excludes(baseId: congressFleet)
+
+test "A class group picker leaves out archived groups"
+  given
+    [cars].Add(groupName: "Cars").as(admin)
+    [vans].Add(groupName: "Vans").as(admin)
+    [vans].Archive().as(admin)
+  when
+    ClassGroup.Find(text: none).as(admin)
+  then
+    contains(groupId: cars, name: "Cars")
+    excludes(groupId: vans)
+
+test "A class picker offers the classes in use in their order"
+  given
+    [cars].Add(groupName: "Cars").as(admin)
+    [economy].Add(classCode: "economy", className: "Economy", inGroup: cars, atPosition: 1).as(admin)
+    [comfort].Add(classCode: "comfort", className: "Comfort", inGroup: cars, atPosition: 2).as(admin)
+    [comfort].Archive().as(admin)
+  when
+    VehicleClass.Find(text: none).as(admin)
+  then
+    contains(classId: economy, code: "economy", groupName: "Cars", position: 1)
+    excludes(classId: comfort)
+
+test "Two classes do not share a name"
+  given
+    [economy].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+  when
+    [comfort].Add(classCode: "comfort", className: "Economy", inGroup: none, atPosition: 2).as(admin)
+  then
+    error(nameTaken())
+
+test "A color picker leaves out archived colors"
+  given
+    [black].Add(colorName: "Black", colorHex: "#000000").as(admin)
+    [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
+    [white].Archive().as(admin)
+  when
+    VehicleColor.Find(text: none).as(admin)
+  then
+    contains(colorId: black, name: "Black", hex: "#000000")
+    excludes(colorId: white)
+
+test "A pay plan picker leaves out archived plans"
+  given
+    [carPlan].Add(planName: "Company car", planFee: 25.00).as(admin)
+    [ownPlan].Add(planName: "Own car", planFee: 10.00).as(admin)
+    [ownPlan].Archive().as(admin)
+  when
+    PayPlan.Find(text: none).as(admin)
+  then
+    contains(planId: carPlan, name: "Company car", dailyFee: 25.00)
+    excludes(planId: ownPlan)
+
+test "A group type picker leaves out archived types"
+  given
+    [owned].Add(typeName: "Owned").as(admin)
+    [leased].Add(typeName: "Leased").as(admin)
+    [leased].Archive().as(admin)
+  when
+    VehicleGroupType.Find(text: none).as(admin)
+  then
+    contains(typeId: owned, name: "Owned")
+    excludes(typeId: leased)
+
+test "A vehicle group picker names the group's type and plan"
+  given
+    [owned].Add(typeName: "Owned").as(admin)
+    [carPlan].Add(planName: "Company car", planFee: 25.00).as(admin)
+    [g1].Add(groupName: "Company cars", ofType: owned, onPlan: carPlan, groupPriority: 50, groupBalanceLimit: -50.00, allowed: []).as(admin)
+    [g2].Add(groupName: "Old cars", ofType: owned, onPlan: carPlan, groupPriority: 10, groupBalanceLimit: 0.00, allowed: []).as(admin)
+    [g2].Archive().as(admin)
+  when
+    VehicleGroup.Find(text: none).as(admin)
+  then
+    contains(groupId: g1, name: "Company cars", typeName: "Owned", planName: "Company car", priority: 50)
+    excludes(groupId: g2)
+
+test "A make picker offers the makes whose name matches"
+  given
+    [toyota].Add(makeName: "Toyota").as(admin)
+    [ford].Add(makeName: "Ford").as(admin)
+  when
+    VehicleMake.Find(text: "toy").as(admin)
+  then
+    contains(makeId: toyota, name: "Toyota")
+    excludes(makeId: ford)
+
+test "A model picker names the model with its make"
+  given
+    [toyota].Add(makeName: "Toyota").as(admin)
+    [camry].Add(ofMake: toyota, modelName: "Camry").as(admin)
+    [camry2].Add(ofMake: toyota, modelName: "Corolla").as(admin)
+    [camry2].Archive().as(admin)
+  when
+    VehicleModel.Find(text: "camry").as(admin)
+  then
+    contains(modelId: camry, label: "Toyota Camry")
+    excludes(modelId: camry2)

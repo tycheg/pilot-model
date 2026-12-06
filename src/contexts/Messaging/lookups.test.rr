@@ -1,0 +1,43 @@
+# contexts/Messaging/lookups.test.rr
+# The pickers of messages and tickets, and a notice that does not exist.
+
+test "An announcement's base picker offers the bases in use"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+    [b2].Open(baseName: "South Congress", baseCity: "austin", baseAddress: "2400 S Congress Ave", basePoint: downtown).as(admin)
+    [b2].Archive().as(admin)
+  when
+    Base.Find(text: none).as(admin)
+  then
+    contains(baseId: Base.Id(b1), name: "North Lamar")
+    excludes(baseId: Base.Id(b2))
+
+test "A ticket's staff picker offers the active staff"
+  given
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: []).as(admin)
+    [e2].Enroll(employeeName: "James Carter", withRoles: []).as(admin)
+    [e2].Dismiss().as(admin)
+  when
+    Staff.Find(text: none).as(admin)
+  then
+    contains(staffId: Staff.Id(e1), name: "Maria Lopez")
+    excludes(staffId: Staff.Id(e2))
+
+test "A ticket's topic picker leaves out archived topics"
+  given
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+    [msPayments].Archive().as(admin)
+  when
+    Topic.Find(text: none).as(msSophia)
+  then
+    contains(topicId: msLost, name: "Lost items")
+    excludes(topicId: msPayments)
+
+test "An unknown announcement has no card"
+  when
+    Announcement.Details(announcementId: msNews).as(admin)
+  then
+    error(notFound())

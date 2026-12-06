@@ -651,3 +651,53 @@ test "The office revokes an invitation"
     [invite1].Revoke().as(admin)
   then
     MemberInvitation.Invitations(accountId: acme).as(admin).contains(invitationId: invite1, status: revoked)
+
+test "An account picker offers the active accounts"
+  given
+    [acme].Open(accountName: "Acme Corp", contactEmail: "billing@acme.example", creditLimit: 100.00, accountDiscount: 0).as(admin)
+  when
+    BusinessAccount.Find(text: none).as(admin)
+  then
+    contains(accountId: acme, name: "Acme Corp")
+
+test "An account that was not opened does not change"
+  when
+    [acme].Change(accountName: "Acme Corp", contactEmail: "billing@acme.example", creditLimit: 100.00, accountDiscount: 0).as(admin)
+  then
+    error(notFound())
+
+test "An unknown member has no card"
+  when
+    Member.Details(memberId: henryMember).as(admin)
+  then
+    error(notFound())
+
+test "An unknown invitation to an account offers nothing"
+  when
+    MemberInvitation.Offer(invitationId: invite1).as(grace)
+  then
+    error(notFound())
+
+test "Members ride in the account's hours in the company's time zone"
+  given
+    [Organization.Company.Id("company")].Configure(
+      companyName: "Fareline Cabs",
+      companyPhone: "",
+      companyEmail: "",
+      companyWebsite: "",
+      companyZone: zone"America/Chicago",
+    ).as(admin)
+    [Pricing.RateCard.Id("economy")].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [acme].Open(accountName: "Acme Corp", contactEmail: "billing@acme.example", creditLimit: 100.00, accountDiscount: 0).as(admin)
+    [acme].SetHours(accountHours: [DayHours(day: 1, from: time"09:00", to: time"18:00")]).as(admin)
+    [invite1].Invite(toAccount: acme, personName: "Henry Ford", monthlyLimit: 0, asManager: false).as(admin)
+    [invite1].Accept(memberPhone: "+15125550161").as(henry)
+  when
+    [workRide].RequestForWork(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      pickupTime: timestamp"2030-12-07T12:00:00Z",
+    ).as(henry)
+  then
+    error(outOfHours())

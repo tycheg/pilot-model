@@ -1,0 +1,21 @@
+# contexts/Reporting/lookups.test.rr
+# The pickers of the reports.
+
+test "A report's base picker offers every base"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "8500 N Lamar Blvd", basePoint: downtown).as(admin)
+  when
+    Base.Find(text: none).as(admin)
+  then
+    contains(baseId: Base.Id(b1), name: "North Lamar")
+
+test "A report's account picker offers the business accounts"
+  let rpAcme = new Corporate.BusinessAccount.Id
+  given
+    [rpAcme].Open(accountName: "Acme Corp", contactEmail: "billing@acme.example", creditLimit: 100.00, accountDiscount: 0).as(admin)
+  when
+    BusinessAccount.Find(text: none).as(admin)
+  then
+    contains(accountId: BusinessAccount.Id(rpAcme), name: "Acme Corp")

@@ -571,3 +571,32 @@ test "A rider books by card with a promo code; the card is charged on completion
     )
     request(Stripe.capture(paymentId: sophiaPayment, intent: "pi_pm_card_visa", cents: 2097))
     Riders.Rider.Me().as(sophia).matches(points: 1.04, rides: 1)
+
+test "A booking form offers the classes in use"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+  when
+    Ride.Classes(text: none).as(sophia)
+  then
+    contains(code: "economy", name: "Economy")
+
+test "A booking form offers the places of the map"
+  when
+    Ride.Places(text: "airport").as(sophia)
+  then
+    contains(label: "Austin-Bergstrom International Airport, Austin, TX", lat: 30.1975, lon: -97.6664)
+
+test "A member sees the work fares with the account's discount"
+  let bkAcme = new Corporate.BusinessAccount.Id
+  let bkInvite = new Corporate.MemberInvitation.Id
+  let bkHenry = new Auth.User.Id
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [bkAcme].Open(accountName: "Acme Corp", contactEmail: "billing@acme.example", creditLimit: 100.00, accountDiscount: 10).as(admin)
+    [bkInvite].Invite(toAccount: bkAcme, personName: "Henry Ford", monthlyLimit: 0, asManager: false).as(admin)
+    [bkInvite].Accept(memberPhone: "+15125550161").as(bkHenry)
+  when
+    Ride.WorkQuote(pickupAddress: "Capitol", dropoffAddress: "Airport").as(bkHenry)
+  then
+    contains(vehicleClass: "economy", className: "Economy", fare: 25.16)

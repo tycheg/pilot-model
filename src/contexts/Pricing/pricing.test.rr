@@ -360,3 +360,65 @@ test "An archived scheduled surge does not apply"
       forBusiness: true,
       archived: true,
     )
+
+test "A rate card shows the class's rates"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  when
+    RateCard.Details(classCode: "economy").as(admin)
+  then
+    matches(classCode: "economy", baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00)
+
+test "A class without rates has no rate card"
+  when
+    RateCard.Details(classCode: "comfort").as(admin)
+  then
+    error(notFound())
+
+test "A rate card picker offers the classes' cards"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  when
+    RateCard.Find(text: none).as(admin)
+  then
+    contains(cardId: economyRates, classCode: "economy")
+
+test "Two bands do not share a name"
+  let otherBand = new OutOfAreaBand.Id
+  given
+    [airportBand].Add(bandName: "Airport", bandArea: airportArea, pickupFare: 6.00, dropoffFare: 4.00).as(admin)
+  when
+    [otherBand].Add(bandName: "Airport", bandArea: airportArea, pickupFare: 1.00, dropoffFare: 1.00).as(admin)
+  then
+    error(nameTaken())
+
+test "Two surcharges do not share a name"
+  let otherSurcharge = new Surcharge.Id
+  given
+    [nightSurcharge].Add(surchargeName: "Night", surchargeAmount: 5.00, forClasses: [], surchargeHours: mondayNight).as(admin)
+  when
+    [otherSurcharge].Add(surchargeName: "Night", surchargeAmount: 3.00, forClasses: [], surchargeHours: mondayNight).as(admin)
+  then
+    error(nameTaken())
+
+test "A scheduled surge needs a name and its hours"
+  when
+    [eveningPeak].Add(surgeName: " ", surgeMultiplier: 1.5, forClasses: [], surgeHours: [], forBusiness: false).as(admin)
+  then
+    error(nameRequired())
+    error(hoursRequired())
+
+test "Two scheduled surges do not share a name"
+  let otherSurge = new ScheduledSurge.Id
+  given
+    [eveningPeak].Add(surgeName: "Monday night", surgeMultiplier: 1.5, forClasses: [], surgeHours: mondayNight, forBusiness: false).as(admin)
+  when
+    [otherSurge].Add(surgeName: "Monday night", surgeMultiplier: 2.0, forClasses: [], surgeHours: mondayNight, forBusiness: false).as(admin)
+  then
+    error(nameTaken())
+
+test "There is one surge policy"
+  when
+    [SurgePolicy.Id("another")].SetCap(surgeCap: 2.0).as(admin)
+  then
+    error(notThePolicy())

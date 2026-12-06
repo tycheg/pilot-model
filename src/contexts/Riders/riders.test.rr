@@ -338,3 +338,24 @@ test "An archived promo code is archived"
     [PromoCode.Id("SPRING25")].Archive().as(admin)
   then
     PromoCode.Codes().as(admin).contains(code: "SPRING25", archived: true)
+
+test "There is one book of promotions"
+  when
+    [Promotions.Id("other")].CreateCode(
+      code: "SPRING10",
+      percentOff: 10,
+      amountOff: 0,
+      validFrom: today,
+      validTo: today.addDays(30),
+      maxUses: 0,
+    ).as(admin)
+  then
+    error(notThePromotions())
+
+test "A voucher's discount stays between 1 and 50 percent"
+  given
+    [promotions].IssueVoucher(voucherNumber: "GOLD10", discount: 10, maxRiders: 2).as(admin)
+  when
+    [gold].Change(discount: 60, maxRiders: 2).as(admin)
+  then
+    error(badDiscount())
