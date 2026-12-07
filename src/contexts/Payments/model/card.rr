@@ -152,6 +152,9 @@ aggregate Card
 
   @title("The card form gave no payment method")
   error badMethod
+  ## A card that pays a rider's rides is active: only an active card is
+  ## preferred, and removing it drops it from the rider
+  @invariant
   @title("The card is removed or not saved: choose another")
   error unusable
 

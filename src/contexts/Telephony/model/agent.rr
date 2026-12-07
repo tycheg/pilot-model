@@ -699,6 +699,9 @@ actor Agent
   error badNumber
   @title("The driver has no phone")
   error noPhone
+  ## An agent in a conference has two parties: when one leaves, the agent
+  ## is back to talking with the other
+  @invariant
   @title("This party is not in the conversation")
   error notInConversation
   @title("Choose another agent")
