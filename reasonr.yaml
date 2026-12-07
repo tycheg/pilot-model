@@ -4,7 +4,7 @@
 # images there).
 src: src
 platform:
-  image: fareline-engine:0.7.1
+  image: fareline-engine:0.7.2
 # Modules (RFC §23): authentication through Keycloak, system Auth; the H3
 # grid for positions and nearby search (its native code is in reasonrd).
 # reasonr mod download puts them into the module cache (reasonr.lock).
