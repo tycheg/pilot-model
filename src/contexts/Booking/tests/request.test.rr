@@ -313,6 +313,118 @@ test "The last use of a promo code goes to the first rider"
   then
     contains(code: "ONCE", uses: 1, maxUses: 1)
 
+test "Two riders book with the last use of a promo code at once: one gets it"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [mia].SignUp(riderName: "Mia Park", riderPhone: "+15125550141").as(mia)
+    [promotions].CreateCode(
+      code: "ONCE",
+      percentOff: 0,
+      amountOff: 5.00,
+      validFrom: today,
+      validTo: today.addDays(1),
+      maxUses: 1,
+    ).as(admin)
+  when
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+      promoCode: "ONCE",
+    ).as(sophia)
+    meanwhile
+      [new Ride.Id].Request(
+        pickupAddress: "Capitol",
+        dropoffAddress: "Airport",
+        vehicleClass: "economy",
+        paidBy: PayBy.cash,
+        promoCode: "ONCE",
+      ).as(mia)
+  then
+    error(usedUp())
+
+test "A promo code archived while a rider books is not used"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [promotions].CreateCode(
+      code: "SPRING",
+      percentOff: 0,
+      amountOff: 5.00,
+      validFrom: today,
+      validTo: today.addDays(1),
+      maxUses: 0,
+    ).as(admin)
+  when
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+      promoCode: "SPRING",
+    ).as(sophia)
+    meanwhile
+      [Riders.PromoCode.Id("SPRING")].Archive().as(admin)
+  then
+    error(notValid())
+
+test "A rider books twice at once with one promo code: one booking uses it"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [promotions].CreateCode(
+      code: "SPRING",
+      percentOff: 0,
+      amountOff: 5.00,
+      validFrom: today,
+      validTo: today.addDays(1),
+      maxUses: 0,
+    ).as(admin)
+  when
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+      promoCode: "SPRING",
+    ).as(sophia)
+    meanwhile
+      [new Ride.Id].Request(
+        pickupAddress: "Capitol",
+        dropoffAddress: "Airport",
+        vehicleClass: "economy",
+        paidBy: PayBy.cash,
+        promoCode: "SPRING",
+      ).as(sophia)
+  then
+    error(codeUsed(code: "SPRING"))
+
+test "A rider books twice at once with the same points: one booking spends them"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophia].GrantPoints(amount: 4.00, reason: "Welcome").as(admin)
+  when
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+      usePoints: 4.00,
+    ).as(sophia)
+    meanwhile
+      [new Ride.Id].Request(
+        pickupAddress: "Capitol",
+        dropoffAddress: "Airport",
+        vehicleClass: "economy",
+        paidBy: PayBy.cash,
+        usePoints: 4.00,
+      ).as(sophia)
+  then
+    error(notEnoughPoints(available: 0))
+
 test "A cancelled ride gives the promo code and the points back"
   given
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
