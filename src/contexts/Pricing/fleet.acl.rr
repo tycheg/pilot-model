@@ -1,7 +1,0 @@
-# contexts/Pricing/fleet.acl.rr
-# Every vehicle class of Fleet has its rate card, keyed by the class's code.
-
-acl Fleet
-  ## A class is added: its card starts without rates
-  on Fleet.VehicleClass.added
-    [RateCard.Id(classCode)].open()

@@ -1,0 +1,845 @@
+# contexts/Organization/demo/austin.demo.rr
+# Demo data (RFC §27.5): the company in the Austin metro area — its
+# settings, regions and cities, bases, legal entities, roles (one of them
+# sees one base) and staff, tags and work schedules, the fleet's reference
+# data, groups, pay plans and vehicles, the rates and the prices of extras,
+# out-of-area bands, surcharges and surges, drivers with their documents
+# (on duty, to review, rejected), rides, riders with cards, points, promo
+# codes and vouchers, a business account with its members; the call
+# center's lines, queues and agents and a call an agent took; the
+# drivers' billing terms, the ledger's categories, work passes, a cashier
+# and a day of a cash desk, a driver's pass, fine, bonus and card top-up;
+# messages: an announcement to the drivers, a driver's chat with the
+# office, ticket topics and a rider's ticket, bulletins to the agents; the
+# metro area's fleet: 200 drivers in all with their vehicles at the three
+# bases, most of them on duty around Austin, 120 riders and a day of 150
+# rides — completed, cancelled and waiting.
+# The demo answers for Stripe, the robot and the PBX.
+# reasonrd demo load "Fareline in Austin" --tenant demo --config engine.yaml
+
+demo "Fareline in Austin"
+  let central = new Geo.Region.Id
+  let hillCountry = new Geo.Region.Id
+  let dispatcher = new Role.Id
+  let agent = new Role.Id
+  let fleetManager = new Role.Id
+  let hrRole = new Role.Id
+  let northBase = new Base.Id
+  let southBase = new Base.Id
+  let rrBase = new Base.Id
+  let carGroup = new Fleet.ClassGroup.Id
+  let vanGroup = new Fleet.ClassGroup.Id
+  let economyClass = new Fleet.VehicleClass.Id
+  let comfortClass = new Fleet.VehicleClass.Id
+  let xlClass = new Fleet.VehicleClass.Id
+  let vanClass = new Fleet.VehicleClass.Id
+  let firstRide = new Booking.Ride.Id
+  let firstDriver = new Drivers.Driver.Id
+  let fourthDriver = new Drivers.Driver.Id
+  let northDispatcher = new Role.Id
+  let camryModel = new Fleet.VehicleModel.Id
+  let priusModel = new Fleet.VehicleModel.Id
+  let siennaModel = new Fleet.VehicleModel.Id
+  let whiteColor = new Fleet.VehicleColor.Id
+  let blackColor = new Fleet.VehicleColor.Id
+  let silverColor = new Fleet.VehicleColor.Id
+  let companyCars = new Fleet.VehicleGroup.Id
+  let partners = new Fleet.VehicleGroup.Id
+  let ownedType = new Fleet.VehicleGroupType.Id
+  let partnerType = new Fleet.VehicleGroupType.Id
+  let companyCarPlan = new Fleet.PayPlan.Id
+  let ownCarPlan = new Fleet.PayPlan.Id
+  let photo = file(name: "photo.jpg", media: "image/jpeg", size: 200000)
+  [Company.Id("company")].Configure(
+    companyName: "Fareline Cabs",
+    companyPhone: "+15125550100",
+    companyEmail: "dispatch@fareline.test",
+    companyWebsite: "https://fareline.test",
+    companyZone: zone"America/Chicago",
+  ).as(admin)
+  [central].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+  [hillCountry].Add(regionName: "Hill Country", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+  [new Geo.City.Id].Add(
+    cityCode: "austin",
+    cityName: "Austin",
+    inRegion: central,
+    cityCenter: Geo.GeoPoint(lat: 30.2672, lon: -97.7431),
+  ).as(admin)
+  [new Geo.City.Id].Add(
+    cityCode: "round-rock",
+    cityName: "Round Rock",
+    inRegion: central,
+    cityCenter: Geo.GeoPoint(lat: 30.5083, lon: -97.6789),
+  ).as(admin)
+  [new Geo.City.Id].Add(
+    cityCode: "pflugerville",
+    cityName: "Pflugerville",
+    inRegion: central,
+    cityCenter: Geo.GeoPoint(lat: 30.4394, lon: -97.62),
+  ).as(admin)
+  [new Geo.City.Id].Add(
+    cityCode: "cedar-park",
+    cityName: "Cedar Park",
+    inRegion: central,
+    cityCenter: Geo.GeoPoint(lat: 30.5052, lon: -97.8203),
+  ).as(admin)
+  [new Geo.City.Id].Add(
+    cityCode: "georgetown",
+    cityName: "Georgetown",
+    inRegion: central,
+    cityCenter: Geo.GeoPoint(lat: 30.6333, lon: -97.6779),
+  ).as(admin)
+  [new Geo.City.Id].Add(
+    cityCode: "san-marcos",
+    cityName: "San Marcos",
+    inRegion: central,
+    cityCenter: Geo.GeoPoint(lat: 29.8833, lon: -97.9414),
+  ).as(admin)
+  [new Geo.City.Id].Add(
+    cityCode: "dripping-springs",
+    cityName: "Dripping Springs",
+    inRegion: hillCountry,
+    cityCenter: Geo.GeoPoint(lat: 30.1902, lon: -98.0867),
+  ).as(admin)
+  [northBase].Open(
+    baseName: "North Lamar",
+    baseCity: "austin",
+    baseAddress: "8500 N Lamar Blvd, Austin, TX 78753",
+    basePoint: GeoPoint(lat: 30.3489, lon: -97.7123),
+  ).as(admin)
+  [southBase].Open(
+    baseName: "South Congress",
+    baseCity: "austin",
+    baseAddress: "4100 S Congress Ave, Austin, TX 78745",
+    basePoint: GeoPoint(lat: 30.2203, lon: -97.7639),
+  ).as(admin)
+  [rrBase].Open(
+    baseName: "Round Rock",
+    baseCity: "round-rock",
+    baseAddress: "100 E Main St, Round Rock, TX 78664",
+    basePoint: GeoPoint(lat: 30.5083, lon: -97.6789),
+  ).as(admin)
+  [new LegalEntity.Id].Register(
+    entityName: "Fareline Austin",
+    entityLegalName: "Fareline Austin LLC",
+    entityTaxId: "74-3012345",
+    entityPhone: "+15125550100",
+    entityAddress: "500 E 5th St, Austin, TX 78701",
+    entityMailingAddress: "PO Box 1001, Austin, TX 78767",
+  ).as(admin)
+  [new LegalEntity.Id].Register(
+    entityName: "Fareline Fleet",
+    entityLegalName: "Fareline Fleet Leasing LLC",
+    entityTaxId: "74-3054321",
+    entityPhone: "+15125550101",
+    entityAddress: "500 E 5th St, Austin, TX 78701",
+    entityMailingAddress: "PO Box 1001, Austin, TX 78767",
+  ).as(admin)
+  [dispatcher].Define(
+    roleName: "Dispatcher",
+    rolePermissions: [
+      Base.Bases,
+      Base.Details,
+      Base.Find,
+      Employee.Me,
+      Employee.UpdateContacts,
+      Company.Settings,
+      Dispatch.Job.Board,
+      Dispatch.Job.Details,
+      Dispatch.Job.History,
+      Dispatch.Job.Assign,
+      Dispatch.Unit.Units,
+      Dispatch.Unit.Available,
+      Booking.Ride.Rides,
+      Booking.Ride.Details,
+      Booking.Ride.History,
+      Booking.Ride.Cancel,
+      Drivers.DriverDesk,
+    ],
+    roleScopes: [Drivers.AllDrivers],
+  ).as(admin)
+  [northDispatcher].Define(
+    roleName: "North dispatcher",
+    rolePermissions: [
+      Employee.Me,
+      Employee.UpdateContacts,
+      Dispatch.Job.Board,
+      Dispatch.Job.Details,
+      Dispatch.Job.History,
+      Dispatch.Job.Assign,
+      Dispatch.Unit.Units,
+      Dispatch.Unit.Available,
+      Drivers.DriverDesk,
+      Drivers.DriverReview,
+    ],
+    roleScopes: [Drivers.BaseDrivers],
+  ).as(admin)
+  [northDispatcher].Reach(roleBases: [northBase]).as(admin)
+  [agent].Define(
+    roleName: "Call center agent",
+    rolePermissions: [
+      Employee.Me,
+      Employee.UpdateContacts,
+      Company.Settings,
+      Booking.Ride.Book,
+      Booking.Ride.Places,
+      Booking.Ride.Classes,
+      Booking.Ride.Rides,
+      Booking.Ride.Details,
+      Booking.Ride.History,
+      Booking.Ride.Cancel,
+      Messaging.DriverChats,
+      Messaging.Support,
+      Messaging.BulletinBoard,
+    ],
+    roleScopes: [],
+  ).as(admin)
+  [fleetManager].Define(
+    roleName: "Fleet manager",
+    rolePermissions: [
+      Employee.Me,
+      Employee.UpdateContacts,
+      Fleet.VehicleMake.Makes,
+      Fleet.VehicleMake.Details,
+      Fleet.VehicleMake.Add,
+      Fleet.VehicleMake.Rename,
+      Fleet.VehicleModel.Models,
+      Fleet.VehicleModel.Details,
+      Fleet.VehicleModel.Add,
+      Fleet.VehicleModel.Rename,
+      Fleet.VehicleColor.Colors,
+      Fleet.VehicleColor.Details,
+      Fleet.VehicleColor.Add,
+      Fleet.VehicleColor.Change,
+      Fleet.VehicleClass.Classes,
+      Fleet.VehicleClass.Details,
+      Fleet.VehicleGroup.Groups,
+      Fleet.VehicleGroup.Details,
+      Fleet.PayPlan.Plans,
+      Fleet.PayPlan.Details,
+      Fleet.FleetDesk,
+      Drivers.DriverDesk,
+      Drivers.DriverReview,
+      Drivers.DriverStanding,
+    ],
+    roleScopes: [Drivers.AllDrivers, Fleet.AllVehicles],
+  ).as(admin)
+  [hrRole].Define(
+    roleName: "HR",
+    rolePermissions: [
+      Employee.Me,
+      Employee.UpdateContacts,
+      Employee.Staff,
+      Employee.Details,
+      Employee.Find,
+      Employee.Rename,
+      Employee.MoveToBase,
+      Employee.AssignRoles,
+      Employee.Dismiss,
+      Employee.Reinstate,
+      Invitation.Invitations,
+      Invitation.Invite,
+      Invitation.Revoke,
+      Invitation.Offer,
+      Role.Roles,
+      Role.Find,
+      Base.Find,
+    ],
+    roleScopes: [],
+  ).as(admin)
+  for k in range(6)
+    [new Employee.Id].Enroll(
+      employeeName: faker.name(),
+      toBase: faker.pick([northBase, southBase, rrBase]),
+      withRoles: [dispatcher],
+    ).as(admin)
+  for k in range(10)
+    [new Employee.Id].Enroll(
+      employeeName: faker.name(),
+      toBase: faker.pick([northBase, southBase]),
+      withRoles: [agent],
+    ).as(admin)
+  [new Employee.Id].Enroll(employeeName: faker.name(), toBase: northBase, withRoles: [fleetManager]).as(admin)
+  [new Employee.Id].Enroll(employeeName: "Ava Brooks", toBase: northBase, withRoles: [northDispatcher]).as(admin)
+  let nightTag = new Tag.Id
+  [nightTag].Add(tagName: "Night shift", tagHex: "#1E40AF").as(admin)
+  [new Tag.Id].Add(tagName: "Trainee", tagHex: "#B45309").as(admin)
+  [new Tag.Id].Add(tagName: "Airport", tagHex: "#166534").as(admin)
+  let dayShift = new WorkSchedule.Id
+  [dayShift].Add(
+    scheduleName: "Day shift",
+    scheduleHours: [
+      DayHours(day: 1, from: time"07:00", to: time"19:00"),
+      DayHours(day: 2, from: time"07:00", to: time"19:00"),
+      DayHours(day: 3, from: time"07:00", to: time"19:00"),
+      DayHours(day: 4, from: time"07:00", to: time"19:00"),
+      DayHours(day: 5, from: time"07:00", to: time"19:00"),
+    ],
+  ).as(admin)
+  [new WorkSchedule.Id].Add(
+    scheduleName: "Weekends",
+    scheduleHours: [
+      DayHours(day: 6, from: time"08:00", to: time"20:00"),
+      DayHours(day: 7, from: time"08:00", to: time"20:00"),
+    ],
+  ).as(admin)
+  [new Employee.Id].Enroll(employeeName: faker.name(), withRoles: [hrRole]).as(admin)
+  [new Invitation.Id].Invite(personName: faker.name(), toBase: southBase, withRoles: [agent]).as(admin)
+  [carGroup].Add(groupName: "Cars").as(admin)
+  [vanGroup].Add(groupName: "Vans").as(admin)
+  [economyClass].Add(classCode: "economy", className: "Economy", inGroup: carGroup, atPosition: 1).as(admin)
+  [comfortClass].Add(classCode: "comfort", className: "Comfort", inGroup: carGroup, atPosition: 2).as(admin)
+  [xlClass].Add(classCode: "xl", className: "XL", inGroup: carGroup, atPosition: 3).as(admin)
+  [vanClass].Add(classCode: "van", className: "Van", inGroup: vanGroup, atPosition: 4).as(admin)
+  [Pricing.RateCard.Id("economy")].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  [Pricing.RateCard.Id("comfort")].Set(baseFare: 4.00, perMile: 2.00, perMinute: 0.40, minimumFare: 10.00).as(admin)
+  [Pricing.RateCard.Id("xl")].Set(baseFare: 5.00, perMile: 2.50, perMinute: 0.45, minimumFare: 12.00).as(admin)
+  [Pricing.RateCard.Id("van")].Set(baseFare: 6.00, perMile: 2.75, perMinute: 0.50, minimumFare: 15.00).as(admin)
+  # The drivers' billing terms (T6), before the drivers are approved: the
+  # commission of each class from a fare, the card fee, the balance limit
+  let terms = Billing.Terms.Id("terms")
+  [terms].SetCommission(classCode: "economy", percent: 20.00, minFare: 10.00).as(admin)
+  [terms].SetCommission(classCode: "comfort", percent: 18.00, minFare: 12.00).as(admin)
+  [terms].SetCommission(classCode: "xl", percent: 18.00, minFare: 15.00).as(admin)
+  [terms].SetCommission(classCode: "van", percent: 15.00, minFare: 20.00).as(admin)
+  [terms].SetTerms(cardFeePercent: 3.00, limit: -50.00).as(admin)
+  for make in ["Toyota", "Honda", "Ford", "Chevrolet", "Hyundai", "Nissan", "Kia", "Tesla", "Chrysler"]
+    let m = new Fleet.VehicleMake.Id
+    [m].Add(makeName: make).as(admin)
+    if make == "Toyota"
+      [camryModel].Add(ofMake: m, modelName: "Camry").as(admin)
+      [priusModel].Add(ofMake: m, modelName: "Prius").as(admin)
+      [siennaModel].Add(ofMake: m, modelName: "Sienna").as(admin)
+      for model in ["Corolla", "RAV4", "Highlander"]
+        [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+    else if make == "Honda"
+      for model in ["Accord", "Civic", "CR-V", "Odyssey"]
+        [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+    else if make == "Ford"
+      for model in ["Fusion", "Explorer", "Transit Connect", "Transit"]
+        [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+    else if make == "Chevrolet"
+      for model in ["Malibu", "Equinox", "Suburban"]
+        [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+    else if make == "Hyundai"
+      for model in ["Sonata", "Elantra", "Ioniq 5"]
+        [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+    else if make == "Nissan"
+      for model in ["Altima", "Sentra", "Rogue"]
+        [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+    else if make == "Kia"
+      for model in ["K5", "Sorento", "Carnival"]
+        [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+    else if make == "Tesla"
+      for model in ["Model 3", "Model Y"]
+        [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
+    else
+      [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: "Pacifica").as(admin)
+  [blackColor].Add(colorName: "Black", colorHex: "#111111").as(admin)
+  [whiteColor].Add(colorName: "White", colorHex: "#F5F5F5").as(admin)
+  [silverColor].Add(colorName: "Silver", colorHex: "#C0C0C0").as(admin)
+  [new Fleet.VehicleColor.Id].Add(colorName: "Gray", colorHex: "#6B7280").as(admin)
+  [new Fleet.VehicleColor.Id].Add(colorName: "Blue", colorHex: "#1E40AF").as(admin)
+  [new Fleet.VehicleColor.Id].Add(colorName: "Red", colorHex: "#B91C1C").as(admin)
+  [new Fleet.VehicleColor.Id].Add(colorName: "Green", colorHex: "#166534").as(admin)
+  # The fleet: who owns the vehicles, what their drivers pay, the groups.
+  [ownedType].Add(typeName: "Company-ownedType").as(admin)
+  [new Fleet.VehicleGroupType.Id].Add(typeName: "Leased").as(admin)
+  [partnerType].Add(typeName: "Partner").as(admin)
+  [companyCarPlan].Add(planName: "Company car", planFee: 45.00).as(admin)
+  [ownCarPlan].Add(planName: "Own car", planFee: 0).as(admin)
+  [companyCars].Add(
+    groupName: "Company cars",
+    ofType: ownedType,
+    onPlan: companyCarPlan,
+    groupPriority: 50,
+    groupBalanceLimit: -50.00,
+    allowed: [economyClass, comfortClass],
+  ).as(admin)
+  [partners].Add(
+    groupName: "Partners",
+    ofType: partnerType,
+    onPlan: ownCarPlan,
+    groupPriority: 30,
+    groupBalanceLimit: 0,
+    allowed: [economyClass, comfortClass, xlClass, vanClass],
+  ).as(admin)
+  # Six drivers with their documents and vehicles: four approved and on
+  # duty, one waiting for the office's review, one rejected.
+  let models = [camryModel, priusModel, siennaModel, camryModel, priusModel, siennaModel]
+  let colors = [whiteColor, blackColor, silverColor, silverColor, whiteColor, blackColor]
+  # Where the units on duty are: the Capitol, Hyde Park, the Domain and
+  # South Congress.
+  let lats = [30.2747, 30.3050, 30.4021, 30.2450]
+  let lons = [-97.7404, -97.7290, -97.7253, -97.7494]
+  let drivers = [
+    firstDriver,
+    new Drivers.Driver.Id,
+    new Drivers.Driver.Id,
+    fourthDriver,
+    new Drivers.Driver.Id,
+    new Drivers.Driver.Id,
+  ]
+  for k in range(6)
+    let d = drivers.at(k) ?? firstDriver
+    let car = new Fleet.Vehicle.Id
+    let carClass = economyClass
+    let group = partners
+    let base = southBase
+    let name = faker.name()
+    if k == 2 || k == 5
+      carClass = vanClass
+    if k < 3
+      group = companyCars
+    if k % 2 == 0
+      base = northBase
+    if k == 0
+      name = "Maria Lopez"
+    [car].Add(
+      vehiclePlate: "FRL" + string(1001 + k),
+      ofModel: models.at(k) ?? camryModel,
+      inColor: colors.at(k) ?? whiteColor,
+      inClass: carClass,
+      madeIn: 2020 + k % 4,
+      vehicleVin: "",
+      inGroup: group,
+      atBase: Fleet.Base.Id(base),
+      vehiclePhotos: [photo],
+    ).as(admin)
+    if k < 4
+      [car].Approve().as(admin)
+    [d].Apply(driverName: name, driverPhone: "+1512555020" + string(k)).as(d)
+    [d].SubmitLicense(
+      licenseNumber: "TX" + string(40112230 + k),
+      licenseState: "TX",
+      licenseExpires: date"2030-09-30",
+      licensePhoto: file(name: "license.jpg", media: "image/jpeg", size: 240000),
+    ).as(d)
+    [d].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S" + string(7100200 + k),
+      idExpires: date"2031-03-31",
+      idPhoto: file(name: "state-id.jpg", media: "image/jpeg", size: 180000),
+    ).as(d)
+    if k < 4
+      [d].Approve(withCallSign: string(101 + k), atBase: Drivers.Base.Id(base)).as(admin)
+      [d].AttachVehicle(vehicleId: Drivers.Vehicle.Id(car)).as(admin)
+      [Dispatch.Unit.Id(d)].GoAvailable().as(d)
+      [Dispatch.Unit.Id(d)].Locate(atLat: float(lats.at(k) ?? 30.2672), atLon: float(lons.at(k) ?? -97.7431)).as(d)
+    else if k == 5
+      [d].Reject(reason: "The license has expired").as(admin)
+  [firstDriver].SetTags(tagged: [Drivers.Tag.Id(nightTag)]).as(admin)
+  [new Drivers.Note.Id].Write(
+    aboutDriver: firstDriver,
+    noteText: "Riders praise her: on time, the car is clean",
+  ).as(admin)
+  # Rides: one completed, one assigned to the first unit and confirmed,
+  # one the robot offers to a unit, one waiting and one booked ahead.
+  let fourthUnit = Dispatch.Unit.Id(fourthDriver)
+  let doneRide = new Booking.Ride.Id
+  [doneRide].Book(
+    riderName: faker.name(),
+    riderPhone: "+15125550122",
+    pickupAddress: "Zilker Park",
+    dropoffAddress: "Texas State Capitol",
+    vehicleClass: "economy",
+  ).as(admin)
+  [Dispatch.Job.Id(doneRide)].Assign(unitId: fourthUnit).as(admin)
+  [Dispatch.Job.Id(doneRide)].Confirm().as(fourthDriver)
+  [Dispatch.Job.Id(doneRide)].Arrive().as(fourthDriver)
+  [Dispatch.Job.Id(doneRide)].PickUp().as(fourthDriver)
+  [Dispatch.Job.Id(doneRide)].Complete().as(fourthDriver)
+  [firstRide].Book(
+    riderName: "Emma Wilson",
+    riderPhone: "+15125550123",
+    pickupAddress: "Texas State Capitol",
+    dropoffAddress: "Austin airport",
+    vehicleClass: "economy",
+    note: "Two suitcases",
+  ).as(admin)
+  [Dispatch.Job.Id(firstRide)].Assign(unitId: Dispatch.Unit.Id(firstDriver)).as(admin)
+  [Dispatch.Job.Id(firstRide)].Confirm().as(firstDriver)
+  let comfortRide = new Booking.Ride.Id
+  [comfortRide].Book(
+    riderName: faker.name(),
+    riderPhone: "+15125550124",
+    pickupAddress: "The Domain",
+    dropoffAddress: "Texas State Capitol",
+    vehicleClass: "comfort",
+  ).as(admin)
+  # The robot (Matching) offers it to the second unit: a demo answers
+  # for the external system.
+  [Dispatch.Job.Id(comfortRide)].DriverFound(unitId: Dispatch.Unit.Id(drivers.at(1) ?? firstDriver)).as(matching)
+  [new Booking.Ride.Id].Book(
+    riderName: faker.name(),
+    riderPhone: "+15125550125",
+    pickupAddress: "6th Street",
+    dropoffAddress: "Austin airport",
+    vehicleClass: "xl",
+  ).as(admin)
+  [new Booking.Ride.Id].Book(
+    riderName: faker.name(),
+    riderPhone: "+15125550126",
+    pickupAddress: "Austin airport",
+    dropoffAddress: "The Domain",
+    vehicleClass: "economy",
+    pickupTime: now + 3h,
+  ).as(admin)
+  [comfortClass].Accept(accepted: [economyClass]).as(admin)
+  [xlClass].Accept(accepted: [economyClass, comfortClass]).as(admin)
+  # Pricing (T4): extras, the airport band, a night surcharge for the
+  # comfort and xl classes, the Friday evening surge for xl and van.
+  [Pricing.RateCard.Id("economy")].SetExtras(childSeat: 5.00, booster: 3.00, pet: 4.00, luggage: 2.00).as(admin)
+  [Pricing.RateCard.Id("comfort")].SetExtras(childSeat: 5.00, booster: 3.00, pet: 5.00, luggage: 2.00).as(admin)
+  [Pricing.RateCard.Id("xl")].SetExtras(childSeat: 5.00, booster: 3.00, pet: 5.00, luggage: 0).as(admin)
+  [Pricing.RateCard.Id("van")].SetExtras(childSeat: 5.00, booster: 3.00, pet: 6.00, luggage: 0).as(admin)
+  [new Pricing.OutOfAreaBand.Id].Add(
+    bandName: "Airport",
+    bandArea: Pricing.Area(lats: [30.17, 30.17, 30.23, 30.23], lons: [-97.70, -97.63, -97.63, -97.70]),
+    pickupFare: 5.00,
+    dropoffFare: 3.00,
+  ).as(admin)
+  [new Pricing.OutOfAreaBand.Id].Add(
+    bandName: "Lake Travis",
+    bandArea: Pricing.Area(lats: [30.33, 30.33, 30.48, 30.48], lons: [-98.05, -97.90, -97.90, -98.05]),
+    pickupFare: 12.00,
+    dropoffFare: 8.00,
+  ).as(admin)
+  let nights list<Pricing.DayHours> = []
+  let fridayEvening list<Pricing.DayHours> = [Pricing.DayHours(day: 5, from: time"17:00", to: time"20:00")]
+  for d in range(7)
+    nights = nights.with(Pricing.DayHours(day: d + 1, from: time"00:00", to: time"05:00"))
+    nights = nights.with(Pricing.DayHours(day: d + 1, from: time"23:00", to: time"23:59"))
+  [new Pricing.Surcharge.Id].Add(
+    surchargeName: "Night",
+    surchargeAmount: 4.00,
+    forClasses: [Pricing.RateCard.Id("comfort"), Pricing.RateCard.Id("xl")],
+    surchargeHours: nights,
+  ).as(admin)
+  [new Pricing.ScheduledSurge.Id].Add(
+    surgeName: "Friday evening",
+    surgeMultiplier: 1.3,
+    forClasses: [Pricing.RateCard.Id("xl"), Pricing.RateCard.Id("van")],
+    surgeHours: fridayEvening,
+    forBusiness: false,
+  ).as(admin)
+  [Pricing.SurgePolicy.Id("policy")].SetCap(surgeCap: 2.5).as(admin)
+  # Riders (T4): promo codes and a voucher; Sophia with saved places, a
+  # card and points, who rode by card with a promo code; Liam with the
+  # voucher and a cash ride ahead; Noah, blocked.
+  let promotions = Riders.Promotions.Id("promotions")
+  [promotions].CreateCode(
+    code: "WELCOME10",
+    percentOff: 10,
+    amountOff: 0,
+    validFrom: today,
+    validTo: today.addDays(90),
+    maxUses: 1000,
+  ).as(admin)
+  [promotions].CreateCode(
+    code: "AIRPORT5",
+    percentOff: 0,
+    amountOff: 5.00,
+    validFrom: today,
+    validTo: today.addDays(30),
+    maxUses: 0,
+  ).as(admin)
+  [promotions].IssueVoucher(voucherNumber: "GOLD10", discount: 10, maxRiders: 2).as(admin)
+  let sophia = new Riders.Rider.Id
+  let liam = new Riders.Rider.Id
+  let noah = new Riders.Rider.Id
+  [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+  [sophia].SavePlace(placeName: "Home", address: "6th Street").as(sophia)
+  [sophia].SavePlace(placeName: "Work", address: "The Domain").as(sophia)
+  [sophia].GrantPoints(amount: 5.00, reason: "Welcome to Fareline").as(admin)
+  let sophiaCard = new Payments.Card.Id
+  [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+  [sophiaCard].CardAttached(
+    customer: "cus_demo_sophia",
+    cardBrand: "visa",
+    cardLast4: "4242",
+    expMonth: 12,
+    expYear: 2030,
+  ).as(stripe)
+  let cardRide = new Booking.Ride.Id
+  [cardRide].Request(
+    pickupAddress: "6th Street",
+    dropoffAddress: "The Domain",
+    vehicleClass: "economy",
+    paidBy: Booking.PayBy.card,
+    promoCode: "WELCOME10",
+  ).as(sophia)
+  [Payments.Payment.Id(cardRide)].Authorized(paymentIntent: "pi_demo_sophia_1").as(stripe)
+  [Dispatch.Job.Id(cardRide)].Assign(unitId: fourthUnit).as(admin)
+  [Dispatch.Job.Id(cardRide)].Confirm().as(fourthDriver)
+  [Dispatch.Job.Id(cardRide)].Arrive().as(fourthDriver)
+  [Dispatch.Job.Id(cardRide)].PickUp().as(fourthDriver)
+  [Dispatch.Job.Id(cardRide)].Complete().as(fourthDriver)
+  [Payments.Payment.Id(cardRide)].Captured(capturedAmount: 25.39).as(stripe)
+  [liam].SignUp(riderName: "Liam Carter", riderPhone: "+15125550141").as(liam)
+  [liam].UseVoucher(voucherNumber: "GOLD10").as(liam)
+  [new Booking.Ride.Id].Request(
+    pickupAddress: "The Domain",
+    dropoffAddress: "Texas State Capitol",
+    vehicleClass: "comfort",
+    paidBy: Booking.PayBy.cash,
+    pickupTime: now + 5h,
+    note: "Gate code 1234",
+  ).as(liam)
+  [noah].SignUp(riderName: "Noah Brown", riderPhone: "+15125550142").as(noah)
+  [noah].Block(reason: "Two rides not paid in cash").as(admin)
+  # A business account (T4): Acme with a balance and a credit, Grace its
+  # manager, Henry a member within $300 a month who booked a work ride.
+  let acme = new Corporate.BusinessAccount.Id
+  let grace = new Auth.User.Id
+  let henry = new Auth.User.Id
+  let graceInvite = new Corporate.MemberInvitation.Id
+  let henryInvite = new Corporate.MemberInvitation.Id
+  [acme].Open(
+    accountName: "Acme Corp",
+    contactEmail: "billing@acme.test",
+    creditLimit: 200.00,
+    accountDiscount: 10,
+  ).as(admin)
+  [acme].TopUp(amount: 500.00, note: "Invoice 2026-12").as(admin)
+  [graceInvite].Invite(toAccount: acme, personName: "Grace Hall", monthlyLimit: 0, asManager: true).as(admin)
+  [graceInvite].Accept(memberPhone: "+15125550160").as(grace)
+  [henryInvite].InviteMember(personName: "Henry Ford", monthlyLimit: 300.00, asManager: false).as(grace)
+  [henryInvite].Accept(memberPhone: "+15125550161").as(henry)
+  [new Corporate.MemberInvitation.Id].InviteMember(
+    personName: "Ivy Lane",
+    monthlyLimit: 150.00,
+    asManager: false,
+  ).as(grace)
+  [new Booking.Ride.Id].RequestForWork(
+    pickupAddress: "The Domain",
+    dropoffAddress: "Austin airport",
+    vehicleClass: "comfort",
+    pickupTime: now + 2h,
+  ).as(henry)
+  # The call center (T5): the bookings line and the drivers' line, a queue
+  # for each, two agents; a stranger's call Mia took, the PBX's channels
+  # answered by the demo.
+  let bookingsLine = new Telephony.PhoneLine.Id
+  let driversLine = new Telephony.PhoneLine.Id
+  let bookingsQueue = new Telephony.CallQueue.Id
+  let dispatchQueue = new Telephony.CallQueue.Id
+  let mia = new Employee.Id
+  let owen = new Employee.Id
+  [bookingsLine].Add(
+    lineName: "Fareline Austin",
+    lineNumber: "+15125550100",
+    lineGreeting: "Thank you for calling Fareline Austin.",
+    callsBack: true,
+  ).as(admin)
+  [driversLine].Add(
+    lineName: "Drivers' line",
+    lineNumber: "+15125550199",
+    lineGreeting: "Fareline dispatch, drivers' line.",
+  ).as(admin)
+  [bookingsQueue].Add(
+    queueName: "Bookings",
+    queueLines: [Telephony.LineRule(line: bookingsLine, bookings: true, riders: true)],
+  ).as(admin)
+  [dispatchQueue].Add(
+    queueName: "Dispatch",
+    queueLines: [Telephony.LineRule(line: driversLine, bookings: false, riders: true)],
+    takeDrivers: true,
+  ).as(admin)
+  [mia].Enroll(employeeName: "Mia Chen", toBase: northBase, withRoles: [agent]).as(admin)
+  [owen].Enroll(employeeName: "Owen Price", toBase: northBase, withRoles: [dispatcher]).as(admin)
+  [Telephony.Agent.Id(mia)].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
+  [Telephony.Agent.Id(owen)].Enlist(agentExtension: "1002", agentQueues: [dispatchQueue, bookingsQueue]).as(admin)
+  let miaDesk = Telephony.Channel.Id("desk-1001")
+  let caller = Telephony.Channel.Id("demo-call-1")
+  [Telephony.Agent.Id(mia)].StartShift().as(mia)
+  [miaDesk].Originated(agentId: Telephony.Agent.Id(mia)).as(pbx)
+  [miaDesk].Answered().as(pbx)
+  [miaDesk].Joined(room: "agent-1001", memberId: "1").as(pbx)
+  [Telephony.Agent.Id(mia)].GoAvailable().as(mia)
+  [caller].Parked(from: "+15125550177", to: "+15125550100").as(pbx)
+  [caller].Answered().as(pbx)
+  [Telephony.Agent.Id(mia)].Answer().as(mia)
+  [caller].Joined(room: "agent-1001", memberId: "2").as(pbx)
+  [caller].HungUp().as(pbx)
+  [Telephony.Agent.Id(mia)].EndShift().as(mia)
+  [miaDesk].HungUp().as(pbx)
+  # Billing (T6): the ledger's categories and work passes; a cashier at
+  # the south base's desk takes the fourth driver's cash, pays some out,
+  # fines them and gives a bonus; the driver takes a day pass and tops up
+  # by card; the desk hands cash over to the bank.
+  let cashierRole = new Role.Id
+  let lucas = new Employee.Id
+  let cashIn = new Billing.LedgerCategory.Id
+  let cashOut = new Billing.LedgerCategory.Id
+  let fine = new Billing.LedgerCategory.Id
+  let bonus = new Billing.LedgerCategory.Id
+  let dayPass = new Billing.PassOffer.Id
+  let southDesk = Billing.CashDesk.Id(southBase)
+  let fourthAccount = Billing.Account.Id(fourthDriver)
+  let fourthCard = new Payments.Card.Id
+  let fourthTopUp = new Payments.TopUp.Id
+  [cashIn].Add(categoryName: "Cash deposit", isCash: true, credits: true).as(admin)
+  [cashOut].Add(categoryName: "Cash payout", isCash: true, debits: true).as(admin)
+  [fine].Add(categoryName: "Fine", debits: true).as(admin)
+  [bonus].Add(categoryName: "Bonus", credits: true).as(admin)
+  [new Billing.LedgerCategory.Id].Add(categoryName: "Correction", credits: true, debits: true).as(admin)
+  [dayPass].Add(offerName: "Day pass", offerHours: 12, offerPrice: 15.00, offerPercent: 5.00).as(admin)
+  [new Billing.PassOffer.Id].Add(offerName: "Week pass", offerHours: 168, offerPrice: 90.00, offerPercent: 0).as(admin)
+  [cashierRole].Define(
+    roleName: "Cashier",
+    rolePermissions: [Billing.CashDeskWork, Billing.DriverAccounts],
+    roleScopes: [],
+  ).as(admin)
+  [lucas].Enroll(employeeName: "Lucas Gray", toBase: southBase, withRoles: [cashierRole]).as(admin)
+  [southDesk].Deposit(driverId: fourthAccount, amount: 80.00, categoryId: cashIn, note: "Shift cash").as(lucas)
+  [southDesk].Payout(driverId: fourthAccount, amount: 20.00, categoryId: cashOut).as(lucas)
+  [fourthAccount].Debit(amount: 10.00, categoryId: fine, note: "Late to the airport").as(lucas)
+  [fourthAccount].Credit(amount: 5.00, categoryId: bonus, note: "Five-star week").as(lucas)
+  [fourthAccount].TakePass(offerId: dayPass).as(fourthDriver)
+  [fourthCard].AddDriverCard(paymentMethod: "pm_card_visa").as(fourthDriver)
+  [fourthCard].CardAttached(
+    customer: "cus_demo_driver_4",
+    cardBrand: "visa",
+    cardLast4: "4242",
+    expMonth: 12,
+    expYear: 2030,
+  ).as(stripe)
+  [fourthTopUp].Charge(topUpAmount: 40.00).as(fourthDriver)
+  [fourthTopUp].Charged(paymentIntent: "pi_demo_topup_4").as(stripe)
+  [southDesk].HandOver(amount: 50.00, note: "Bank of Texas").as(lucas)
+  # Messaging (T7): ticket topics, an announcement to every driver, the
+  # first driver's chat with Mia, Sophia's ticket Mia answered, two
+  # bulletins on the agents' board.
+  let lostTopic = new Messaging.Topic.Id
+  let paymentsTopic = new Messaging.Topic.Id
+  let sophiaTicket = new Messaging.Ticket.Id
+  [lostTopic].Add(topicName: "Lost items").as(admin)
+  [paymentsTopic].Add(topicName: "Payments").as(admin)
+  [new Messaging.Topic.Id].Add(topicName: "My account").as(admin)
+  [new Messaging.Topic.Id].Add(topicName: "Driver app").as(admin)
+  [new Messaging.Announcement.Id].Publish(
+    heading: "Road works on Lamar",
+    body: "Lamar Blvd is closed north of 45th St this weekend: take Guadalupe.",
+  ).as(admin)
+  [Messaging.Driver.Id(firstDriver)].Write(text: "The airport queue is full, where do I wait?").as(firstDriver)
+  [Messaging.Driver.Id(firstDriver)].Reply(text: "Wait at the cell phone lot, we call you in.").as(mia)
+  [sophiaTicket].AskAsRider(
+    topicId: lostTopic,
+    subjectLine: "A scarf left in the car",
+    text: "I left a red scarf in my ride from the Domain yesterday.",
+  ).as(sophia)
+  [sophiaTicket].Take().as(mia)
+  [sophiaTicket].Answer(text: "The driver found it: pick it up at North Lamar.").as(mia)
+  [new Messaging.Bulletin.Id].Post(
+    bulletinText: "The airport queue is closed from 6 pm to 8 pm.",
+    isImportant: true,
+  ).as(admin)
+  [new Messaging.Bulletin.Id].Post(bulletinText: "New rates of the van class from Monday.").as(admin)
+  # The metro area's fleet (T8): 194 more drivers, 200 in all, with their
+  # vehicles at the three bases — economy, comfort, XL and vans — four in
+  # five on duty around Austin; 120 riders; a day of 150 rides booked by
+  # phone, which dispatchers assign: most completed, every tenth
+  # cancelled, the last five waiting for a unit.
+  let fleetBases = [northBase, southBase, rrBase]
+  let fleetClasses = [
+    economyClass,
+    economyClass,
+    economyClass,
+    economyClass,
+    economyClass,
+    economyClass,
+    comfortClass,
+    comfortClass,
+    xlClass,
+    vanClass,
+  ]
+  let fleetModels = [
+    camryModel,
+    priusModel,
+    camryModel,
+    priusModel,
+    camryModel,
+    priusModel,
+    camryModel,
+    priusModel,
+    siennaModel,
+    siennaModel,
+  ]
+  let fleetColors = [whiteColor, blackColor, silverColor]
+  let onDuty list<Drivers.Driver.Id> = []
+  for k in range(194)
+    let d = new Drivers.Driver.Id
+    let car = new Fleet.Vehicle.Id
+    let base = fleetBases.at(k % 3) ?? northBase
+    [car].Add(
+      vehiclePlate: "FRL" + string(2001 + k),
+      ofModel: fleetModels.at(k % 10) ?? camryModel,
+      inColor: fleetColors.at(k % 3) ?? whiteColor,
+      inClass: fleetClasses.at(k % 10) ?? economyClass,
+      madeIn: 2019 + k % 7,
+      vehicleVin: "",
+      inGroup: partners,
+      atBase: Fleet.Base.Id(base),
+      vehiclePhotos: [photo],
+    ).as(admin)
+    [car].Approve().as(admin)
+    [d].Apply(driverName: faker.name(), driverPhone: "+1512557" + string(1000 + k)).as(d)
+    [d].SubmitLicense(
+      licenseNumber: "TX" + string(41000000 + k),
+      licenseState: "TX",
+      licenseExpires: date"2030-09-30",
+      licensePhoto: file(name: "license.jpg", media: "image/jpeg", size: 240000),
+    ).as(d)
+    [d].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S" + string(7300000 + k),
+      idExpires: date"2031-03-31",
+      idPhoto: file(name: "state-id.jpg", media: "image/jpeg", size: 180000),
+    ).as(d)
+    [d].Approve(withCallSign: string(201 + k), atBase: Drivers.Base.Id(base)).as(admin)
+    [d].AttachVehicle(vehicleId: Drivers.Vehicle.Id(car)).as(admin)
+    if k % 5 != 0
+      let u = Dispatch.Unit.Id(d)
+      [u].GoAvailable().as(d)
+      [u].Locate(atLat: 30.20 + float(k * 37 % 250) / 1000.0, atLon: -97.85 + float(k * 53 % 200) / 1000.0).as(d)
+      onDuty = onDuty.with(d)
+  let fleetRiders list<string> = []
+  for k in range(120)
+    let r = new Riders.Rider.Id
+    let n = faker.name()
+    [r].SignUp(riderName: n, riderPhone: "+1512558" + string(1000 + k)).as(r)
+    fleetRiders = fleetRiders.with(n)
+  let dayPlaces = [
+    "Texas State Capitol",
+    "6th Street",
+    "Zilker Park",
+    "The Domain",
+    "Rainey Street",
+    "South Congress",
+    "Mueller",
+    "Barton Springs",
+    "Austin airport",
+    "UT Tower",
+  ]
+  for k in range(150)
+    let ride = new Booking.Ride.Id
+    let job = Dispatch.Job.Id(ride)
+    [ride].Book(
+      riderName: fleetRiders.at(k % 120) ?? faker.name(),
+      riderPhone: "+1512558" + string(1000 + k % 120),
+      pickupAddress: dayPlaces.at(k % 10) ?? "Texas State Capitol",
+      dropoffAddress: dayPlaces.at((k * 3 + 1) % 10) ?? "Austin airport",
+      vehicleClass: "economy",
+    ).as(admin)
+    if k >= 145
+      continue
+    if k % 10 == 9
+      [ride].Cancel(cancelReason: "The rider called back").as(admin)
+      continue
+    let drv = onDuty.at(k % 120) ?? fourthDriver
+    [job].Assign(unitId: Dispatch.Unit.Id(drv)).as(admin)
+    [job].Confirm().as(drv)
+    [job].Arrive().as(drv)
+    [job].PickUp().as(drv)
+    [job].Complete().as(drv)

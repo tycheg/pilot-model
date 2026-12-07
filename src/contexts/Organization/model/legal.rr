@@ -1,0 +1,166 @@
+# contexts/Organization/model/legal.rr
+
+value LegalEntityRow
+  legalEntityId LegalEntity.Id
+  name string
+  legalName string
+  taxId string?
+  archived bool
+
+value LegalEntityDetails
+  legalEntityId LegalEntity.Id
+  entityName string
+  entityLegalName string
+  entityTaxId string?
+  entityPhone string
+  entityAddress string
+  entityMailingAddress string
+  archived bool
+
+## A legal entity of the company: it contracts drivers and bills
+## business accounts
+aggregate LegalEntity(Archivable<Employee>)
+  id uuid
+  name string
+  legalName string
+  taxId string?                     # the EIN, 12-3456789
+  phone string
+  address string
+  mailingAddress string
+
+  @unique(nameTaken)
+  index byName(name)
+
+  @unique(taxIdTaken)
+  index byTaxId(taxId)
+
+  index byArchivedName(archived, name)
+  index byArchivedLegalName(archived, legalName)
+  index byArchivedTaxId(archived, taxId)
+
+  ## Register a legal entity
+  @create
+  @title("Register the legal entity {entityName}")
+  command(Employee, admin) Register(
+    entityName string,
+    entityLegalName string,
+    entityTaxId string?,
+    entityPhone string,
+    entityAddress string,
+    entityMailingAddress string,
+  )
+    validate(entityName: entityName, entityLegalName: entityLegalName, entityTaxId: entityTaxId)
+    if hasErrors
+      return
+    registered(
+      entityName: entityName.trim(),
+      entityLegalName: entityLegalName.trim(),
+      entityTaxId: entityTaxId,
+      entityPhone: entityPhone,
+      entityAddress: entityAddress,
+      entityMailingAddress: entityMailingAddress,
+    )
+
+  ## Change its names, tax id, phone or addresses
+  @title("Change the legal entity to {entityName}")
+  command(Employee, admin) Change(
+    entityName string,
+    entityLegalName string,
+    entityTaxId string?,
+    entityPhone string,
+    entityAddress string,
+    entityMailingAddress string,
+  )
+    if ![id]
+      notFound()
+      return
+    validate(entityName: entityName, entityLegalName: entityLegalName, entityTaxId: entityTaxId)
+    if hasErrors
+      return
+    changed(
+      entityName: entityName.trim(),
+      entityLegalName: entityLegalName.trim(),
+      entityTaxId: entityTaxId,
+      entityPhone: entityPhone,
+      entityAddress: entityAddress,
+      entityMailingAddress: entityMailingAddress,
+    )
+
+  command validate(entityName string, entityLegalName string, entityTaxId string?)
+    if entityName.trim() == ""
+      nameRequired()
+    if entityLegalName.trim() == ""
+      legalNameRequired()
+    if entityTaxId != none && !entityTaxId.matches("[0-9]{{2}}-[0-9]{{7}}")
+      badTaxId(taxId: entityTaxId)
+
+  event registered(
+    entityName string,
+    entityLegalName string,
+    entityTaxId string?,
+    entityPhone string,
+    entityAddress string,
+    entityMailingAddress string,
+  )
+    name = entityName
+    legalName = entityLegalName
+    taxId = entityTaxId
+    phone = entityPhone
+    address = entityAddress
+    mailingAddress = entityMailingAddress
+
+  event changed(
+    entityName string,
+    entityLegalName string,
+    entityTaxId string?,
+    entityPhone string,
+    entityAddress string,
+    entityMailingAddress string,
+  )
+    name = entityName
+    legalName = entityLegalName
+    taxId = entityTaxId
+    phone = entityPhone
+    address = entityAddress
+    mailingAddress = entityMailingAddress
+
+  @title("Enter the name")
+  error nameRequired
+  @title("Enter the legal name")
+  error legalNameRequired
+  @title("{taxId} is not an EIN: write it as 12-3456789")
+  error badTaxId(taxId string)
+  @title("A legal entity has this name already")
+  error nameTaken
+  @title("A legal entity has this EIN already")
+  error taxIdTaken
+
+  ## The legal entities, by name
+  @sorts(name: [name], nameDesc: [desc(name)], legalName: [legalName], legalNameDesc: [desc(legalName)], taxId: [taxId], taxIdDesc: [desc(taxId)])
+  query(Employee, admin) LegalEntities(
+    showArchived bool?,
+    order LegalEntityLegalEntitiesSort?,
+    pageReq PageRequest,
+  ) page<LegalEntityRow>
+    return [LegalEntity]
+      .filter(archived: showArchived)
+      .sort(order)
+      .page(pageReq)
+      .select(LegalEntityRow(legalEntityId: id, name: name, legalName: legalName, taxId: taxId, archived: archived))
+
+  ## A legal entity
+  query(Employee, admin) Details(legalEntityId LegalEntity.Id) LegalEntityDetails
+    let e = [legalEntityId]
+    if e == none
+      notFound()
+      return
+    return LegalEntityDetails(
+      legalEntityId: legalEntityId,
+      entityName: e.name,
+      entityLegalName: e.legalName,
+      entityTaxId: e.taxId,
+      entityPhone: e.phone,
+      entityAddress: e.address,
+      entityMailingAddress: e.mailingAddress,
+      archived: e.archived,
+    )

@@ -1,0 +1,272 @@
+# contexts/Corporate/model/member.rr
+
+enum MemberStatus
+  active
+  removed
+
+value MemberRow
+  memberId Member.Id
+  name string
+  phone string
+  monthlyLimit decimal
+  spent decimal
+  manager bool
+  status MemberStatus
+  joinedAt timestamp
+
+## A member; status is none for a user who is not one
+value MemberDetails
+  memberId Member.Id
+  memberName string
+  memberPhone string
+  accountId BusinessAccount.Id?
+  accountName string
+  monthlyLimit decimal
+  spent decimal
+  left decimal
+  manager bool
+  status MemberStatus?
+
+## A member's terms for a booking: the account and the discount
+value MemberTerms
+  known bool
+  accountId BusinessAccount.Id?
+  accountName string
+  discount int
+  name string
+  phone string
+
+## A person who rides at a business account's expense. They spend up to
+## their monthly limit (none — no limit), counted by the months of the
+## rides' pickups; a manager also invites members, sets their limits and
+## removes them in the business portal.
+actor Member
+  id uuid
+  account BusinessAccount.Id?
+  name string
+  @personal phone string?
+  limit decimal
+  spent decimal
+  month date
+  manager bool
+  status MemberStatus
+  joinedAt timestamp
+
+  machine(status, [
+    active: [removed],
+    removed: [active],
+  ])
+
+  index byAccountName(account, name)
+  index byAccountStatusName(account, status, name)
+
+  command join(
+    toAccount BusinessAccount.Id,
+    memberName string,
+    memberPhone string,
+    monthlyLimit decimal,
+    asManager bool,
+  )
+    if [id] && status == active
+      alreadyMember()
+      return
+    joined(
+      toAccount: toAccount,
+      memberName: memberName,
+      memberPhone: memberPhone,
+      monthlyLimit: monthlyLimit,
+      asManager: asManager,
+      at: now,
+    )
+    [toAccount].joined()
+
+  ## Set a member's monthly limit (0 — none) and whether they manage the
+  ## account
+  @when(active)
+  @title("Set the limit to {monthlyLimit} a month; a manager: {asManager}")
+  command(Member) SetLimit(monthlyLimit decimal, asManager bool)
+    prepare
+      let asker MemberDetails = Member.detailsOf(memberId: me)
+    if !asker.manager || asker.accountId != account
+      notManager()
+      return
+    if monthlyLimit < 0
+      badLimit()
+      return
+    limitSet(monthlyLimit: monthlyLimit, asManager: asManager)
+
+  ## Remove a member from the account
+  @when(active)
+  @title("Remove the member")
+  command(Member) Remove()
+    prepare
+      let asker MemberDetails = Member.detailsOf(memberId: me)
+    if !asker.manager || asker.accountId != account
+      notManager()
+      return
+    if id == me
+      notYourself()
+      return
+    removed()
+    [account]?.left()
+
+  ## A booking spends from the month's limit and the account
+  command charge(fare decimal, at timestamp)
+    if status != active
+      notMember()
+      return
+    let m = at.date.month
+    let s = spent
+    if m != month
+      s = 0
+    if limit > 0 && s + fare > limit
+      overLimit(available: max(limit - s, 0))
+      return
+    [account]?.charge(fare: fare, at: at)
+    if hasErrors
+      return
+    spentSet(amount: s + fare, ofMonth: m)
+
+  ## A cancelled ride gives its fare back to the month it was charged in
+  command refund(fare decimal, at timestamp)
+    if at.date.month == month
+      spentSet(amount: max(spent - fare, 0), ofMonth: month)
+    [account]?.refund(fare: fare)
+
+  @title("Joined the account")
+  event joined(
+    toAccount BusinessAccount.Id,
+    memberName string,
+    memberPhone string,
+    monthlyLimit decimal,
+    asManager bool,
+    at timestamp,
+  )
+    account = toAccount
+    name = memberName
+    phone = memberPhone
+    limit = monthlyLimit
+    manager = asManager
+    joinedAt = at
+    status = active
+
+  @title("The limit is {monthlyLimit} a month; a manager: {asManager}")
+  event limitSet(monthlyLimit decimal, asManager bool)
+    limit = monthlyLimit
+    manager = asManager
+
+  @title("Removed")
+  event removed()
+    status = removed
+
+  event spentSet(amount decimal, ofMonth date)
+    spent = amount
+    month = ofMonth
+
+  @title("You are a member already")
+  error alreadyMember
+  @title("Only the account's managers do this")
+  error notManager
+  @title("A limit is not below zero")
+  error badLimit
+  @title("Managers do not remove themselves")
+  error notYourself
+  @title("You are not a member of a business account")
+  error notMember
+  @title("The member is not found")
+  error notFound
+  @title("This ride is over your monthly limit: {available} left")
+  error overLimit(available decimal)
+
+  ## The signed-in user as a member
+  query(Member) Me() MemberDetails
+    return Member.detailsOf(memberId: me)
+
+  ## The members of the manager's account
+  query(Member) Members(pageReq PageRequest) page<MemberRow>
+    let asker = Member.detailsOf(memberId: me)
+    if !asker.manager
+      notManager()
+      return
+    return [Member]
+      .where(account == asker.accountId)
+      .sort(name)
+      .page(pageReq)
+      .select(MemberRow(
+        memberId: id,
+        name: name,
+        phone: phone ?? "",
+        monthlyLimit: limit,
+        spent: spent,
+        manager: manager,
+        status: status,
+        joinedAt: joinedAt,
+      ))
+
+  ## The members of an account
+  query(Staff, admin) AccountMembers(accountId BusinessAccount.Id, pageReq PageRequest) page<MemberRow>
+    return [Member]
+      .where(account == accountId)
+      .sort(name)
+      .page(pageReq)
+      .select(MemberRow(
+        memberId: id,
+        name: name,
+        phone: phone ?? "",
+        monthlyLimit: limit,
+        spent: spent,
+        manager: manager,
+        status: status,
+        joinedAt: joinedAt,
+      ))
+
+  ## A member, as the office sees them
+  query(Staff, admin) Details(memberId Member.Id) MemberDetails
+    if [memberId] == none
+      notFound()
+      return
+    return Member.detailsOf(memberId: memberId)
+
+  ## The manager's account
+  query(Member) MyAccount() AccountDetails
+    let asker = Member.detailsOf(memberId: me)
+    if !asker.manager || asker.accountId == none
+      notManager()
+      return
+    return BusinessAccount.detailsOf(accountId: asker.accountId)
+
+  query detailsOf(memberId Member.Id) MemberDetails
+    let m = [memberId]
+    let a = BusinessAccount.termsOf(accountId: m?.account)
+    let spentNow decimal = 0
+    if m != none && m.month == today.month
+      spentNow = m.spent
+    let left decimal = 0
+    if m != none && m.limit > 0
+      left = max(m.limit - spentNow, 0)
+    return MemberDetails(
+      memberId: memberId,
+      memberName: m?.name ?? "",
+      memberPhone: m?.phone ?? "",
+      accountId: m?.account,
+      accountName: a.name,
+      monthlyLimit: m?.limit ?? 0,
+      spent: spentNow,
+      left: left,
+      manager: m != none && m.manager && m.status == active,
+      status: m?.status,
+    )
+
+  query termsOf(memberId Member.Id) MemberTerms
+    let m = [memberId]
+    if m == none || m.status != active
+      return MemberTerms(known: false, accountId: none, accountName: "", discount: 0, name: "", phone: "")
+    let a = BusinessAccount.termsOf(accountId: m.account)
+    return MemberTerms(
+      known: true,
+      accountId: m.account,
+      accountName: a.name,
+      discount: a.discount,
+      name: m.name,
+      phone: m.phone ?? "",
+    )

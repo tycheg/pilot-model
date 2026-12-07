@@ -1,0 +1,337 @@
+# contexts/Corporate/model/account.rr
+
+enum AccountStatus
+  active
+  blocked
+
+value AccountRow
+  accountId BusinessAccount.Id
+  name string
+  balance decimal
+  creditLimit decimal
+  discount int
+  members int
+  status AccountStatus
+  openedAt timestamp
+
+value AccountDetails
+  accountId BusinessAccount.Id
+  accountName string
+  contactEmail string
+  balance decimal
+  creditLimit decimal
+  accountDiscount int
+  accountHours list<DayHours>
+  members int
+  status AccountStatus
+  blockReason string
+  openedAt timestamp
+
+value AccountEvent
+  name string
+  text string
+  at timestamp
+  args map<string, string>
+
+## An account's terms for a booking
+value AccountTerms
+  known bool
+  name string
+  discount int
+
+## A business account: a company that pays for its people's rides. Its
+## balance is topped up by the office; a ride is charged when it is booked
+## and given back when it is cancelled, and the balance may go below zero
+## by the credit limit. Its members ride in its hours (none — any time),
+## at its discount. A blocked account's members may not book.
+aggregate BusinessAccount
+  id uuid
+  name string
+  email string
+  balance decimal
+  credit decimal
+  discount int
+  hours list<DayHours>
+  members int
+  status AccountStatus
+  blockReason string
+  openedAt timestamp
+
+  machine(status, [
+    active: [blocked],
+    blocked: [active],
+  ])
+
+  @unique(nameTaken)
+  index byName(name)
+
+  index byOpenedAt(desc(openedAt))
+  index byStatusName(status, name)
+  index byBalance(balance)
+
+  ## Open a business account
+  @create
+  @title("Open the business account {accountName}")
+  command(Staff, admin) Open(accountName string, contactEmail string, creditLimit decimal, accountDiscount int)
+    validate(
+      accountName: accountName,
+      contactEmail: contactEmail,
+      creditLimit: creditLimit,
+      accountDiscount: accountDiscount,
+    )
+    if hasErrors
+      return
+    opened(
+      accountName: accountName.trim(),
+      contactEmail: contactEmail.trim(),
+      creditLimit: creditLimit,
+      accountDiscount: accountDiscount,
+      at: now,
+    )
+
+  ## Change the account's name, contact, credit limit or discount
+  @title("Change the account to {accountName}: credit {creditLimit}, {accountDiscount}% off")
+  command(Staff, admin) Change(accountName string, contactEmail string, creditLimit decimal, accountDiscount int)
+    if ![id]
+      notFound()
+      return
+    validate(
+      accountName: accountName,
+      contactEmail: contactEmail,
+      creditLimit: creditLimit,
+      accountDiscount: accountDiscount,
+    )
+    if hasErrors
+      return
+    changed(
+      accountName: accountName.trim(),
+      contactEmail: contactEmail.trim(),
+      creditLimit: creditLimit,
+      accountDiscount: accountDiscount,
+    )
+
+  command validate(accountName string, contactEmail string, creditLimit decimal, accountDiscount int)
+    if accountName.trim() == ""
+      nameRequired()
+    if !contactEmail.trim().matches("[^@ ]+@[^@ ]+\\.[^@ ]+")
+      badEmail()
+    if creditLimit < 0
+      badCredit()
+    if accountDiscount < 0 || accountDiscount > 50
+      badDiscount()
+
+  ## Set the hours the members may ride; none — any time
+  @title("Set the account's hours")
+  command(Staff, admin) SetHours(accountHours list<DayHours>)
+    if ![id]
+      notFound()
+      return
+    hoursSet(accountHours: accountHours)
+
+  ## Put money on the account
+  @title("Top up {amount}: {note}")
+  command(Staff, admin) TopUp(amount decimal, note string)
+    if ![id]
+      notFound()
+      return
+    if amount <= 0
+      badAmount()
+      return
+    toppedUp(amount: amount, note: note.trim())
+
+  ## Take money off the account, within its credit
+  @title("Withdraw {amount}: {note}")
+  command(Staff, admin) Withdraw(amount decimal, note string)
+    if ![id]
+      notFound()
+      return
+    if amount <= 0
+      badAmount()
+      return
+    if balance - amount < -credit
+      overCredit(available: balance + credit)
+      return
+    withdrawn(amount: amount, note: note.trim())
+
+  ## Stop the members' bookings, saying why
+  @when(active)
+  @title("Block the account: {reason}")
+  command(Staff, admin) Block(reason string)
+    if reason.trim() == ""
+      reasonRequired()
+      return
+    blocked(why: reason.trim())
+
+  ## Let the members book again
+  @when(blocked)
+  @title("Unblock the account")
+  command(Staff, admin) Unblock()
+    unblocked()
+
+  ## A member's booking is charged
+  command charge(fare decimal, at timestamp)
+    if ![id]
+      notFound()
+      return
+    if status == blocked
+      accountBlocked()
+    let settings = HomeZone.Id("home")
+    if [settings]
+      [settings].checkHours(accountHours: hours, at: at)
+    else
+      if !Week(hours: hours).allows(at: at, z: zone"UTC")
+        outOfHours()
+    if balance - fare < -credit
+      overCredit(available: balance + credit)
+    if hasErrors
+      return
+    charged(fare: fare)
+
+  ## A cancelled ride is given back
+  command refund(fare decimal)
+    refunded(fare: fare)
+
+  command joined()
+    membersCounted(count: members + 1)
+
+  command left()
+    membersCounted(count: members - 1)
+
+  @title("Opened")
+  event opened(accountName string, contactEmail string, creditLimit decimal, accountDiscount int, at timestamp)
+    name = accountName
+    email = contactEmail
+    credit = creditLimit
+    discount = accountDiscount
+    openedAt = at
+    status = active
+
+  @title("Changed: credit {creditLimit}, {accountDiscount}% off")
+  event changed(accountName string, contactEmail string, creditLimit decimal, accountDiscount int)
+    name = accountName
+    email = contactEmail
+    credit = creditLimit
+    discount = accountDiscount
+
+  @title("The hours are set")
+  event hoursSet(accountHours list<DayHours>)
+    hours = accountHours
+
+  @title("Topped up {amount}: {note}")
+  event toppedUp(amount decimal, note string)
+    balance = balance + amount
+
+  @title("Withdrawn {amount}: {note}")
+  event withdrawn(amount decimal, note string)
+    balance = balance - amount
+
+  @title("A ride is charged {fare}")
+  event charged(fare decimal)
+    balance = balance - fare
+
+  @title("A cancelled ride gives back {fare}")
+  event refunded(fare decimal)
+    balance = balance + fare
+
+  @title("Blocked: {why}")
+  event blocked(why string)
+    blockReason = why
+    status = blocked
+
+  @title("Unblocked")
+  event unblocked()
+    blockReason = ""
+    status = active
+
+  event membersCounted(count int)
+    members = count
+
+  @title("Enter the account's name")
+  error nameRequired
+  @title("An account has this name already")
+  error nameTaken
+  @title("Write the contact's email: name@company.com")
+  error badEmail
+  @title("A credit limit is not below zero")
+  error badCredit
+  @title("A discount is 0% to 50%")
+  error badDiscount
+  @title("An amount is more than zero")
+  error badAmount
+  @title("The account has {available} to spend")
+  error overCredit(available decimal)
+  @title("Say why")
+  error reasonRequired
+  @title("The business account is blocked")
+  error accountBlocked
+  @title("The business account's members do not ride at this hour")
+  error outOfHours
+  @title("The business account is not found")
+  error notFound
+
+  ## The business accounts, by name
+  @sorts(name: [name], nameDesc: [desc(name)], openedAtDesc: [desc(openedAt)], balance: [balance], balanceDesc: [desc(balance)])
+  query(Staff, admin) Accounts(order BusinessAccountAccountsSort?, pageReq PageRequest) page<AccountRow>
+    return [BusinessAccount]
+      .sort(order)
+      .page(pageReq)
+      .select(AccountRow(
+        accountId: id,
+        name: name,
+        balance: balance,
+        creditLimit: credit,
+        discount: discount,
+        members: members,
+        status: status,
+        openedAt: openedAt,
+      ))
+
+  ## An account
+  query(Staff, admin) Details(accountId BusinessAccount.Id) AccountDetails
+    if ![accountId]
+      notFound()
+      return
+    return BusinessAccount.detailsOf(accountId: accountId)
+
+  ## The accounts for a picker
+  query(Staff, admin) Find(text string?) list<AccountRow>
+    return [BusinessAccount]
+      .filter(status: AccountStatus.active)
+      .sort(name)
+      .limit(100)
+      .select(AccountRow(
+        accountId: id,
+        name: name,
+        balance: balance,
+        creditLimit: credit,
+        discount: discount,
+        members: members,
+        status: status,
+        openedAt: openedAt,
+      ))
+
+  ## What happened to the account's money, newest first
+  query(Staff, admin) History(accountId BusinessAccount.Id, pageReq PageRequest) page<AccountEvent>
+    return history(accountId, pageReq)
+
+  query detailsOf(accountId BusinessAccount.Id) AccountDetails
+    let a = [accountId]
+    return AccountDetails(
+      accountId: accountId,
+      accountName: a?.name ?? "",
+      contactEmail: a?.email ?? "",
+      balance: a?.balance ?? 0,
+      creditLimit: a?.credit ?? 0,
+      accountDiscount: a?.discount ?? 0,
+      accountHours: a?.hours ?? [],
+      members: a?.members ?? 0,
+      status: a?.status ?? AccountStatus.active,
+      blockReason: a?.blockReason ?? "",
+      openedAt: a?.openedAt ?? timestamp"2026-01-01T00:00:00Z",
+    )
+
+  query termsOf(accountId BusinessAccount.Id?) AccountTerms
+    let a = [accountId]
+    if a == none
+      return AccountTerms(known: false, name: "", discount: 0)
+    return AccountTerms(known: true, name: a.name, discount: a.discount)

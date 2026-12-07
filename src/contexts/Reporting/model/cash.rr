@@ -1,0 +1,61 @@
+# contexts/Reporting/model/cash.rr
+
+## A cash desk's day in a category: the key
+value DeskDayKey
+  desk Base.Id
+  day date
+  category string
+
+value DeskDayRow
+  title string
+  day date
+  category string
+  taken decimal
+  paid decimal
+  handedOver decimal
+  entries int
+
+## A cash desk's day by category: the cash taken from drivers, paid to
+## them and handed over to the bank — the legacy cashbox report
+aggregate DeskDay
+  id DeskDayKey
+  desk Base.Id?
+  day date
+  category string
+  taken decimal
+  paid decimal
+  handedOver decimal
+  entries int
+
+  index byDeskDay(desk, desc(day), category)
+
+  command count(deskId Base.Id, onDay date, inCategory string, isTaken decimal, isPaid decimal, isHanded decimal)
+    counted(deskId: deskId, onDay: onDay, inCategory: inCategory, isTaken: isTaken, isPaid: isPaid, isHanded: isHanded)
+
+  event counted(deskId Base.Id, onDay date, inCategory string, isTaken decimal, isPaid decimal, isHanded decimal)
+    desk = deskId
+    day = onDay
+    category = inCategory
+    taken = taken + isTaken
+    paid = paid + isPaid
+    handedOver = handedOver + isHanded
+    entries = entries + 1
+
+  ## A base's cash desk by day and category between two days, the last
+  ## day first
+  query(Staff, admin) Days(atBase Base.Id, fromDay date?, toDay date?, pageReq PageRequest) page<DeskDayRow>
+    let first = fromDay ?? today.addDays(-6)
+    let last = toDay ?? today
+    return [DeskDay]
+      .where(desk == atBase && day >= first && day <= last)
+      .sort(desc(day), category)
+      .page(pageReq)
+      .select(DeskDayRow(
+        title: "{day} {category}",
+        day: day,
+        category: category,
+        taken: taken,
+        paid: paid,
+        handedOver: handedOver,
+        entries: entries,
+      ))

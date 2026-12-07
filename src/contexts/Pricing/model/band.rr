@@ -1,0 +1,175 @@
+# contexts/Pricing/model/band.rr
+
+value BandRow
+  bandId OutOfAreaBand.Id
+  name string
+  pickupFare decimal
+  dropoffFare decimal
+  cellCount int
+  archived bool
+
+value BandDetails
+  bandId OutOfAreaBand.Id
+  bandName string
+  bandArea Area
+  pickupFare decimal
+  dropoffFare decimal
+  cells list<CellRow>
+  archived bool
+
+## A cell of an area on the map
+value CellRow
+  cell H3.Cell
+
+## A band's fares and cells, for pricing
+value BandFare
+  cells set<H3.Cell>
+  pickupFare decimal
+  dropoffFare decimal
+
+## An area out of town drawn on the map: a ride that starts in it costs the
+## pickup fare more, one that ends in it the dropoff fare. The area is kept
+## as H3 cells of resolution 7 (about 5 km² each). Where bands overlap, the
+## dearest applies.
+aggregate OutOfAreaBand(Archivable<Staff>)
+  id uuid
+  name string
+  area Area
+  cells set<H3.Cell>
+  pickup decimal
+  dropoff decimal
+
+  @unique(nameTaken)
+  index byName(name)
+
+  index byArchivedName(archived, name)
+
+  ## Draw a band and set its fares
+  @create
+  @title("Add the out-of-area band {bandName}: {pickupFare} at the pickup, {dropoffFare} at the dropoff")
+  command(Staff, admin) Add(bandName string, bandArea Area, pickupFare decimal, dropoffFare decimal)
+    validate(bandName: bandName, bandArea: bandArea, pickupFare: pickupFare, dropoffFare: dropoffFare)
+    if hasErrors
+      return
+    drawn(
+      bandName: bandName.trim(),
+      bandArea: bandArea,
+      bandCells: H3.cells(lats: bandArea.lats, lons: bandArea.lons, res: 7),
+      pickupFare: pickupFare,
+      dropoffFare: dropoffFare,
+    )
+
+  ## Change the band's name, area or fares
+  @title("Change the out-of-area band {bandName}: {pickupFare} at the pickup, {dropoffFare} at the dropoff")
+  command(Staff, admin) Change(bandName string, bandArea Area, pickupFare decimal, dropoffFare decimal)
+    if ![id]
+      notFound()
+      return
+    validate(bandName: bandName, bandArea: bandArea, pickupFare: pickupFare, dropoffFare: dropoffFare)
+    if hasErrors
+      return
+    drawn(
+      bandName: bandName.trim(),
+      bandArea: bandArea,
+      bandCells: H3.cells(lats: bandArea.lats, lons: bandArea.lons, res: 7),
+      pickupFare: pickupFare,
+      dropoffFare: dropoffFare,
+    )
+
+  command validate(bandName string, bandArea Area, pickupFare decimal, dropoffFare decimal)
+    if bandName.trim() == ""
+      nameRequired()
+    if bandArea.lats.count < 3 || bandArea.lats.count != bandArea.lons.count
+      badArea()
+    if pickupFare < 0 || dropoffFare < 0
+      negativeFare()
+
+  @title("The band {bandName} is drawn")
+  event drawn(bandName string, bandArea Area, bandCells set<H3.Cell>, pickupFare decimal, dropoffFare decimal)
+    name = bandName
+    area = bandArea
+    cells = bandCells
+    pickup = pickupFare
+    dropoff = dropoffFare
+
+  @title("Enter the band's name")
+  error nameRequired
+  @title("A band has this name already")
+  error nameTaken
+  @title("Draw the band's area on the map: three corners at least")
+  error badArea
+  @title("A fare is not below zero")
+  error negativeFare
+
+  ## The bands, by name
+  @sorts(name: [name], nameDesc: [desc(name)])
+  query(Staff, admin) Bands(showArchived bool?, order OutOfAreaBandBandsSort?, pageReq PageRequest) page<BandRow>
+    return [OutOfAreaBand]
+      .filter(archived: showArchived)
+      .sort(order)
+      .page(pageReq)
+      .select(BandRow(
+        bandId: id,
+        name: name,
+        pickupFare: pickup,
+        dropoffFare: dropoff,
+        cellCount: cells.count,
+        archived: archived,
+      ))
+
+  ## A band with its cells
+  query(Staff, admin) Details(bandId OutOfAreaBand.Id) BandDetails
+    let b = [bandId]
+    if b == none
+      notFound()
+      return
+    let out list<CellRow> = []
+    for c in b.cells
+      out = out.with(CellRow(cell: c))
+    return BandDetails(
+      bandId: bandId,
+      bandName: b.name,
+      bandArea: b.area,
+      pickupFare: b.pickup,
+      dropoffFare: b.dropoff,
+      cells: out,
+      archived: b.archived,
+    )
+
+  ## A band's cells on the map
+  query(Staff, admin) Cells(bandId OutOfAreaBand.Id) list<CellRow>
+    let out list<CellRow> = []
+    for c in [bandId]?.cells ?? []
+      out = out.with(CellRow(cell: c))
+    return out
+
+  ## The bands' areas on the map
+  query(Staff, admin) Areas() list<AreaRow>
+    return [OutOfAreaBand]
+      .filter(archived: false)
+      .sort(name)
+      .limit(100)
+      .select(AreaRow(bandId: id, name: name, lats: area.lats, lons: area.lons))
+
+  ## What the bands add to a ride from one cell to another (resolution 7)
+  query faresAt(pickupCell H3.Cell, dropoffCell H3.Cell) Amount
+    let bands = [OutOfAreaBand]
+      .filter(archived: false)
+      .sort(name)
+      .limit(100)
+      .select(BandFare(cells: cells, pickupFare: pickup, dropoffFare: dropoff))
+    let atPickup decimal = 0
+    let atDropoff decimal = 0
+    for b in bands
+      if pickupCell in b.cells
+        atPickup = max(atPickup, b.pickupFare)
+      if dropoffCell in b.cells
+        atDropoff = max(atDropoff, b.dropoffFare)
+    return Amount(amount: atPickup + atDropoff)
+
+## A band's area for the map
+value AreaRow
+  bandId OutOfAreaBand.Id
+  name string
+  lats list<float>
+  lons list<float>

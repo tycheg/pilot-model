@@ -1,0 +1,10 @@
+# contexts/Booking/acl/messaging.acl.rr
+# Whether the rider hears of their driver comes from Messaging, which keeps
+# the devices.
+
+acl Messaging
+  ## Whether the rider's device gets pushes
+  query alertsOn(rider Rider.Id?) AlertsState
+    if rider == none
+      return AlertsState(on: false)
+    return AlertsState(on: Messaging.Rider.alertsOf(riderId: Messaging.Rider.Id(rider)).on)

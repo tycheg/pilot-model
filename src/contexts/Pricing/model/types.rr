@@ -1,0 +1,54 @@
+# contexts/Pricing/model/types.rr
+
+## The hours of a week day a price applies: day 1 is Monday, 7 Sunday, in
+## the company's time zone
+value DayHours
+  day int
+  from time
+  to time
+
+  check(day >= 1 && day <= 7)
+  check(from < to)
+
+## An area drawn on the map: the corners of a polygon
+value Area
+  lats list<float>
+  lons list<float>
+
+## What a rider may ask for besides the ride, each at its price
+enum Extra
+  childSeat
+  booster
+  pet
+  luggage
+
+## What a ride costs and why, in dollars; found is false when the class has
+## no rates
+value Quote
+  found bool
+  ## The base fare with the miles and the minutes, not under the minimum
+  routeFare decimal
+  ## Out-of-area bands at the pickup and the dropoff
+  bandFare decimal
+  extrasFare decimal
+  surcharge decimal
+  ## The surge multiplier: 1 is none
+  surge decimal
+  amount decimal
+
+## The hours of a week a price applies
+value Week
+  hours list<DayHours>
+
+  ## Whether a moment falls in the hours, in a time zone; no hours is never
+  covers(at timestamp, z zone) bool
+    let day = at.weekdayIn(z)
+    let t = at.timeIn(z)
+    for h in hours
+      if h.day == day && h.from <= t && t < h.to
+        return true
+    return false
+
+## An amount: dollars or a multiplier
+value Amount
+  amount decimal

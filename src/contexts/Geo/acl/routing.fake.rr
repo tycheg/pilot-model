@@ -1,0 +1,8 @@
+# contexts/Geo/acl/routing.fake.rr
+# A route by the grid of streets: the north–south and east–west distances,
+# at 20 miles an hour.
+
+fake Routing
+  query route(fromLat float, fromLon float, toLat float, toLon float) Route
+    let meters = int(round((abs(toLat - fromLat) + abs(toLon - fromLon)) * 111000.0, 0))
+    return Route(meters: meters, seconds: meters / 9)

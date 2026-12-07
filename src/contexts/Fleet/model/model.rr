@@ -1,0 +1,130 @@
+# contexts/Fleet/model/model.rr
+
+value ModelRow
+  modelId VehicleModel.Id
+  make VehicleMake.Id?
+  makeName string
+  name string
+  archived bool
+
+## A model in a picker: the make and the model, Toyota Camry
+value ModelOption
+  modelId VehicleModel.Id
+  label string
+
+value ModelDetails
+  modelId VehicleModel.Id
+  ofMake VehicleMake.Id?
+  makeName string
+  modelName string
+  archived bool
+
+## A model of a make: Toyota Camry
+aggregate VehicleModel(Archivable<Staff>)
+  id uuid
+  make VehicleMake.Id?
+  name string
+
+  @unique(nameTaken)
+  index byMakeName(make, name)
+
+  index byMakeArchivedName(make, archived, name)
+  index byArchivedName(archived, name)
+
+  @text
+  index byWords(name)
+
+  ## Add a model of a make
+  @create
+  @title("Add the model {modelName} of {ofMake}")
+  command(Staff, admin) Add(ofMake VehicleMake.Id, modelName string)
+    prepare
+      let m MakeState = VehicleMake.stateOf(makeId: ofMake)
+    if !m.exists
+      unknownMake()
+    else if m.archived
+      makeArchived()
+    if modelName.trim() == ""
+      nameRequired()
+    if hasErrors
+      return
+    added(ofMake: ofMake, modelName: modelName.trim())
+
+  ## Rename the model
+  @title("Rename the model to {modelName}")
+  command(Staff, admin) Rename(modelName string)
+    if ![id]
+      notFound()
+      return
+    if modelName.trim() == ""
+      nameRequired()
+      return
+    renamed(modelName: modelName.trim())
+
+  event added(ofMake VehicleMake.Id, modelName string)
+    make = ofMake
+    name = modelName
+
+  event renamed(modelName string)
+    name = modelName
+
+  @title("The make is not found")
+  error unknownMake
+  @title("The make is archived")
+  error makeArchived
+  @title("Enter the model's name")
+  error nameRequired
+  @title("The make has a model with this name already")
+  error nameTaken
+
+  ## The models, by make and name
+  @sorts(name: [name], nameDesc: [desc(name)])
+  query(Staff, admin) Models(
+    search string?,
+    ofMake VehicleMake.Id?,
+    showArchived bool?,
+    order VehicleModelModelsSort?,
+    pageReq PageRequest,
+  ) page<ModelRow>
+    return [VehicleModel]
+      .where(byWords.matches(search))
+      .filter(make: ofMake, archived: showArchived)
+      .sort(order)
+      .page(pageReq)
+      .select(ModelRow(
+        modelId: id,
+        make: make,
+        makeName: VehicleMake.nameOf(makeId: make).name,
+        name: name,
+        archived: archived,
+      ))
+
+  ## A model
+  query(Staff, admin) Details(modelId VehicleModel.Id) ModelDetails
+    let m = [modelId]
+    if m == none
+      notFound()
+      return
+    return ModelDetails(
+      modelId: modelId,
+      ofMake: m.make,
+      makeName: VehicleMake.nameOf(makeId: m.make).name,
+      modelName: m.name,
+      archived: m.archived,
+    )
+
+  ## Whether the model may be chosen; its name with its make's
+  query partOf(modelId VehicleModel.Id?) PartState
+    let m = [modelId]
+    if m == none
+      return PartState(usable: false, name: "", code: "")
+    return PartState(usable: !m.archived, name: VehicleMake.nameOf(makeId: m.make).name + " " + m.name, code: "")
+
+  ## Models for a picker: the ones in use
+  query(Staff, admin) Find(text string?) list<ModelOption>
+    return [VehicleModel]
+      .where(byWords.matches(text))
+      .filter(archived: false)
+      .sort(name)
+      .limit(50)
+      .select(ModelOption(modelId: id, label: VehicleMake.nameOf(makeId: make).name + " " + name))

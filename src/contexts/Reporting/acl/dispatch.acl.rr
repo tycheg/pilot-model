@@ -1,0 +1,16 @@
+# contexts/Reporting/acl/dispatch.acl.rr
+# Offers a driver declined or let lapse, jobs not confirmed, time on duty:
+# the legacy robot's report.
+
+acl Dispatch
+  on Dispatch.Job.offerDeclined
+    [Driver.Id(by)].dispatch(day: today, declined: 1, lapsed: 0, unconfirmed: 0, minutes: 0)
+
+  on Dispatch.Job.offerTimedOut
+    [Driver.Id(of)].dispatch(day: today, declined: 0, lapsed: 1, unconfirmed: 0, minutes: 0)
+
+  on Dispatch.Job.unassigned
+    [Driver.Id(by)].dispatch(day: today, declined: 0, lapsed: 0, unconfirmed: 1, minutes: 0)
+
+  on Dispatch.Unit.wentOffline
+    [Driver.Id(id)].dispatch(day: today, declined: 0, lapsed: 0, unconfirmed: 0, minutes: minutes)

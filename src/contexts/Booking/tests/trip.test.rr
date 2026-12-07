@@ -1,0 +1,348 @@
+# contexts/Booking/tests/trip.test.rr
+# The ride as its rider follows it on the map: each class with its fare and
+# how soon a car comes, the car on the way, the summary the rider closes,
+# the address at a point. Maria Lopez drives a white Toyota Camry from
+# half a kilometer south of the Capitol.
+
+let trSophia = new Riders.Rider.Id
+let trRide = new Ride.Id
+let trJob = Dispatch.Job.Id(trRide)
+let trMaria = new Drivers.Driver.Id
+let trUnit = Dispatch.Unit.Id(trMaria)
+let trCar = new Fleet.Vehicle.Id
+
+test "A rider sees each class with its fare and how soon a car comes"
+  given
+    [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [toyota].Add(makeName: "Toyota").as(admin)
+    [camry].Add(ofMake: toyota, modelName: "Camry").as(admin)
+    [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
+    [trCar].Add(
+      vehiclePlate: "ABC1234",
+      ofModel: camry,
+      inColor: white,
+      inClass: economy,
+      madeIn: 2022,
+      vehicleVin: "",
+      vehiclePhotos: [],
+    ).as(admin)
+    [trCar].Approve().as(admin)
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [trMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(trMaria)
+    [trMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(trMaria)
+    [trMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(trMaria)
+    [trMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [trMaria].AttachVehicle(vehicleId: Drivers.Vehicle.Id(trCar)).as(admin)
+    [trUnit].GoAvailable().as(trMaria)
+    [trUnit].Locate(atLat: 30.2702, atLon: -97.7404).as(trMaria)
+  when
+    Ride.RideOptions(pickupAddress: "Capitol", dropoffAddress: "Airport").as(trSophia)
+  then
+    contains(code: "economy", name: "Economy", fare: 27.96, surge: 1, minutes: 2)
+
+test "Without a car near or before the dropoff, a class has no minutes or no fare"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  when
+    Ride.RideOptions(pickupAddress: "Capitol").as(trSophia)
+  then
+    contains(code: "economy", name: "Economy", fare: none, minutes: none)
+
+test "A rider follows the car coming to the pickup"
+  given
+    [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [toyota].Add(makeName: "Toyota").as(admin)
+    [camry].Add(ofMake: toyota, modelName: "Camry").as(admin)
+    [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
+    [trCar].Add(
+      vehiclePlate: "ABC1234",
+      ofModel: camry,
+      inColor: white,
+      inClass: economy,
+      madeIn: 2022,
+      vehicleVin: "",
+      vehiclePhotos: [],
+    ).as(admin)
+    [trCar].Approve().as(admin)
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [trMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(trMaria)
+    [trMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(trMaria)
+    [trMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(trMaria)
+    [trMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [trMaria].AttachVehicle(vehicleId: Drivers.Vehicle.Id(trCar)).as(admin)
+    [trUnit].GoAvailable().as(trMaria)
+    [trUnit].Locate(atLat: 30.2702, atLon: -97.7404).as(trMaria)
+    [trSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(trSophia)
+    Dispatch.Matching.Setup(freeUnits: [trUnit])
+    [trRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+    ).as(trSophia)
+  when
+    [trJob].Accept().as(trMaria)
+  then
+    Ride.MyTrip().as(trSophia).matches(
+      rideId: trRide,
+      status: assigned,
+      className: "Economy",
+      fare: 27.96,
+      driver: "101 Maria Lopez",
+      car: "Toyota Camry, white",
+      plate: "ABC1234",
+      carFound: true,
+      carLat: 30.2702,
+      carLon: -97.7404,
+      minutes: 2,
+    )
+
+test "On board the minutes are to the dropoff"
+  given
+    [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [toyota].Add(makeName: "Toyota").as(admin)
+    [camry].Add(ofMake: toyota, modelName: "Camry").as(admin)
+    [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
+    [trCar].Add(
+      vehiclePlate: "ABC1234",
+      ofModel: camry,
+      inColor: white,
+      inClass: economy,
+      madeIn: 2022,
+      vehicleVin: "",
+      vehiclePhotos: [],
+    ).as(admin)
+    [trCar].Approve().as(admin)
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [trMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(trMaria)
+    [trMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(trMaria)
+    [trMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(trMaria)
+    [trMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [trMaria].AttachVehicle(vehicleId: Drivers.Vehicle.Id(trCar)).as(admin)
+    [trUnit].GoAvailable().as(trMaria)
+    [trUnit].Locate(atLat: 30.2702, atLon: -97.7404).as(trMaria)
+    [trSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(trSophia)
+    Dispatch.Matching.Setup(freeUnits: [trUnit])
+    [trRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+    ).as(trSophia)
+    [trJob].Accept().as(trMaria)
+    [trJob].Arrive().as(trMaria)
+  when
+    [trJob].PickUp().as(trMaria)
+  then
+    Ride.MyTrip().as(trSophia).matches(rideId: trRide, status: onBoard, minutes: 26)
+
+test "A finding ride is on the ride sheet; one for tomorrow is not"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [trSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(trSophia)
+    [trRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+      pickupTime: now + 1d,
+    ).as(trSophia)
+  when
+    Ride.MyTrip().as(trSophia)
+  then
+    matches(rideId: none, status: none)
+
+test "A ride the office cancelled stays on the ride sheet until the rider closes it"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [trSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(trSophia)
+    [trRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+    ).as(trSophia)
+    [trRide].Cancel(cancelReason: "No cars at the airport tonight").as(admin)
+  when
+    [trRide].Done().as(trSophia)
+  then
+    Ride.MyTrip().as(trSophia).matches(rideId: none)
+
+test "A ride the rider cancels leaves the ride sheet at once"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [trSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(trSophia)
+    [trRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+    ).as(trSophia)
+  when
+    [trRide].Withdraw().as(trSophia)
+  then
+    Ride.MyTrip().as(trSophia).matches(rideId: none)
+
+test "A ride under way is not closed"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [trSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(trSophia)
+    [trRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+    ).as(trSophia)
+  when
+    [trRide].Done().as(trSophia)
+  then
+    error(wrongState())
+
+test "The address at a point the rider moves the map to"
+  when
+    Ride.PlaceAt(atLat: 30.2672, atLon: -97.7431).as(trSophia)
+  then
+    contains(label: "110 Congress Ave, Austin, TX", lat: 30.2672, lon: -97.7431)
+
+test "A point off the map has no address"
+  when
+    Ride.PlaceAt(atLat: 40.7128, atLon: -74.0060).as(trSophia)
+  then
+    excludes(label: "110 Congress Ave, Austin, TX")
+
+test "A ride the office cancelled is on the ride sheet with the reason"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [trSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(trSophia)
+    [trRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+    ).as(trSophia)
+  when
+    [trRide].Cancel(cancelReason: "No cars at the airport tonight").as(admin)
+  then
+    Ride.MyTrip().as(trSophia).matches(rideId: trRide, status: cancelled, reason: "No cars at the airport tonight")
+
+test "A rider hears of the driver on this device from the ride sheet"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [trSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(trSophia)
+    [trRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+    ).as(trSophia)
+  when
+    [trRide].AlertMe(token: "web-0123456789abcdef01234567").as(trSophia)
+  then
+    Ride.MyTrip().as(trSophia).matches(rideId: trRide, alerts: true)
+    Messaging.Rider.MyDevice().as(trSophia).matches(registered: true)
+
+test "The ride sheet's alerts need the device's token"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [trSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(trSophia)
+    [trRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+    ).as(trSophia)
+  when
+    [trRide].AlertMe(token: " ").as(trSophia)
+  then
+    error(tokenRequired())
+
+test "Without alerts the ride sheet offers them"
+  given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [trSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(trSophia)
+  when
+    [trRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: PayBy.cash,
+    ).as(trSophia)
+  then
+    Ride.MyTrip().as(trSophia).matches(rideId: trRide, alerts: false)
+
+test "A new rider's ride sheet asks for their profile first"
+  when
+    Ride.MyTrip().as(trSophia)
+  then
+    matches(rideId: none, signedUp: false)
+
+test "A signed-up rider's ride sheet starts with where to"
+  given
+    [trSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(trSophia)
+  when
+    Ride.MyTrip().as(trSophia)
+  then
+    matches(rideId: none, signedUp: true)

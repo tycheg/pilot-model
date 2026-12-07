@@ -1,0 +1,63 @@
+# contexts/Booking/model/party.rr
+
+## A driver of Drivers assigned a ride, as Dispatch's unit: the same uuid
+aggregate Driver
+  id uuid
+
+## A rider who books in the rider app: the user of Riders with the same id
+actor Rider
+  id uuid
+
+## A member of a business account who books in the business portal, as
+## Corporate reports them: the account and whether they manage it
+actor Member
+  id uuid
+  account Account.Id?
+  manager bool
+  active bool
+
+  command record(toAccount Account.Id, asManager bool, isActive bool)
+    recorded(toAccount: toAccount, asManager: asManager, isActive: isActive)
+
+  command promote(asManager bool)
+    promoted(asManager: asManager)
+
+  command leave()
+    left()
+
+  event recorded(toAccount Account.Id, asManager bool, isActive bool)
+    account = toAccount
+    manager = asManager
+    active = isActive
+
+  event promoted(asManager bool)
+    manager = asManager
+
+  event left()
+    active = false
+
+  query profileOf(memberId Member.Id) MemberProfile
+    let m = [memberId]
+    return MemberProfile(account: m?.account, manager: m != none && m.manager && m.active)
+
+## A member's account and whether they manage it
+value MemberProfile
+  account Account.Id?
+  manager bool
+
+## A business account as Corporate reports it
+aggregate Account
+  id uuid
+  name string
+
+  command record(accountName string)
+    recorded(accountName: accountName)
+
+  event recorded(accountName string)
+    name = accountName
+
+  query nameOf(accountId Account.Id?) AccountName
+    return AccountName(name: [accountId]?.name ?? "")
+
+value AccountName
+  name string

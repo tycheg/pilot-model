@@ -1,0 +1,28 @@
+# contexts/Booking/acl/riders.acl.rr
+# A rider of the rider app is a user of Riders: their name, phone, points
+# and voucher come from there, and so do promo codes.
+
+acl Riders
+  ## A rider of Riders books here
+  actor Rider = Riders.Rider
+
+  ## A rider's name, points and voucher
+  query riderTerms(riderId Rider.Id) RiderTerms
+    let t = Riders.Rider.termsOf(riderId: Riders.Rider.Id(riderId))
+    return RiderTerms(
+      known: t.known,
+      blocked: t.blocked,
+      name: t.name,
+      phone: t.phone,
+      points: t.points,
+      discount: t.discount,
+      lastClass: t.lastClass,
+      lastPayment: t.lastPayment,
+    )
+
+  ## What a promo code gives the rider on a day
+  query promoTerms(code string, riderId Rider.Id, day date) PromoTerms
+    if code.trim() == ""
+      return PromoTerms(valid: false, reason: "", percentOff: 0, amountOff: 0)
+    let t = Riders.PromoCode.termsOf(code: code, riderId: Riders.Rider.Id(riderId), day: day)
+    return PromoTerms(valid: t.valid, reason: t.reason, percentOff: t.percentOff, amountOff: t.amountOff)

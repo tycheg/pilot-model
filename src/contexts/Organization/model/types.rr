@@ -1,0 +1,38 @@
+# contexts/Organization/model/types.rr
+
+## A point on the map
+value GeoPoint
+  lat float
+  lon float
+
+  check(lat >= -90 && lat <= 90)
+  check(lon >= -180 && lon <= 180)
+
+## A Geo city as Organization knows it
+value CityRef
+  known bool
+  name string
+  archived bool
+
+## A city to choose: its code and name
+value CityOption
+  code string
+  name string
+
+## A place: an address and its point
+value Place
+  label string
+  lat float
+  lon float
+
+## A record's name, for a list's column
+value Label
+  name string
+
+## Records' names, for a card
+value Labels
+  names list<string>
+
+## An employee's name
+value EmployeeName
+  name string

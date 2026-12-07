@@ -1,0 +1,189 @@
+# contexts/Geo/model/city.rr
+
+value CityRow
+  cityId City.Id
+  code string
+  name string
+  region Region.Id?
+  regionName string
+  archived bool
+
+value CityDetails
+  cityId City.Id
+  code string
+  cityName string
+  inRegion Region.Id?
+  regionName string
+  cityCenter GeoPoint
+  archived bool
+
+## A city as other bounded contexts know it, by its code
+value CityByCode
+  known bool
+  cityId City.Id?
+  name string
+  archived bool
+
+## A city the company works in. Other bounded contexts keep it by its code,
+## which does not change.
+aggregate City(Archivable<Staff>)
+  id uuid
+  code string                       # austin
+  name string
+  region Region.Id?
+  center GeoPoint
+
+  @unique(codeTaken)
+  index byCode(code)
+
+  @unique(nameTaken)
+  index byRegionName(region, name)
+
+  index byArchivedName(archived, name)
+  index byRegionArchivedName(region, archived, name)
+
+  @text
+  index byWords(name)
+  index byRegionArchivedCode(region, archived, code)
+
+  ## Add a city of a region
+  @create
+  @title("Add the city {cityName} ({cityCode}) in {inRegion}")
+  command(Staff, admin) Add(cityCode string, cityName string, inRegion Region.Id, cityCenter GeoPoint)
+    prepare
+      let r RegionState = Region.stateOf(regionId: inRegion)
+    if !cityCode.matches("[a-z][a-z0-9-]*")
+      badCode(code: cityCode)
+    if cityName.trim() == ""
+      nameRequired()
+    if !r.exists
+      unknownRegion()
+    else if r.archived
+      regionArchived()
+    if hasErrors
+      return
+    added(cityCode: cityCode, cityName: cityName.trim(), inRegion: inRegion, cityCenter: cityCenter)
+
+  ## Change the city's name, region or center
+  @title("Change the city to {cityName} in {inRegion}")
+  command(Staff, admin) Change(cityName string, inRegion Region.Id, cityCenter GeoPoint)
+    prepare
+      let r RegionState = Region.stateOf(regionId: inRegion)
+    if ![id]
+      notFound()
+      return
+    if cityName.trim() == ""
+      nameRequired()
+    if !r.exists
+      unknownRegion()
+    else if r.archived && inRegion != region
+      regionArchived()
+    if hasErrors
+      return
+    changed(cityName: cityName.trim(), inRegion: inRegion, cityCenter: cityCenter)
+
+  event added(cityCode string, cityName string, inRegion Region.Id, cityCenter GeoPoint)
+    code = cityCode
+    name = cityName
+    region = inRegion
+    center = cityCenter
+
+  event changed(cityName string, inRegion Region.Id, cityCenter GeoPoint)
+    name = cityName
+    region = inRegion
+    center = cityCenter
+
+  @title("{code} is not a city code: lowercase letters, digits and dashes, austin")
+  error badCode(code string)
+  @title("A city has this code already")
+  error codeTaken
+  @title("Enter the city's name")
+  error nameRequired
+  @title("The region has a city with this name already")
+  error nameTaken
+  @title("The region is not found")
+  error unknownRegion
+  @title("The region is archived")
+  error regionArchived
+
+  ## The cities, by name
+  @sorts(name: [name], nameDesc: [desc(name)], code: [code], codeDesc: [desc(code)])
+  query(Staff, admin) Cities(
+    search string?,
+    inRegion Region.Id?,
+    showArchived bool?,
+    order CityCitiesSort?,
+    pageReq PageRequest,
+  ) page<CityRow>
+    return [City]
+      .where(byWords.matches(search))
+      .filter(region: inRegion, archived: showArchived)
+      .sort(order)
+      .page(pageReq)
+      .select(CityRow(
+        cityId: id,
+        code: code,
+        name: name,
+        region: region,
+        regionName: Region.nameOf(regionId: region).name,
+        archived: archived,
+      ))
+
+  ## A city
+  query(Staff, admin) Details(cityId City.Id) CityDetails
+    let c = [cityId]
+    if c == none
+      notFound()
+      return
+    return CityDetails(
+      cityId: cityId,
+      code: c.code,
+      cityName: c.name,
+      inRegion: c.region,
+      regionName: Region.nameOf(regionId: c.region).name,
+      cityCenter: c.center,
+      archived: c.archived,
+    )
+
+  ## Cities for a picker: the ones in use
+  query(Staff, admin) Find(text string?) list<CityRow>
+    return City.findOf(text: text)
+
+  ## Cities in use whose name matches the text, for other bounded contexts
+  query findOf(text string?) list<CityRow>
+    return [City]
+      .where(byWords.matches(text))
+      .filter(archived: false)
+      .sort(name)
+      .limit(50)
+      .select(CityRow(
+        cityId: id,
+        code: code,
+        name: name,
+        region: region,
+        regionName: Region.nameOf(regionId: region).name,
+        archived: archived,
+      ))
+
+  ## The places whose address matches the text, best first, for other
+  ## bounded contexts: the map's address search
+  query placesOf(text string) list<Place>
+    if text.trim() == ""
+      return []
+    return Geocoder.suggest(text: text.trim())
+
+  ## The address at a point, for other bounded contexts: none off the map
+  query placeAt(lat float, lon float) list<Place>
+    return Geocoder.reverse(lat: lat, lon: lon)
+
+  ## The route by road between two points, for other bounded contexts
+  query routeOf(fromLat float, fromLon float, toLat float, toLon float) Route
+    return Routing.route(fromLat: fromLat, fromLon: fromLon, toLat: toLat, toLon: toLon)
+
+  ## The city with a code, for other bounded contexts
+  query byCodeOf(cityCode string) CityByCode
+    let found = [City]
+      .where(code == cityCode)
+      .limit(1)
+      .select(CityByCode(known: true, cityId: id, name: name, archived: archived))
+    return found.first ?? CityByCode(known: false, cityId: none, name: "", archived: false)

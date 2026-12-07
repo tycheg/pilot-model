@@ -1,5 +1,0 @@
-# contexts/Reporting/auth.acl.rr
-# A signed-in user acts as staff, whose roles say what they may read here.
-
-acl Auth
-  actor Staff = Auth.User

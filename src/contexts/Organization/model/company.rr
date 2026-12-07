@@ -1,0 +1,86 @@
+# contexts/Organization/model/company.rr
+
+## The company's settings
+value CompanySettings
+  companyId Company.Id
+  companyName string
+  companyPhone string
+  companyEmail string
+  companyWebsite string
+  companyZone zone
+  dynamicSurge bool
+
+## The taxi company a tenant is: one record, Company.Id("company")
+aggregate Company
+  id string
+  name string
+  phone string
+  email string
+  website string
+  timeZone zone
+  surgeOn bool
+
+  ## Set the company's name, contacts and home time zone
+  @title("Set up the company {companyName}")
+  command(Employee, admin) Configure(
+    companyName string,
+    companyPhone string,
+    companyEmail string,
+    companyWebsite string,
+    companyZone zone,
+  )
+    if id != Company.Id("company")
+      notTheCompany()
+      return
+    if companyName.trim() == ""
+      nameRequired()
+      return
+    configured(
+      companyName: companyName.trim(),
+      companyPhone: companyPhone,
+      companyEmail: companyEmail,
+      companyWebsite: companyWebsite,
+      companyZone: companyZone,
+    )
+
+  ## Let the surge service raise prices by demand, or not
+  @title("Turn dynamic surge pricing to {dynamicSurge}")
+  command(Employee, admin) SetDynamicSurge(dynamicSurge bool)
+    if id != Company.Id("company")
+      notTheCompany()
+      return
+    dynamicSurgeSet(enabled: dynamicSurge)
+
+  event configured(
+    companyName string,
+    companyPhone string,
+    companyEmail string,
+    companyWebsite string,
+    companyZone zone,
+  )
+    name = companyName
+    phone = companyPhone
+    email = companyEmail
+    website = companyWebsite
+    timeZone = companyZone
+
+  event dynamicSurgeSet(enabled bool)
+    surgeOn = enabled
+
+  @title("The company's record is Company.Id(\"company\")")
+  error notTheCompany
+  @title("Enter the company's name")
+  error nameRequired
+
+  ## The company's settings
+  query(Employee, admin) Settings() CompanySettings
+    let c = [Company.Id("company")]
+    return CompanySettings(
+      companyId: Company.Id("company"),
+      companyName: c?.name ?? "",
+      companyPhone: c?.phone ?? "",
+      companyEmail: c?.email ?? "",
+      companyWebsite: c?.website ?? "",
+      companyZone: c?.timeZone ?? zone"UTC",
+      dynamicSurge: c?.surgeOn ?? false,
+    )

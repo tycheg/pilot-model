@@ -1,0 +1,6 @@
+# contexts/Billing/acl/payments.acl.rr
+# A driver's top-up Stripe charged is a line of their ledger.
+
+acl Payments
+  on Payments.TopUp.paid
+    [Account.Id(driverId)].topUp(amount: sum, cardLabel: label)

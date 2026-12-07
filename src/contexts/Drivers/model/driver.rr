@@ -1,0 +1,656 @@
+# contexts/Drivers/model/driver.rr
+
+enum DriverStatus
+  applied
+  approved
+  rejected
+  suspended
+  deactivated
+
+## Where a document stands with the office
+enum DocumentReview
+  missing
+  pending
+  accepted
+  rejected
+
+## What proves who the driver is
+enum IdKind
+  passport
+  stateId
+
+## A driver's license: the number, the state that issued it, when it
+## expires and its photo
+value License
+  number string
+  state string
+  expires date
+  photo file
+
+## An identity document: a passport or a state ID, with its photo
+value IdDocument
+  kind IdKind
+  number string
+  expires date
+  photo file
+
+value DriverRow
+  driverId Driver.Id
+  name string
+  phone string
+  callSign string
+  base Base.Id?
+  baseName string
+  status DriverStatus
+  appliedAt timestamp
+
+## A driver the office has to decide on: an application or a document
+value ReviewRow
+  driverId Driver.Id
+  name string
+  status DriverStatus
+  license DocumentReview
+  idDocument DocumentReview
+  appliedAt timestamp
+
+## The vehicle a driver works in and their phone, for the rider
+value DriverCar
+  plate string
+  name string
+  phone string
+
+## A driver; status is none for one who has not applied
+value DriverDetails
+  driverId Driver.Id
+  driverName string
+  driverPhone string
+  callSign string
+  status DriverStatus?
+  appliedAt timestamp?
+  rejection string
+  atBase Base.Id?
+  baseName string
+  tagged set<Tag.Id>
+  tagNames list<string>
+  statusReason string
+  permanently bool
+  vehicleId Vehicle.Id?
+  vehicle string
+  license License?
+  licenseReview DocumentReview
+  licenseRejection string
+  idDocument IdDocument?
+  idReview DocumentReview
+  idRejection string
+  photos list<file>
+
+## A driver: a person who applied to drive for the company. The office
+## reviews the application and the documents with their photos, approves
+## the driver with a call sign and a base, suspends and reinstates them,
+## deactivates them and, unless for good, takes them back.
+actor Driver
+  id uuid
+  name string
+  @personal phone string?
+  callSign string?
+  status DriverStatus
+  appliedAt timestamp
+  rejection string
+  base Base.Id?
+  tags set<Tag.Id>
+  statusReason string                 # of a suspension or a deactivation
+  permanently bool                    # deactivated for good
+  vehicle Vehicle.Id?
+  @personal license License?
+  licenseReview DocumentReview
+  licenseRejection string
+  @personal idDocument IdDocument?
+  idReview DocumentReview
+  idRejection string
+  awaiting bool                       # the office has to decide on something
+
+  machine(status, [
+    applied: [approved, rejected],
+    rejected: [applied],
+    approved: [suspended, deactivated],
+    suspended: [approved, deactivated],
+    deactivated: [approved],
+  ])
+
+  @unique(callSignTaken)
+  index byCallSign(callSign)
+
+  index byStatus(status, desc(appliedAt))
+  index byAppliedAt(desc(appliedAt))
+  index byBase(base, desc(appliedAt))
+  index byBaseStatus(base, status, desc(appliedAt))
+  index byAwaiting(awaiting, appliedAt)
+
+  @text
+  index byWords(name)
+  index byPhone(phone)
+  index byStatusBaseCallSign(status, base, callSign)
+  index byStatusBaseName(status, base, name)
+
+  ## Apply to drive for the company; a rejected driver may apply again
+  @title("Apply to drive as {driverName}, {driverPhone}")
+  command(self) Apply(driverName string, driverPhone string)
+    if status != applied && status != rejected && [id]
+      alreadyDriving()
+      return
+    if driverName.trim() == ""
+      nameRequired()
+    if !driverPhone.matches("\\+[0-9]{{8,15}}")
+      badPhone()
+    if hasErrors
+      return
+    applied(driverName: driverName.trim(), driverPhone: driverPhone, at: now)
+
+  ## Send my driver's license with its photo for the office to review
+  @title("Send the license {licenseNumber} of {licenseState}, valid to {licenseExpires}")
+  command(self) SubmitLicense(licenseNumber string, licenseState string, licenseExpires date, licensePhoto file)
+    if ![id]
+      notApplied()
+      return
+    if licenseNumber.trim() == ""
+      numberRequired()
+    if !licenseState.matches("[A-Z]{{2}}")
+      badState(state: licenseState)
+    if licenseExpires <= today
+      expired()
+    checkPhoto(photo: licensePhoto)
+    if hasErrors
+      return
+    licenseSubmitted(
+      newLicense: License(
+        number: licenseNumber.trim().upper(),
+        state: licenseState,
+        expires: licenseExpires,
+        photo: licensePhoto,
+      ),
+    )
+
+  ## Send my passport or state ID with its photo for the office to review
+  @title("Send the {idKind} {idNumber}, valid to {idExpires}")
+  command(self) SubmitIdDocument(idKind IdKind, idNumber string, idExpires date, idPhoto file)
+    if ![id]
+      notApplied()
+      return
+    if idNumber.trim() == ""
+      numberRequired()
+    if idExpires <= today
+      expired()
+    checkPhoto(photo: idPhoto)
+    if hasErrors
+      return
+    idDocumentSubmitted(
+      newIdDocument: IdDocument(kind: idKind, number: idNumber.trim().upper(), expires: idExpires, photo: idPhoto),
+    )
+
+  command checkPhoto(photo file)
+    if !photo.media.startsWith("image/")
+      notAPhoto()
+    if photo.size > 10000000
+      photoTooLarge()
+
+  ## The license is the driver's and valid
+  @when(applied, approved, suspended)
+  @title("Accept the license")
+  command(Staff, admin) AcceptLicense()
+    if licenseReview != pending
+      nothingToReview()
+      return
+    licenseAccepted()
+
+  ## The license is not acceptable: the driver sends another, saying why
+  @when(applied, approved, suspended)
+  @title("Reject the license: {reason}")
+  command(Staff, admin) RejectLicense(reason string)
+    if licenseReview != pending
+      nothingToReview()
+      return
+    if reason.trim() == ""
+      reasonRequired()
+      return
+    licenseRejected(reason: reason.trim())
+
+  ## The identity document is the driver's and valid
+  @when(applied, approved, suspended)
+  @title("Accept the ID")
+  command(Staff, admin) AcceptIdDocument()
+    if idReview != pending
+      nothingToReview()
+      return
+    idDocumentAccepted()
+
+  ## The identity document is not acceptable: the driver sends another
+  @when(applied, approved, suspended)
+  @title("Reject the ID: {reason}")
+  command(Staff, admin) RejectIdDocument(reason string)
+    if idReview != pending
+      nothingToReview()
+      return
+    if reason.trim() == ""
+      reasonRequired()
+      return
+    idDocumentRejected(reason: reason.trim())
+
+  ## Approve the application with its documents: the driver gets a call
+  ## sign and works with a base
+  @when(applied)
+  @title("Approve the driver as {withCallSign} at {atBase}")
+  command(Staff, admin) Approve(withCallSign string, atBase Base.Id)
+    prepare
+      let b BaseState = Base.stateOf(baseId: atBase)
+    if !withCallSign.matches("[0-9]{{1,5}}")
+      badCallSign(callSign: withCallSign)
+    if (licenseReview != pending && licenseReview != accepted) || (idReview != pending && idReview != accepted)
+      documentsMissing()
+    checkBase(b: b)
+    if hasErrors
+      return
+    approved(withCallSign: withCallSign, driverName: name, atBase: atBase)
+
+  ## Reject the application, saying why
+  @when(applied)
+  @title("Reject the application: {reason}")
+  command(Staff, admin) Reject(reason string)
+    if reason.trim() == ""
+      reasonRequired()
+      return
+    rejected(reason: reason.trim())
+
+  ## Move the driver to another base
+  @when(approved, suspended)
+  @title("Move the driver to {atBase}")
+  command(Staff, admin) MoveToBase(atBase Base.Id)
+    prepare
+      let b BaseState = Base.stateOf(baseId: atBase)
+    checkBase(b: b)
+    if hasErrors
+      return
+    movedToBase(atBase: atBase)
+
+  command checkBase(b BaseState)
+    if !b.exists
+      unknownBase()
+    else if b.archived
+      baseArchived()
+
+  ## Tag the driver with these tags instead of the ones they have
+  @title("Tag the driver with {tagged}")
+  command(Staff, admin) SetTags(tagged set<Tag.Id>)
+    if ![id]
+      notFound()
+      return
+    for t in tagged
+      if ![t]
+        unknownTag()
+        return
+    tagsSet(tagged: tagged)
+
+  ## Attach a vehicle of the fleet the driver works in
+  @when(applied, approved, suspended)
+  @title("Attach the vehicle {vehicleId}")
+  command(Staff, admin) AttachVehicle(vehicleId Vehicle.Id)
+    prepare
+      let v VehicleState = Vehicle.stateOf(vehicleId: vehicleId)
+    if !v.exists
+      unknownVehicle()
+      return
+    if v.archived
+      vehicleArchived()
+      return
+    if !v.approved
+      vehicleNotApproved()
+      return
+    vehicleAttached(vehicleId: vehicleId, plate: v.plate, vehicleClass: v.vehicleClass)
+
+  ## Detach the driver's vehicle
+  @when(applied, approved, suspended)
+  @title("Detach the vehicle")
+  command(Staff, admin) DetachVehicle()
+    if vehicle == none
+      noVehicle()
+      return
+    vehicleDetached()
+
+  ## Suspend the driver, saying why: they may not go on duty until
+  ## reinstated
+  @when(approved)
+  @title("Suspend the driver: {reason}")
+  command(Staff, admin) Suspend(reason string)
+    if reason.trim() == ""
+      reasonRequired()
+      return
+    suspended(reason: reason.trim())
+
+  ## Let a suspended driver work again
+  @when(suspended)
+  @title("Reinstate the driver")
+  command(Staff, admin) Reinstate()
+    reinstated()
+
+  ## Part with the driver, saying why; for good, they are never taken back
+  @when(approved, suspended)
+  @title("Deactivate the driver: {reason}")
+  command(Staff, admin) Deactivate(reason string, forGood bool)
+    if reason.trim() == ""
+      reasonRequired()
+      return
+    deactivated(reason: reason.trim(), forGood: forGood)
+
+  ## Take a deactivated driver back
+  @when(deactivated)
+  @title("Reactivate the driver")
+  command(Staff, admin) Reactivate()
+    if permanently
+      deactivatedForGood()
+      return
+    reactivated()
+
+  @title("{driverName} applied to drive")
+  event applied(driverName string, driverPhone string, at timestamp)
+    name = driverName
+    phone = driverPhone
+    appliedAt = at
+    rejection = ""
+    status = applied
+    awaiting = true
+
+  @title("The license is sent")
+  event licenseSubmitted(newLicense License)
+    license = newLicense
+    licenseReview = pending
+    licenseRejection = ""
+    awaiting = true
+
+  @title("The ID is sent")
+  event idDocumentSubmitted(newIdDocument IdDocument)
+    idDocument = newIdDocument
+    idReview = pending
+    idRejection = ""
+    awaiting = true
+
+  @title("The license is accepted")
+  event licenseAccepted()
+    licenseReview = accepted
+    awaiting = status == applied || idReview == pending
+
+  @title("The license is rejected: {reason}")
+  event licenseRejected(reason string)
+    licenseReview = rejected
+    licenseRejection = reason
+    awaiting = status == applied || idReview == pending
+
+  @title("The ID is accepted")
+  event idDocumentAccepted()
+    idReview = accepted
+    awaiting = status == applied || licenseReview == pending
+
+  @title("The ID is rejected: {reason}")
+  event idDocumentRejected(reason string)
+    idReview = rejected
+    idRejection = reason
+    awaiting = status == applied || licenseReview == pending
+
+  @title("Approved as {withCallSign}")
+  event approved(withCallSign string, driverName string, atBase Base.Id)
+    callSign = withCallSign
+    base = atBase
+    licenseReview = accepted
+    idReview = accepted
+    status = approved
+    awaiting = false
+
+  @title("The application is rejected: {reason}")
+  event rejected(reason string)
+    rejection = reason
+    status = rejected
+    awaiting = false
+
+  @title("Moved to another base")
+  event movedToBase(atBase Base.Id)
+    base = atBase
+
+  @title("The tags changed")
+  event tagsSet(tagged set<Tag.Id>)
+    tags = tagged
+
+  @title("The vehicle {plate}, {vehicleClass}, is attached")
+  event vehicleAttached(vehicleId Vehicle.Id, plate string, vehicleClass string)
+    vehicle = vehicleId
+
+  @title("The vehicle is detached")
+  event vehicleDetached()
+    vehicle = none
+
+  @title("Suspended: {reason}")
+  event suspended(reason string)
+    statusReason = reason
+    status = suspended
+
+  @title("Reinstated")
+  event reinstated()
+    statusReason = ""
+    status = approved
+
+  @title("Deactivated: {reason}")
+  event deactivated(reason string, forGood bool)
+    statusReason = reason
+    permanently = forGood
+    status = deactivated
+
+  @title("Reactivated")
+  event reactivated()
+    statusReason = ""
+    status = approved
+
+  @title("You drive for the company already")
+  error alreadyDriving
+  @title("Apply to drive first")
+  error notApplied
+  @title("Enter the driver's name")
+  error nameRequired
+  @title("Write the phone in the international format: +15125550100")
+  error badPhone
+  @title("Enter the document's number")
+  error numberRequired
+  @title("{state} is not a state: write two letters, TX")
+  error badState(state string)
+  @title("The document has expired")
+  error expired
+  @title("Attach a photo: an image file")
+  error notAPhoto
+  @title("The photo is over 10 MB")
+  error photoTooLarge
+  @title("The document is reviewed already")
+  error nothingToReview
+  @title("The license and the ID come before the approval")
+  error documentsMissing
+  @title("{callSign} is not a call sign: one to five digits")
+  error badCallSign(callSign string)
+  @title("Another driver has this call sign")
+  error callSignTaken
+  @title("Say why")
+  error reasonRequired
+  @title("The base is not found")
+  error unknownBase
+  @title("The base is archived")
+  error baseArchived
+  @title("A tag is not found")
+  error unknownTag
+  @title("The vehicle is not found")
+  error unknownVehicle
+  @title("The vehicle is archived")
+  error vehicleArchived
+  @title("The vehicle is not approved yet")
+  error vehicleNotApproved
+  @title("The driver has no vehicle")
+  error noVehicle
+  @title("The driver is deactivated for good")
+  error deactivatedForGood
+  @title("The driver is not found")
+  error notFound
+
+  ## The drivers and the applications, newest first
+  @sorts(appliedAtDesc: [desc(appliedAt)], appliedAt: [appliedAt], callSign: [callSign], callSignDesc: [desc(callSign)], name: [name], nameDesc: [desc(name)], status: [status, desc(appliedAt)], statusDesc: [desc(status), appliedAt])
+  query(Staff, admin) Drivers(
+    search string?,
+    withStatus DriverStatus?,
+    atBase Base.Id?,
+    order DriverDriversSort?,
+    pageReq PageRequest,
+  ) page<DriverRow>
+    return [Driver]
+      .where(byWords.matches(search))
+      .filter(status: withStatus, base: atBase)
+      .sort(order)
+      .page(pageReq)
+      .totals(status)
+      .select(DriverRow(
+        driverId: id,
+        name: name,
+        phone: phone ?? "",
+        callSign: callSign ?? "",
+        base: base,
+        baseName: Base.nameOf(baseId: base).name,
+        status: status,
+        appliedAt: appliedAt,
+      ))
+
+  ## What the office has to decide on: applications and documents, oldest
+  ## first
+  query(Staff, admin) Review(pageReq PageRequest) page<ReviewRow>
+    return [Driver]
+      .filter(awaiting: true)
+      .sort(appliedAt)
+      .page(pageReq)
+      .select(ReviewRow(
+        driverId: id,
+        name: name,
+        status: status,
+        license: licenseReview,
+        idDocument: idReview,
+        appliedAt: appliedAt,
+      ))
+
+  ## A driver
+  query(Staff, admin) Details(driverId Driver.Id) DriverDetails
+    if ![driverId]
+      notFound()
+      return
+    return Driver.detailsOf(driverId: driverId)
+
+  ## The driver's own record; empty before they apply
+  query(Driver) Me() DriverDetails
+    return Driver.detailsOf(driverId: me)
+
+  ## The driver's name; none for no driver
+  query nameOf(driverId Driver.Id?) Label
+    return Label(name: [driverId]?.name ?? "")
+
+  ## The driver who applied with a phone, none for another caller
+  query driverOfPhone(callerPhone string) PhoneDriver
+    let found = [Driver]
+      .where(phone == callerPhone)
+      .limit(1)
+      .select(PhoneDriver(driverId: id, name: name, callSign: callSign ?? "", phone: phone ?? ""))
+    return found.first ?? PhoneDriver(name: "", callSign: "", phone: "")
+
+  ## The drivers by name, for the call center to pick one
+  query named(text string) list<PhoneDriver>
+    return [Driver]
+      .where(byWords.matches(text))
+      .sort(name)
+      .limit(20)
+      .select(PhoneDriver(driverId: id, name: name, callSign: callSign ?? "", phone: phone ?? ""))
+
+  ## A driver and their phone, for the call center to dial
+  query phoneOfDriver(driverId Driver.Id) PhoneDriver
+    let d = [driverId]
+    if d == none
+      return PhoneDriver(name: "", callSign: "", phone: "")
+    return PhoneDriver(driverId: driverId, name: d.name, callSign: d.callSign ?? "", phone: d.phone ?? "")
+
+  ## The vehicle a driver works in, for the rider of their ride: its plate
+  ## and name ("Toyota Camry, white"); empty without one
+  query carOf(driverId Driver.Id) DriverCar
+    let d = [driverId]
+    if d == none || d.vehicle == none
+      return DriverCar(plate: "", name: "", phone: d?.phone ?? "")
+    let v VehicleState = Vehicle.stateOf(vehicleId: d.vehicle)
+    return DriverCar(plate: v.plate, name: Vehicle.nameOf(vehicleId: d.vehicle).name, phone: d.phone ?? "")
+
+  ## A driver's record; empty for no driver
+  query detailsOf(driverId Driver.Id) DriverDetails
+    let d = [driverId]
+    if d == none
+      return DriverDetails(
+        driverId: driverId,
+        driverName: "",
+        driverPhone: "",
+        callSign: "",
+        status: none,
+        appliedAt: none,
+        rejection: "",
+        atBase: none,
+        baseName: "",
+        tagged: [],
+        tagNames: [],
+        statusReason: "",
+        permanently: false,
+        vehicleId: none,
+        vehicle: "",
+        license: none,
+        licenseReview: DocumentReview.missing,
+        licenseRejection: "",
+        idDocument: none,
+        idReview: DocumentReview.missing,
+        idRejection: "",
+        photos: [],
+      )
+    let photos list<file> = []
+    if d.license != none
+      photos = photos.with(d.license.photo)
+    if d.idDocument != none
+      photos = photos.with(d.idDocument.photo)
+    return DriverDetails(
+      driverId: d.id,
+      driverName: d.name,
+      driverPhone: d.phone ?? "",
+      callSign: d.callSign ?? "",
+      status: d.status,
+      appliedAt: d.appliedAt,
+      rejection: d.rejection,
+      atBase: d.base,
+      baseName: Base.nameOf(baseId: d.base).name,
+      tagged: d.tags,
+      tagNames: Tag.namesOf(tagIds: d.tags).names,
+      statusReason: d.statusReason,
+      permanently: d.permanently,
+      vehicleId: d.vehicle,
+      vehicle: Vehicle.labelOf(vehicleId: d.vehicle).name,
+      license: d.license,
+      licenseReview: d.licenseReview,
+      licenseRejection: d.licenseRejection,
+      idDocument: d.idDocument,
+      idReview: d.idReview,
+      idRejection: d.idRejection,
+      photos: photos,
+    )
+
+  ## What happened to the driver, newest first
+  query(Staff, admin) History(driverId Driver.Id, pageReq PageRequest) page<DriverEvent>
+    return history(driverId, pageReq)
+
+  ## Vehicles for a picker: the approved ones in use
+  query(Staff, admin) Vehicles(text string?) list<VehicleOption>
+    return Vehicle.find(text: text)
+
+## An event of a driver's history
+value DriverEvent
+  name string
+  text string
+  at timestamp
+  args map<string, string>

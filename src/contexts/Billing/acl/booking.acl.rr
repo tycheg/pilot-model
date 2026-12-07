@@ -1,0 +1,14 @@
+# contexts/Billing/acl/booking.acl.rr
+# A completed ride settles on its driver's account, in its unit of work.
+
+acl Booking
+  on Booking.Ride.rideCompleted
+    if byDriver != none
+      [Terms.Id("terms")].chargeRide(
+        accountId: Account.Id(byDriver),
+        rideId: Ride.Id(id),
+        fare: amount,
+        inClass: inClass,
+        pay: PayBy(pay),
+        points: spentPoints,
+      )

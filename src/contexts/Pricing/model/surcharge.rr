@@ -1,0 +1,142 @@
+# contexts/Pricing/model/surcharge.rr
+
+value SurchargeRow
+  surchargeId Surcharge.Id
+  name string
+  amount decimal
+  archived bool
+
+value SurchargeDetails
+  surchargeId Surcharge.Id
+  surchargeName string
+  surchargeAmount decimal
+  forClasses set<RateCard.Id>
+  surchargeHours list<DayHours>
+  archived bool
+
+## A surcharge's amount and when it applies, for pricing
+value SurchargeTerms
+  amount decimal
+  classes set<RateCard.Id>
+  hours list<DayHours>
+
+## A fixed amount added to the rides of some hours of the week — nights,
+## holidays — in the classes it names, or in every class when it names
+## none. Where several apply, the largest does.
+aggregate Surcharge(Archivable<Staff>)
+  id uuid
+  name string
+  amount decimal
+  classes set<RateCard.Id>
+  hours list<DayHours>
+
+  @unique(nameTaken)
+  index byName(name)
+
+  index byArchivedName(archived, name)
+
+  ## Add a surcharge
+  @create
+  @title("Add the surcharge {surchargeName} of {surchargeAmount}")
+  command(Staff, admin) Add(
+    surchargeName string,
+    surchargeAmount decimal,
+    forClasses set<RateCard.Id>,
+    surchargeHours list<DayHours>,
+  )
+    validate(surchargeName: surchargeName, surchargeAmount: surchargeAmount, surchargeHours: surchargeHours)
+    if hasErrors
+      return
+    set(
+      surchargeName: surchargeName.trim(),
+      surchargeAmount: surchargeAmount,
+      forClasses: forClasses,
+      surchargeHours: surchargeHours,
+    )
+
+  ## Change the surcharge
+  @title("Change the surcharge {surchargeName} to {surchargeAmount}")
+  command(Staff, admin) Change(
+    surchargeName string,
+    surchargeAmount decimal,
+    forClasses set<RateCard.Id>,
+    surchargeHours list<DayHours>,
+  )
+    if ![id]
+      notFound()
+      return
+    validate(surchargeName: surchargeName, surchargeAmount: surchargeAmount, surchargeHours: surchargeHours)
+    if hasErrors
+      return
+    set(
+      surchargeName: surchargeName.trim(),
+      surchargeAmount: surchargeAmount,
+      forClasses: forClasses,
+      surchargeHours: surchargeHours,
+    )
+
+  command validate(surchargeName string, surchargeAmount decimal, surchargeHours list<DayHours>)
+    if surchargeName.trim() == ""
+      nameRequired()
+    if surchargeAmount <= 0
+      badAmount()
+    if surchargeHours.isEmpty
+      hoursRequired()
+
+  @title("The surcharge {surchargeName} is {surchargeAmount}")
+  event set(surchargeName string, surchargeAmount decimal, forClasses set<RateCard.Id>, surchargeHours list<DayHours>)
+    name = surchargeName
+    amount = surchargeAmount
+    classes = forClasses
+    hours = surchargeHours
+
+  @title("Enter the surcharge's name")
+  error nameRequired
+  @title("A surcharge has this name already")
+  error nameTaken
+  @title("A surcharge is more than zero")
+  error badAmount
+  @title("Choose the hours the surcharge applies")
+  error hoursRequired
+
+  ## The surcharges, by name
+  @sorts(name: [name], nameDesc: [desc(name)])
+  query(Staff, admin) Surcharges(
+    showArchived bool?,
+    order SurchargeSurchargesSort?,
+    pageReq PageRequest,
+  ) page<SurchargeRow>
+    return [Surcharge]
+      .filter(archived: showArchived)
+      .sort(order)
+      .page(pageReq)
+      .select(SurchargeRow(surchargeId: id, name: name, amount: amount, archived: archived))
+
+  ## A surcharge
+  query(Staff, admin) Details(surchargeId Surcharge.Id) SurchargeDetails
+    let s = [surchargeId]
+    if s == none
+      notFound()
+      return
+    return SurchargeDetails(
+      surchargeId: surchargeId,
+      surchargeName: s.name,
+      surchargeAmount: s.amount,
+      forClasses: s.classes,
+      surchargeHours: s.hours,
+      archived: s.archived,
+    )
+
+  ## The surcharge on a ride of the class at a moment: the largest that
+  ## applies, or zero
+  query amountAt(classCode string, at timestamp, z zone) Amount
+    let terms = [Surcharge]
+      .filter(archived: false)
+      .sort(name)
+      .limit(100)
+      .select(SurchargeTerms(amount: amount, classes: classes, hours: hours))
+    let out decimal = 0
+    for s in terms
+      if (s.classes.isEmpty || RateCard.Id(classCode) in s.classes) && Week(hours: s.hours).covers(at: at, z: z)
+        out = max(out, s.amount)
+    return Amount(amount: out)

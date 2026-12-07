@@ -1,0 +1,469 @@
+# contexts/Payments/tests/payments.test.rr
+# Cards and the payments of card rides on the Stripe fake: from the Capitol
+# to the airport a ride is $27.96. The fake saves pm_card_visa as a Visa
+# ending in 4242 for the customer cus_test.
+
+let sophiaSecondCard = new Card.Id
+
+test "A rider saves a card; the first card pays the rides"
+  given
+    Stripe.Setup(failCapture: [])
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+  when
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+  then
+    Card.MyCards().as(sophia).contains(
+      cardId: sophiaCard,
+      label: "visa •••• 4242 12/30",
+      status: active,
+      preferred: true,
+    )
+    request(Stripe.attachCard(cardId: sophiaCard, customer: "", paymentMethod: "pm_card_visa"))
+
+test "A rider's next card goes to the same customer"
+  given
+    Stripe.Setup(failCapture: [])
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+  when
+    [sophiaSecondCard].Add(paymentMethod: "pm_card_mastercard").as(sophia)
+  then
+    Card.MyCards().as(sophia).contains(cardId: sophiaSecondCard, label: "mastercard •••• 4444 12/30", preferred: false)
+    request(Stripe.attachCard(cardId: sophiaSecondCard, customer: "cus_test", paymentMethod: "pm_card_mastercard"))
+
+test "A rider chooses the card that pays"
+  given
+    Stripe.Setup(failCapture: [])
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+    [sophiaSecondCard].Add(paymentMethod: "pm_card_mastercard").as(sophia)
+  when
+    [sophiaSecondCard].Prefer().as(sophia)
+  then
+    Card.MyCards().as(sophia).contains(cardId: sophiaSecondCard, preferred: true)
+    Card.MyCards().as(sophia).contains(cardId: sophiaCard, preferred: false)
+
+test "A rider does not pay by another's card"
+  given
+    Stripe.Setup(failCapture: [])
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+  when
+    [sophiaCard].Prefer().as(mia)
+  then
+    error(forbidden())
+
+test "A card Stripe declines is not saved"
+  given
+    Stripe.Setup(failCapture: [])
+  when
+    [sophiaCard].Add(paymentMethod: "pm_card_chargeDeclined").as(sophia)
+  then
+    Card.MyCards().as(sophia).contains(
+      cardId: sophiaCard,
+      status: declined,
+      reason: "Your card was declined.",
+      preferred: false,
+    )
+
+test "A card is added with the card form's payment method"
+  when
+    [sophiaCard].Add(paymentMethod: "4242 4242 4242 4242").as(sophia)
+  then
+    error(badMethod())
+
+test "A card Stripe does not answer for is declined in two minutes"
+  given
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+  when
+    clock(+2m)
+  then
+    Card.MyCards().as(sophia).contains(cardId: sophiaCard, status: declined, reason: "Stripe did not answer")
+
+test "A removed card pays no more rides"
+  given
+    Stripe.Setup(failCapture: [])
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+    [sophiaCard].Remove().as(sophia)
+  when
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: Booking.PayBy.card,
+    ).as(sophia)
+  then
+    error(noCard())
+
+test "Only the rider removes their card"
+  given
+    Stripe.Setup(failCapture: [])
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+  when
+    [sophiaCard].Remove().as(mia)
+  then
+    error(forbidden())
+
+test "A cancelled card ride releases the hold"
+  given
+    Stripe.Setup(failCapture: [])
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: Booking.PayBy.card,
+    ).as(sophia)
+  when
+    [sophiaRide].Withdraw().as(sophia)
+  then
+    Payment.Details(paymentId: sophiaPayment).as(admin).matches(status: cancelled)
+    Booking.Ride.MyRide(rideId: sophiaRide).as(sophia).matches(status: cancelled, payment: released)
+    request(Stripe.cancel(paymentId: sophiaPayment, intent: "pi_pm_card_visa"))
+
+test "A card ride cancelled before Stripe answers releases the hold when it does"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+    [sophiaCard].CardAttached(
+      customer: "cus_1",
+      cardBrand: "visa",
+      cardLast4: "4242",
+      expMonth: 12,
+      expYear: 2030,
+    ).as(stripe)
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: Booking.PayBy.card,
+    ).as(sophia)
+    [sophiaRide].Withdraw().as(sophia)
+  when
+    [sophiaPayment].Authorized(paymentIntent: "pi_1").as(stripe)
+  then
+    Payment.Details(paymentId: sophiaPayment).as(admin).matches(status: cancelled, intent: "pi_1")
+    request(Stripe.cancel(paymentId: sophiaPayment, intent: "pi_1"))
+
+test "A hold Stripe does not answer for is declined in two minutes and the ride cancelled"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+    [sophiaCard].CardAttached(
+      customer: "cus_1",
+      cardBrand: "visa",
+      cardLast4: "4242",
+      expMonth: 12,
+      expYear: 2030,
+    ).as(stripe)
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: Booking.PayBy.card,
+    ).as(sophia)
+  when
+    clock(+2m)
+  then
+    Payment.Details(paymentId: sophiaPayment).as(admin).matches(status: declined, reason: "Stripe did not answer")
+    Booking.Ride.MyRide(rideId: sophiaRide).as(sophia).matches(status: cancelled, payment: declined)
+
+test "Only Stripe answers for a payment"
+  given
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+    [sophiaCard].CardAttached(
+      customer: "cus_1",
+      cardBrand: "visa",
+      cardLast4: "4242",
+      expMonth: 12,
+      expYear: 2030,
+    ).as(stripe)
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: Booking.PayBy.card,
+    ).as(sophia)
+  when
+    [sophiaPayment].Authorized(paymentIntent: "pi_1").as(sophia)
+  then
+    error(forbidden())
+
+test "A ride completed before Stripe holds its fare is charged when it does"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [oliver].Apply(driverName: "Oliver Grant", driverPhone: "+15125550150").as(oliver)
+    [oliver].SubmitLicense(
+      licenseNumber: "TX7654321",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(oliver)
+    [oliver].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S1234567",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(oliver)
+    [oliver].Approve(withCallSign: "150", atBase: lamar).as(admin)
+    [oliverUnit].GoAvailable().as(oliver)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+    [sophiaCard].CardAttached(
+      customer: "cus_1",
+      cardBrand: "visa",
+      cardLast4: "4242",
+      expMonth: 12,
+      expYear: 2030,
+    ).as(stripe)
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: Booking.PayBy.card,
+    ).as(sophia)
+    [sophiaJob].Assign(unitId: oliverUnit).as(admin)
+    [sophiaJob].Confirm().as(oliver)
+    [sophiaJob].Arrive().as(oliver)
+    [sophiaJob].PickUp().as(oliver)
+    [sophiaJob].Complete().as(oliver)
+  when
+    [sophiaPayment].Authorized(paymentIntent: "pi_1").as(stripe)
+  then
+    Payment.Details(paymentId: sophiaPayment).as(admin).matches(status: capturing)
+    request(Stripe.capture(paymentId: sophiaPayment, intent: "pi_1", cents: 2796))
+
+test "A capture that fails is retried by the office"
+  given
+    Stripe.Setup(failCapture: ["pm_card_visa"])
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [oliver].Apply(driverName: "Oliver Grant", driverPhone: "+15125550150").as(oliver)
+    [oliver].SubmitLicense(
+      licenseNumber: "TX7654321",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(oliver)
+    [oliver].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S1234567",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(oliver)
+    [oliver].Approve(withCallSign: "150", atBase: lamar).as(admin)
+    [oliverUnit].GoAvailable().as(oliver)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: Booking.PayBy.card,
+    ).as(sophia)
+    [sophiaJob].Assign(unitId: oliverUnit).as(admin)
+    [sophiaJob].Confirm().as(oliver)
+    [sophiaJob].Arrive().as(oliver)
+    [sophiaJob].PickUp().as(oliver)
+    [sophiaJob].Complete().as(oliver)
+    Stripe.Setup(failCapture: [])
+  when
+    [sophiaPayment].RetryCapture().as(admin)
+  then
+    Payment.Details(paymentId: sophiaPayment).as(admin).matches(status: captured, captured: 27.96)
+    Booking.Ride.MyRide(rideId: sophiaRide).as(sophia).matches(payment: paid)
+    Payment.History(paymentId: sophiaPayment).as(admin).contains(text: "The capture failed: The authorization expired")
+
+test "A failed capture shows on the ride"
+  given
+    Stripe.Setup(failCapture: ["pm_card_visa"])
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [oliver].Apply(driverName: "Oliver Grant", driverPhone: "+15125550150").as(oliver)
+    [oliver].SubmitLicense(
+      licenseNumber: "TX7654321",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(oliver)
+    [oliver].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S1234567",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(oliver)
+    [oliver].Approve(withCallSign: "150", atBase: lamar).as(admin)
+    [oliverUnit].GoAvailable().as(oliver)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: Booking.PayBy.card,
+    ).as(sophia)
+    [sophiaJob].Assign(unitId: oliverUnit).as(admin)
+    [sophiaJob].Confirm().as(oliver)
+    [sophiaJob].Arrive().as(oliver)
+    [sophiaJob].PickUp().as(oliver)
+  when
+    [sophiaJob].Complete().as(oliver)
+  then
+    Booking.Ride.MyRide(rideId: sophiaRide).as(sophia).matches(
+      status: completed,
+      payment: failed,
+      paymentNote: "The authorization expired",
+    )
+    Payment.Payments(withStatus: PaymentStatus.failed).as(admin).contains(paymentId: sophiaPayment, amount: 27.96)
+
+test "The office refunds part of a payment, then the rest"
+  given
+    Stripe.Setup(failCapture: [])
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [oliver].Apply(driverName: "Oliver Grant", driverPhone: "+15125550150").as(oliver)
+    [oliver].SubmitLicense(
+      licenseNumber: "TX7654321",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(oliver)
+    [oliver].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S1234567",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(oliver)
+    [oliver].Approve(withCallSign: "150", atBase: lamar).as(admin)
+    [oliverUnit].GoAvailable().as(oliver)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: Booking.PayBy.card,
+    ).as(sophia)
+    [sophiaJob].Assign(unitId: oliverUnit).as(admin)
+    [sophiaJob].Confirm().as(oliver)
+    [sophiaJob].Arrive().as(oliver)
+    [sophiaJob].PickUp().as(oliver)
+    [sophiaJob].Complete().as(oliver)
+    [sophiaPayment].Refund(refundAmount: 10.00, refundReason: "Long detour").as(admin)
+  when
+    [sophiaPayment].Refund(refundAmount: 17.96, refundReason: "Complaint").as(admin)
+  then
+    Payment.Details(paymentId: sophiaPayment).as(admin).matches(status: refunded, refunded: 27.96)
+    request(Stripe.refund(paymentId: sophiaPayment, intent: "pi_pm_card_visa", cents: 1796))
+
+test "A refund is above zero, within what was charged, and says why"
+  given
+    Stripe.Setup(failCapture: [])
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [oliver].Apply(driverName: "Oliver Grant", driverPhone: "+15125550150").as(oliver)
+    [oliver].SubmitLicense(
+      licenseNumber: "TX7654321",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(oliver)
+    [oliver].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S1234567",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(oliver)
+    [oliver].Approve(withCallSign: "150", atBase: lamar).as(admin)
+    [oliverUnit].GoAvailable().as(oliver)
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: Booking.PayBy.card,
+    ).as(sophia)
+    [sophiaJob].Assign(unitId: oliverUnit).as(admin)
+    [sophiaJob].Confirm().as(oliver)
+    [sophiaJob].Arrive().as(oliver)
+    [sophiaJob].PickUp().as(oliver)
+    [sophiaJob].Complete().as(oliver)
+  when
+    [sophiaPayment].Refund(refundAmount: 30.00, refundReason: " ").as(admin)
+  then
+    error(badRefund(available: 27.96))
+    error(reasonRequired())
+
+test "A payment not charged is not refunded"
+  given
+    Stripe.Setup(failCapture: [])
+    [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+    [sophiaRide].Request(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      paidBy: Booking.PayBy.card,
+    ).as(sophia)
+  when
+    [sophiaPayment].Refund(refundAmount: 5.00, refundReason: "Complaint").as(admin)
+  then
+    error(wrongState(machine: "status", current: "authorized"))
+
+test "A payment is not found"
+  when
+    Payment.Details(paymentId: Payment.Id(sophiaRide)).as(admin)
+  then
+    error(notFound())
+
+test "A rider removes a card"
+  given
+    Stripe.Setup(failCapture: [])
+    [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
+  when
+    [sophiaCard].Remove().as(sophia)
+  then
+    Card.MyCards().as(sophia).excludes(cardId: sophiaCard)

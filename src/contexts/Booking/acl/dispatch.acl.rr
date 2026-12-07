@@ -1,0 +1,40 @@
+# contexts/Booking/acl/dispatch.acl.rr
+# Dispatch's job is the ride's: the same uuid. Its steps are the ride's.
+
+acl Dispatch
+  ## A dispatcher assigned a driver
+  on Dispatch.Job.assigned
+    [Ride.Id(id)].assign(driverName: unitName, driverCallSign: unitCallSign, driverId: Driver.Id(unitId))
+
+  ## A driver took the robot's offer
+  on Dispatch.Job.accepted
+    [Ride.Id(id)].assign(driverName: unitName, driverCallSign: unitCallSign, driverId: Driver.Id(unitId))
+
+  ## The assigned driver did not confirm: another is looked for
+  on Dispatch.Job.unassigned
+    [Ride.Id(id)].unassign()
+
+  ## The driver is at the pickup
+  on Dispatch.Job.arrived
+    [Ride.Id(id)].arrive()
+
+  ## The rider is on board
+  on Dispatch.Job.pickedUp
+    [Ride.Id(id)].board()
+
+  ## The driver completed the ride
+  on Dispatch.Job.completed
+    [Ride.Id(id)].complete()
+
+  ## Where the car of a ride's driver is; found is false without one
+  query carPoint(unit Driver.Id?) CarPoint
+    if unit == none
+      return CarPoint(found: false, lat: 0.0, lon: 0.0)
+    let p = Dispatch.Unit.pointOf(unitId: Dispatch.Unit.Id(unit))
+    return CarPoint(found: p.found, lat: p.lat, lon: p.lon)
+
+  ## How many minutes the nearest free car of a class is from a point;
+  ## found is false without one near
+  query carsAway(classCode string, atLat float, atLon float) CarsAway
+    let a = Dispatch.Unit.minutesAway(inClass: classCode, atLat: atLat, atLon: atLon)
+    return CarsAway(found: a.found, minutes: a.minutes)

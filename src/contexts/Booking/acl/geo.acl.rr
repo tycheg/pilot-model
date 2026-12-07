@@ -1,0 +1,22 @@
+# contexts/Booking/acl/geo.acl.rr
+# Addresses and routes come from the map services of Geo.
+
+acl Geo
+  ## The places whose address matches the text, best first
+  query places(text string) list<Place>
+    let out list<Place> = []
+    for p in Geo.City.placesOf(text: text)
+      out = out.with(Place(label: p.label, lat: p.lat, lon: p.lon))
+    return out
+
+  ## The address at a point; none off the map
+  query placeAt(lat float, lon float) list<Place>
+    let out list<Place> = []
+    for p in Geo.City.placeAt(lat: lat, lon: lon)
+      out = out.with(Place(label: p.label, lat: p.lat, lon: p.lon))
+    return out
+
+  ## The route by road between two points
+  query routeBetween(fromLat float, fromLon float, toLat float, toLon float) Route
+    let r = Geo.City.routeOf(fromLat: fromLat, fromLon: fromLon, toLat: toLat, toLon: toLon)
+    return Route(meters: r.meters, seconds: r.seconds)

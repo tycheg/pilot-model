@@ -1,0 +1,141 @@
+# contexts/Booking/model/types.rr
+
+## A place: an address and its point
+value Place
+  label string
+  lat float
+  lon float
+
+## A route between two points: its length and the time it takes
+value Route
+  meters int
+  seconds int
+
+## The fare of a ride in dollars; found is false when the class has no rates
+value RideFare
+  found bool
+  amount decimal
+
+## A vehicle class a ride may be booked in
+value ClassOption
+  code string
+  name string
+
+## What a rider may ask for besides the ride, each at its price
+enum Extra
+  childSeat
+  booster
+  pet
+  luggage
+
+## How a ride is paid
+enum PayBy
+  cash
+  card
+  account
+
+## Where a ride's payment stands: cash and account rides are settled
+## elsewhere; a card ride's fare is held when it is booked, taken when it
+## is completed, released when it is cancelled
+enum RidePayment
+  cash
+  account
+  authorizing
+  authorized
+  declined
+  paid
+  failed
+  released
+
+## What a ride costs and why, in dollars, from Pricing
+value RideQuote
+  found bool
+  routeFare decimal
+  bandFare decimal
+  extrasFare decimal
+  surcharge decimal
+  surge decimal
+  amount decimal
+
+## The price of a booked ride: the quote, the discount of a voucher, a
+## promo code or a business account, the points spent; the rider pays the
+## rest
+value Price
+  quoted decimal
+  discount decimal
+  points decimal
+  surge decimal
+  promo string
+
+## A class's fare for a route, for the rider to choose
+value QuoteRow
+  vehicleClass string
+  className string
+  fare decimal
+  surge decimal
+  miles decimal
+  minutes int
+  pickupAddress string
+  dropoffAddress string
+
+## Whether the rider's device gets pushes (Messaging keeps the devices)
+value AlertsState
+  on bool
+
+## Where a ride's car is; found is false without one
+value CarPoint
+  found bool
+  lat float
+  lon float
+
+## How many minutes the nearest free car of a class is from a point; found
+## is false without one near
+value CarsAway
+  found bool
+  minutes int
+
+## The car of a ride's driver: its plate and its name ("Toyota Camry,
+## white"), empty without one
+value Car
+  plate string
+  name string
+
+## A class to pick for a booking: its name with the fare of the route,
+## once both addresses are given
+value ClassFare
+  code string
+  label string
+
+## Where a rider's booking form starts: the class and the payment of the
+## last booking, and all the rider's points (a booking spends what it may)
+value BookingDefaults
+  vehicleClass string
+  paidBy PayBy
+  usePoints decimal
+
+## A rider as Riders knows them, for a booking
+value RiderTerms
+  known bool
+  blocked bool
+  name string
+  phone string
+  points decimal
+  discount int
+  lastClass string
+  lastPayment string
+
+## What a promo code gives a booking
+value PromoTerms
+  valid bool
+  reason string
+  percentOff int
+  amountOff decimal
+
+## A member as Corporate knows them, for a booking
+value MemberTerms
+  known bool
+  accountId Account.Id?
+  accountName string
+  discount int
+  name string
+  phone string

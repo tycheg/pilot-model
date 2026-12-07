@@ -1,0 +1,105 @@
+# contexts/Drivers/screens/office.rr
+
+## The drivers and their applications, by status
+@title("Drivers")
+screen Drivers
+  Toolbar
+    Link(DriverReview, label: "To review")
+  Table(Driver.Drivers, tone: status, onOpen: DriverCard)
+    Filters
+      search
+      withStatus
+      atBase
+      order
+    Columns
+      callSign
+      name
+      phone
+      baseName
+      status(StateBadge)
+      appliedAt
+
+## What the office has to decide on: new drivers and the documents they
+## sent, oldest first
+@title("To review")
+screen DriverReview
+  Table(Driver.Review, live: true, onOpen: DriverCard)
+    Columns
+      name
+      status(StateBadge)
+      license(StateBadge)
+      idDocument(StateBadge)
+      appliedAt
+
+@title("Driver")
+screen DriverCard(driverId Driver.Id)
+  Toolbar
+    OpenAs(Driver.Details, inApp: "Driver", user: driverId, label: driverName)
+  Card(Driver.Details, live: true)
+    driverName
+    driverPhone
+    callSign
+    status(StateBadge)
+    baseName
+    tagNames
+    vehicle
+    statusReason
+    rejection
+    appliedAt
+    Actions
+      Edit(Driver.Approve, label: "Approve", visible: status == applied)
+      Edit(Driver.Reject, label: "Reject", visible: status == applied)
+      Edit(
+        Driver.MoveToBase(atBase: atBase),
+        label: "Move to a base",
+        visible: status == approved || status == suspended,
+      )
+      Edit(Driver.SetTags(tagged: tagged), label: "Tags")
+      Edit(Driver.AttachVehicle, label: "Attach a vehicle", visible: status != rejected && status != deactivated)
+      Confirm(
+        Driver.DetachVehicle,
+        label: "Detach the vehicle",
+        visible: vehicleId != none && status != rejected && status != deactivated,
+      )
+      Edit(Driver.Suspend, label: "Suspend", visible: status == approved)
+      Confirm(Driver.Reinstate, label: "Reinstate", visible: status == suspended)
+      Edit(Driver.Deactivate, label: "Deactivate", visible: status == approved || status == suspended)
+      Confirm(Driver.Reactivate, label: "Take back", visible: status == deactivated && !permanently)
+  Section(label: "Documents")
+    Card(Driver.Details, live: true)
+      photos(Gallery)
+      license
+      licenseReview(StateBadge)
+      licenseRejection
+      idDocument
+      idReview(StateBadge)
+      idRejection
+      Actions
+        Button(
+          Driver.AcceptLicense,
+          label: "Accept the license",
+          visible: licenseReview == pending && status != applied,
+        )
+        Edit(Driver.RejectLicense, label: "Reject the license", visible: licenseReview == pending)
+        Button(Driver.AcceptIdDocument, label: "Accept the ID", visible: idReview == pending && status != applied)
+        Edit(Driver.RejectIdDocument, label: "Reject the ID", visible: idReview == pending)
+  Section(label: "Notes")
+    Toolbar
+      Edit([new Note.Id].Write(aboutDriver: driverId), label: "Write a note")
+    Table(Note.Notes(aboutDriver: driverId), live: true, onOpen: NoteCard)
+      Columns
+        at
+        text
+  Section(label: "History")
+    Timeline(Driver.History, live: true)
+      text
+      at
+
+@title("Note")
+screen NoteCard(noteId Note.Id)
+  Card(Note.Details)
+    driverName
+    writtenAt
+    noteText
+    Actions
+      Confirm(Note.Remove, label: "Remove")

@@ -1,0 +1,15 @@
+# contexts/Booking/model/staff.rr
+
+## What an employee's roles give: permissions and granted scopes
+value RoleGrants
+  permissions set<Permission>
+  scopes set<Scope>
+
+## The company's staff as Booking knows them: the employees of
+## Organization, with the permissions their roles give
+@configurable
+actor Staff
+  id uuid
+
+  query grants(actorId Staff.Id) RoleGrants
+    return staffGrants(staff: actorId)

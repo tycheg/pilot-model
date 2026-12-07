@@ -1,0 +1,382 @@
+# contexts/Fleet/model/vehicle.rr
+
+## Where a vehicle stands with the office
+enum VehicleReview
+  pending
+  approved
+  rejected
+
+## What a vehicle's model, color, class, group and base are, read before
+## it is added or changed
+value VehicleSpec
+  modelKnown bool
+  colorKnown bool
+  classKnown bool
+  groupKnown bool
+  baseKnown bool
+  name string                       # Toyota Camry, white
+  classCode string
+
+value VehicleRow
+  vehicleId Vehicle.Id
+  plate string
+  name string
+  className string
+  year int
+  baseName string
+  review VehicleReview
+  archived bool
+
+value VehicleDetails
+  vehicleId Vehicle.Id
+  vehiclePlate string
+  ofModel VehicleModel.Id?
+  inColor VehicleColor.Id?
+  inClass VehicleClass.Id?
+  madeIn int
+  vehicleVin string
+  inGroup VehicleGroup.Id?
+  atBase Base.Id?
+  vehiclePhotos list<file>
+  name string
+  className string
+  groupName string
+  baseName string
+  review VehicleReview
+  rejection string
+  archived bool
+
+value VehicleOption
+  vehicleId Vehicle.Id
+  label string
+
+## A vehicle of the fleet: its plate, model, color, class and year, the
+## group it works in and its base. The office reviews a new vehicle with
+## its photos before drivers work in it.
+aggregate Vehicle(Archivable<Staff>)
+  id uuid
+  plate string                      # ABC1234
+  model VehicleModel.Id?
+  color VehicleColor.Id?
+  vehicleClass VehicleClass.Id?
+  year int
+  vin string
+  group VehicleGroup.Id?
+  base Base.Id?
+  photos list<file>
+  name string
+  review VehicleReview
+  rejection string
+
+  machine(review, [
+    pending: [approved, rejected],
+    rejected: [pending],
+  ])
+
+  @unique(plateTaken)
+  index byPlate(plate)
+
+  index byArchivedPlate(archived, plate)
+  index byReviewPlate(review, plate)
+  index byBasePlate(base, plate)
+  index byClassPlate(vehicleClass, plate)
+  index byClassBaseReviewArchivedPlate(vehicleClass, base, review, archived, plate)
+
+  @text
+  index byWords(name)
+  index byVehicleClassBaseReviewArchivedYearPlate(vehicleClass, base, review, archived, year, plate)
+
+  ## Add a vehicle: the office reviews it
+  @create
+  @title("Add the vehicle {vehiclePlate}, made in {madeIn}")
+  command(Staff, admin) Add(
+    vehiclePlate string,
+    ofModel VehicleModel.Id,
+    inColor VehicleColor.Id,
+    inClass VehicleClass.Id,
+    madeIn int,
+    vehicleVin string,
+    inGroup VehicleGroup.Id?,
+    atBase Base.Id?,
+    vehiclePhotos list<file>,
+  )
+    prepare
+      let spec VehicleSpec = Vehicle.specOf(
+        ofModel: ofModel,
+        inColor: inColor,
+        inClass: inClass,
+        inGroup: inGroup,
+        atBase: atBase,
+      )
+    validate(
+      vehiclePlate: vehiclePlate,
+      madeIn: madeIn,
+      vehicleVin: vehicleVin,
+      vehiclePhotos: vehiclePhotos,
+      spec: spec,
+    )
+    if hasErrors
+      return
+    added(
+      vehiclePlate: plateOf(text: vehiclePlate),
+      ofModel: ofModel,
+      inColor: inColor,
+      inClass: inClass,
+      madeIn: madeIn,
+      vehicleVin: vehicleVin.trim().upper(),
+      inGroup: inGroup,
+      atBase: atBase,
+      vehiclePhotos: vehiclePhotos,
+      vehicleName: spec.name,
+      classCode: spec.classCode,
+    )
+
+  ## Change the vehicle; a rejected one goes to the office again
+  @title("Change the vehicle to {vehiclePlate}, made in {madeIn}")
+  command(Staff, admin) Change(
+    vehiclePlate string,
+    ofModel VehicleModel.Id,
+    inColor VehicleColor.Id,
+    inClass VehicleClass.Id,
+    madeIn int,
+    vehicleVin string,
+    inGroup VehicleGroup.Id?,
+    atBase Base.Id?,
+    vehiclePhotos list<file>,
+  )
+    prepare
+      let spec VehicleSpec = Vehicle.specOf(
+        ofModel: ofModel,
+        inColor: inColor,
+        inClass: inClass,
+        inGroup: inGroup,
+        atBase: atBase,
+      )
+    if ![id]
+      notFound()
+      return
+    validate(
+      vehiclePlate: vehiclePlate,
+      madeIn: madeIn,
+      vehicleVin: vehicleVin,
+      vehiclePhotos: vehiclePhotos,
+      spec: spec,
+    )
+    if hasErrors
+      return
+    changed(
+      vehiclePlate: plateOf(text: vehiclePlate),
+      ofModel: ofModel,
+      inColor: inColor,
+      inClass: inClass,
+      madeIn: madeIn,
+      vehicleVin: vehicleVin.trim().upper(),
+      inGroup: inGroup,
+      atBase: atBase,
+      vehiclePhotos: vehiclePhotos,
+      vehicleName: spec.name,
+      classCode: spec.classCode,
+    )
+    if review == rejected
+      resubmitted()
+
+  command validate(vehiclePlate string, madeIn int, vehicleVin string, vehiclePhotos list<file>, spec VehicleSpec)
+    if !plateOf(text: vehiclePlate).matches("[A-Z0-9]{{2,8}}")
+      badPlate(plate: vehiclePlate)
+    if madeIn < 1990 || madeIn > 2100
+      badYear(year: madeIn)
+    if vehicleVin.trim() != "" && !vehicleVin.trim().upper().matches("[A-HJ-NPR-Z0-9]{{17}}")
+      badVin(vin: vehicleVin)
+    if !spec.modelKnown
+      unknownModel()
+    if !spec.colorKnown
+      unknownColor()
+    if !spec.classKnown
+      unknownClass()
+    if !spec.groupKnown
+      unknownGroup()
+    if !spec.baseKnown
+      unknownBase()
+    for p in vehiclePhotos
+      if !p.media.startsWith("image/")
+        notAPhoto()
+        return
+
+  ## The vehicle may take rides
+  @when(pending)
+  @title("Approve the vehicle")
+  command(Staff, admin) Approve()
+    approved()
+
+  ## The vehicle may not take rides: the office says why
+  @when(pending)
+  @title("Reject the vehicle: {reason}")
+  command(Staff, admin) Reject(reason string)
+    if reason.trim() == ""
+      reasonRequired()
+      return
+    rejected(reason: reason.trim())
+
+  ## A plate as it is written on the vehicle: capitals and digits
+  rule plateOf(text string) string
+    return text.trim().upper()
+
+  event added(
+    vehiclePlate string,
+    ofModel VehicleModel.Id,
+    inColor VehicleColor.Id,
+    inClass VehicleClass.Id,
+    madeIn int,
+    vehicleVin string,
+    inGroup VehicleGroup.Id?,
+    atBase Base.Id?,
+    vehiclePhotos list<file>,
+    vehicleName string,
+    classCode string,
+  )
+    plate = vehiclePlate
+    model = ofModel
+    color = inColor
+    vehicleClass = inClass
+    year = madeIn
+    vin = vehicleVin
+    group = inGroup
+    base = atBase
+    photos = vehiclePhotos
+    name = vehicleName
+    review = pending
+
+  event changed(
+    vehiclePlate string,
+    ofModel VehicleModel.Id,
+    inColor VehicleColor.Id,
+    inClass VehicleClass.Id,
+    madeIn int,
+    vehicleVin string,
+    inGroup VehicleGroup.Id?,
+    atBase Base.Id?,
+    vehiclePhotos list<file>,
+    vehicleName string,
+    classCode string,
+  )
+    plate = vehiclePlate
+    model = ofModel
+    color = inColor
+    vehicleClass = inClass
+    year = madeIn
+    vin = vehicleVin
+    group = inGroup
+    base = atBase
+    photos = vehiclePhotos
+    name = vehicleName
+
+  event resubmitted()
+    review = pending
+    rejection = ""
+
+  event approved()
+    review = approved
+    rejection = ""
+
+  event rejected(reason string)
+    review = rejected
+    rejection = reason
+
+  @title("{plate} is not a plate: two to eight letters and digits")
+  error badPlate(plate string)
+  @title("A vehicle has this plate already")
+  error plateTaken
+  @title("{year} is not a model year: from 1990")
+  error badYear(year int)
+  @title("{vin} is not a VIN: 17 letters and digits")
+  error badVin(vin string)
+  @title("The model is not found or archived")
+  error unknownModel
+  @title("The color is not found or archived")
+  error unknownColor
+  @title("The class is not found or archived")
+  error unknownClass
+  @title("The vehicle group is not found or archived")
+  error unknownGroup
+  @title("The base is not found or archived")
+  error unknownBase
+  @title("Attach photos: image files")
+  error notAPhoto
+  @title("Say why the vehicle is rejected")
+  error reasonRequired
+
+  ## The vehicles, by plate, with their counts by review
+  @sorts(plate: [plate], plateDesc: [desc(plate)], year: [year, plate], yearDesc: [desc(year), desc(plate)], review: [review, plate], reviewDesc: [desc(review), desc(plate)])
+  query(Staff, admin) Vehicles(
+    search string?,
+    inClass VehicleClass.Id?,
+    atBase Base.Id?,
+    withReview VehicleReview?,
+    showArchived bool?,
+    order VehicleVehiclesSort?,
+    pageReq PageRequest,
+  ) page<VehicleRow>
+    return [Vehicle]
+      .where(byWords.matches(search))
+      .filter(vehicleClass: inClass, base: atBase, review: withReview, archived: showArchived)
+      .sort(order)
+      .page(pageReq)
+      .totals(review)
+      .select(VehicleRow(
+        vehicleId: id,
+        plate: plate,
+        name: name,
+        className: VehicleClass.nameOf(classId: vehicleClass).name,
+        year: year,
+        baseName: Base.nameOf(baseId: base).name,
+        review: review,
+        archived: archived,
+      ))
+
+  ## A vehicle
+  query(Staff, admin) Details(vehicleId Vehicle.Id) VehicleDetails
+    let v = [vehicleId]
+    if v == none
+      notFound()
+      return
+    return VehicleDetails(
+      vehicleId: vehicleId,
+      vehiclePlate: v.plate,
+      ofModel: v.model,
+      inColor: v.color,
+      inClass: v.vehicleClass,
+      madeIn: v.year,
+      vehicleVin: v.vin,
+      inGroup: v.group,
+      atBase: v.base,
+      vehiclePhotos: v.photos,
+      name: v.name,
+      className: VehicleClass.nameOf(classId: v.vehicleClass).name,
+      groupName: VehicleGroup.nameOf(groupId: v.group).name,
+      baseName: Base.nameOf(baseId: v.base).name,
+      review: v.review,
+      rejection: v.rejection,
+      archived: v.archived,
+    )
+
+  ## What a vehicle is: its name and its class's code; whether its parts are
+  ## known and in use
+  query specOf(
+    ofModel VehicleModel.Id,
+    inColor VehicleColor.Id,
+    inClass VehicleClass.Id,
+    inGroup VehicleGroup.Id?,
+    atBase Base.Id?,
+  ) VehicleSpec
+    let m = VehicleModel.partOf(modelId: ofModel)
+    let c = VehicleColor.partOf(colorId: inColor)
+    let k = VehicleClass.partOf(classId: inClass)
+    return VehicleSpec(
+      modelKnown: m.usable,
+      colorKnown: c.usable,
+      classKnown: k.usable,
+      groupKnown: inGroup == none || VehicleGroup.partOf(groupId: inGroup).usable,
+      baseKnown: atBase == none || Base.partOf(baseId: atBase).usable,
+      name: m.name + ", " + c.name.lower(),
+      classCode: k.code,
+    )

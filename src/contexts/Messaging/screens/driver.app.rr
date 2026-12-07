@@ -1,0 +1,58 @@
+# contexts/Messaging/screens/driver.app.rr
+
+## The driver's messages: announcements, the chat with the office, SOS
+@title("Messages")
+screen Messages
+  Card(Driver.MyChatState, live: true)
+    messages
+    sos(label: "SOS sent", visible: sos)
+    Actions
+      Edit(Driver.Write, label: "Write to the office")
+      Edit(Driver.Sos, label: "SOS")
+  List(ChatMessage.MyChat, live: true, label: "Chat with the office")
+    at
+    author
+    text
+  List(NewsItem.MyNews, live: true, label: "Announcements")
+    at
+    title
+    text
+
+## Help: my tickets, a new one
+@title("Help")
+screen DriverHelp
+  Toolbar
+    Edit(Ticket.Ask, label: "Ask for help")
+  List(Ticket.MyTickets, live: true)
+    updatedAt
+    subject
+    topicName
+    status(StateBadge)
+    RowActions
+      Link(DriverTicket, label: "Open")
+
+@title("Ticket")
+screen DriverTicket(ticketId Ticket.Id)
+  Card(Ticket.MyTicket, live: true)
+    subject
+    topicName
+    status(StateBadge)
+    updatedAt
+    Actions
+      Edit(Ticket.Reply, label: "Answer")
+  List(TicketMessage.MyThread, live: true)
+    at
+    author
+    text
+
+## Notifications on this device
+@title("Notifications")
+screen DriverNotifications
+  Card(Driver.MyDevice, live: true)
+    registered
+    platform
+    since
+    Actions
+      Edit(Driver.RegisterDevice, label: "Get notifications on this device")
+        token(PushToken)
+      Confirm(Driver.ForgetDevice, label: "Stop notifications", visible: registered)

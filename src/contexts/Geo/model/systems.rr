@@ -1,0 +1,27 @@
+# contexts/Geo/model/systems.rr
+# The map services: addresses and routes of the metro area's map
+# (OpenStreetMap through Photon and OSRM in pilot-integrations). Other
+# bounded contexts reach them through their ACL of Geo.
+
+## The address search service
+role geocoder
+
+## The routing service
+role routing
+
+## Address search
+external(geocoder) Geocoder
+  ## The places whose address matches the text, best first
+  @cache(1h)
+  query suggest(text string) list<Place>
+
+  ## The address at a point: the nearest one the map knows, none far from
+  ## any
+  @cache(1h)
+  query reverse(lat float, lon float) list<Place>
+
+## Routes by road
+external(routing) Routing
+  ## The route by road between two points
+  @cache(1h)
+  query route(fromLat float, fromLon float, toLat float, toLon float) Route

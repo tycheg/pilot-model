@@ -1,9 +1,0 @@
-# contexts/Booking/fleet.acl.rr
-
-acl Fleet
-  ## The vehicle classes offered for rides
-  query classOptions() list<ClassOption>
-    let out list<ClassOption> = []
-    for c in Fleet.VehicleClass.offered()
-      out = out.with(ClassOption(code: c.code, name: c.name))
-    return out

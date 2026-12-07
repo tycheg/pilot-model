@@ -1,0 +1,130 @@
+# contexts/Telephony/model/channel.rr
+
+## A channel of the PBX: one party's leg, by the PBX's uuid. The PBX
+## reports its events here as the role pbx; the channel passes them on to
+## the call or the agent's desk it belongs to. A channel the model knows
+## nothing of (a conference's own) is ignored.
+aggregate Channel
+  id string
+  direction Direction
+  call Call.Id?
+  agent Agent.Id?
+  openedAt timestamp
+  answered bool
+  ended bool
+  conference string
+  member string
+
+  ## The PBX parked a call to one of the lines: a new incoming call. A call
+  ## the PBX dialed and parked is already known: nothing to do
+  @title("A call from {from} to {to}")
+  command(pbx) Parked(@personal from string?, to string)
+    prepare
+      let dialed LineOfNumber = PhoneLine.ofNumber(dialed: to)
+      let who Caller = Call.callerOf(number: from ?? "")
+      let other Peer = Call.peerOf(who: who)
+    if ended
+      return
+    if call != none || agent != none
+      return
+    let c = Call.Id(string(id))
+    opened(way: Direction.incoming, callId: c, agentId: none, at: now)
+    [c].arrive(channelId: id, from: from, dialed: dialed, who: who, otherName: other.name)
+
+  ## The PBX opened a channel a request asked for: a party dialed for a
+  ## call, or the agent's softphone rung into the agent's conference
+  @title("Dialed for a call or an agent's desk")
+  command(pbx) Originated(callId Call.Id?, agentId Agent.Id?)
+    if call != none || agent != none
+      return
+    opened(way: Direction.outgoing, callId: callId, agentId: agentId, at: now)
+    [callId]?.channelOpened(channelId: id)
+    [agentId]?.deskOpened(channelId: id)
+
+  ## The channel's party answered
+  @title("Answered")
+  command(pbx) Answered()
+    if ended || answered || (call == none && agent == none)
+      return
+    pickedUp()
+    [call]?.answered(channelId: id)
+
+  ## The party pressed a key; from is the phone on the channel
+  @title("Pressed {digit}")
+  command(pbx) Dtmf(digit string, @personal from string?)
+    prepare
+      let who Caller = Call.callerOf(number: from ?? "")
+      let other Peer = Call.peerOf(who: who)
+    if ended
+      return
+    [call]?.pressed(channelId: id, digit: digit, who: who, otherName: other.name, otherPhone: other.phone)
+
+  ## The channel is in a conference, as its member
+  @title("In the conference {room} as {memberId}")
+  command(pbx) Joined(room string, memberId string)
+    if ended || (call == none && agent == none)
+      return
+    inConference(room: room, memberId: memberId)
+    [call]?.joined(channelId: id, room: room)
+    [agent]?.deskJoined(channelId: id)
+
+  ## The channel hung up; busy when the dialed party was busy
+  @title("Hung up")
+  command(pbx) HungUp(busy bool?)
+    if ended || (call == none && agent == none)
+      return
+    hungUp(at: now)
+    [call]?.hungUp(channelId: id, busy: busy ?? false)
+    [agent]?.deskHungUp(channelId: id)
+
+  ## The agent puts the channel's party on hold: they hear nothing and are
+  ## not heard. The call checks the agent has it
+  @title("Hold")
+  command(Agent) Hold()
+    if call == none
+      notInConversation()
+      return
+    [call]?.hold(agentId: me)
+
+  ## The party is back in the agent's conversation
+  @title("Resume")
+  command(Agent) Resume()
+    if call == none
+      notInConversation()
+      return
+    [call]?.resume(agentId: me)
+
+  ## The agent hangs the party up
+  @title("Hang up the party")
+  command(Agent) Drop()
+    if call == none
+      notInConversation()
+      return
+    [call]?.dropBy(agentId: me)
+
+  ## The channel now belongs to another call: the rider and the driver
+  ## an agent left talking
+  command moveTo(callId Call.Id)
+    moved(callId: callId)
+
+  event opened(way Direction, callId Call.Id?, agentId Agent.Id?, at timestamp)
+    direction = way
+    call = callId
+    agent = agentId
+    openedAt = at
+
+  event pickedUp()
+    answered = true
+
+  event inConference(room string, memberId string)
+    conference = room
+    member = memberId
+
+  event hungUp(at timestamp)
+    ended = true
+
+  event moved(callId Call.Id)
+    call = callId
+
+  @title("This party is not in the conversation")
+  error notInConversation

@@ -1,0 +1,10 @@
+# contexts/Reporting/acl/corporate.acl.rr
+# The business accounts of Corporate, as the reports name them: the same
+# uuid.
+
+acl Corporate
+  on Corporate.BusinessAccount.opened
+    [BusinessAccount.Id(id)].record(named: accountName)
+
+  on Corporate.BusinessAccount.changed
+    [BusinessAccount.Id(id)].record(named: accountName)

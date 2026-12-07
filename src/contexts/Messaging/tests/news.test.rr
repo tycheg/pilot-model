@@ -1,0 +1,695 @@
+# contexts/Messaging/tests/news.test.rr
+# Announcements to the drivers, fanned out to each: the feed, the app on
+# duty, a push off duty; the devices of drivers and riders.
+
+test "An announcement reaches the drivers: in the app on duty, by push off duty"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [msJames].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(msJames)
+    [msJames].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msJames)
+    [msJames].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msJames)
+    [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
+    [msMariaUnit].GoAvailable().as(msMaria)
+    [Messaging.Driver.Id(msJames)].RegisterDevice(
+      token: "tok-james",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msJames)
+    [msNews].Publish(
+      heading: "Road works on Lamar",
+      body: "Lamar Blvd is closed north of 45th St this weekend.",
+    ).as(admin)
+  when
+    clock(+1s)
+  then
+    notification(newsArrived(announcementId: msNews, heading: "Road works on Lamar"), to: Messaging.Driver.Id(msMaria))
+    request(Push.send(
+      token: "tok-james",
+      platform: android,
+      title: "Road works on Lamar",
+      body: "Lamar Blvd is closed north of 45th St this weekend.",
+      link: "news",
+    ))
+    NewsItem.MyNews().as(msMaria).contains(title: "Road works on Lamar")
+    NewsItem.MyNews().as(msJames).contains(title: "Road works on Lamar")
+    Announcement.Details(announcementId: msNews).as(admin).matches(reached: 2, baseNames: "Every base")
+
+test "An announcement for a base reaches its drivers only"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [msJames].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(msJames)
+    [msJames].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msJames)
+    [msJames].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msJames)
+    [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
+    [Messaging.Driver.Id(msJames)].RegisterDevice(
+      token: "tok-james",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msJames)
+    [msNews].Publish(
+      heading: "Road works on Lamar",
+      body: "Lamar Blvd is closed north of 45th St this weekend.",
+      forBases: [Messaging.Base.Id(b1)],
+    ).as(admin)
+  when
+    clock(+1s)
+  then
+    NewsItem.MyNews().as(msMaria).contains(title: "Road works on Lamar")
+    NewsItem.MyNews().as(msJames).excludes(title: "Road works on Lamar")
+    Announcement.Details(announcementId: msNews).as(admin).matches(reached: 1, baseNames: "North Lamar")
+
+test "A push-only announcement stays out of the feed"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [msJames].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(msJames)
+    [msJames].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msJames)
+    [msJames].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msJames)
+    [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
+    [Messaging.Driver.Id(msJames)].RegisterDevice(
+      token: "tok-james",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msJames)
+    [msNews].Publish(
+      heading: "Road works on Lamar",
+      body: "Lamar Blvd is closed north of 45th St this weekend.",
+      onlyPush: true,
+    ).as(admin)
+  when
+    clock(+1s)
+  then
+    request(Push.send(token: "tok-james", title: "Road works on Lamar"))
+    NewsItem.MyNews().as(msJames).excludes(title: "Road works on Lamar")
+
+test "The office publishes an announcement"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [msJames].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(msJames)
+    [msJames].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msJames)
+    [msJames].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msJames)
+    [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
+  when
+    [msNews].Publish(
+      heading: "Road works on Lamar",
+      body: "Lamar Blvd is closed north of 45th St this weekend.",
+    ).as(admin)
+  then
+    Announcement.Announcements().as(admin).contains(
+      announcementId: msNews,
+      title: "Road works on Lamar",
+      baseNames: "Every base",
+    )
+
+test "An announcement has a title and a text"
+  when
+    [msNews].Publish(heading: " ", body: "").as(admin)
+  then
+    error(titleRequired())
+    error(textRequired())
+
+test "A withdrawn announcement leaves the feeds"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [msJames].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(msJames)
+    [msJames].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msJames)
+    [msJames].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msJames)
+    [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
+    [msNews].Publish(
+      heading: "Road works on Lamar",
+      body: "Lamar Blvd is closed north of 45th St this weekend.",
+    ).as(admin)
+    clock(+1s)
+    [msNews].Withdraw().as(admin)
+  when
+    clock(+1s)
+  then
+    NewsItem.MyNews().as(msMaria).excludes(title: "Road works on Lamar")
+    Announcement.Details(announcementId: msNews).as(admin).matches(withdrawn: true)
+
+test "The office withdraws an announcement"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [msJames].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(msJames)
+    [msJames].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msJames)
+    [msJames].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msJames)
+    [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
+    [msNews].Publish(
+      heading: "Road works on Lamar",
+      body: "Lamar Blvd is closed north of 45th St this weekend.",
+    ).as(admin)
+    clock(+1s)
+  when
+    [msNews].Withdraw().as(admin)
+  then
+    Announcement.Details(announcementId: msNews).as(admin).matches(withdrawn: true)
+
+test "An announcement put back returns to the feeds"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [msJames].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(msJames)
+    [msJames].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msJames)
+    [msJames].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msJames)
+    [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
+    [msNews].Publish(
+      heading: "Road works on Lamar",
+      body: "Lamar Blvd is closed north of 45th St this weekend.",
+    ).as(admin)
+    clock(+1s)
+    [msNews].Withdraw().as(admin)
+    clock(+1s)
+    [msNews].Restore().as(admin)
+  when
+    clock(+1s)
+  then
+    NewsItem.MyNews().as(msMaria).contains(title: "Road works on Lamar")
+
+test "The office puts an announcement back"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [msJames].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(msJames)
+    [msJames].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msJames)
+    [msJames].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msJames)
+    [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
+    [msNews].Publish(
+      heading: "Road works on Lamar",
+      body: "Lamar Blvd is closed north of 45th St this weekend.",
+    ).as(admin)
+    clock(+1s)
+    [msNews].Withdraw().as(admin)
+  when
+    [msNews].Restore().as(admin)
+  then
+    Announcement.Details(announcementId: msNews).as(admin).matches(withdrawn: false)
+
+test "An announcement reaches every driver off duty, page after page"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    for k in range(130)
+      let d = new Drivers.Driver.Id
+      [d].Apply(driverName: "Driver " + string(k), driverPhone: "+1512555" + string(3000 + k)).as(d)
+      [d].SubmitLicense(
+        licenseNumber: "TX" + string(5000000 + k),
+        licenseState: "TX",
+        licenseExpires: expires,
+        licensePhoto: licensePhoto,
+      ).as(d)
+      [d].SubmitIdDocument(
+        idKind: Drivers.IdKind.stateId,
+        idNumber: "S" + string(6000000 + k),
+        idExpires: expires,
+        idPhoto: idPhoto,
+      ).as(d)
+      [d].Approve(withCallSign: string(300 + k), atBase: lamar).as(admin)
+      [Messaging.Driver.Id(d)].RegisterDevice(token: "tok-" + string(k)).as(d)
+    [msNews].Publish(
+      heading: "Road works on Lamar",
+      body: "Lamar Blvd is closed north of 45th St this weekend.",
+    ).as(admin)
+  when
+    clock(+1s)
+  then
+    Announcement.Details(announcementId: msNews).as(admin).matches(reached: 130)
+    request(Push.send(token: "tok-0", title: "Road works on Lamar"))
+    request(Push.send(token: "tok-129", title: "Road works on Lamar"))
+
+test "A driver gets notifications on the device"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [msJames].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(msJames)
+    [msJames].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msJames)
+    [msJames].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msJames)
+    [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
+  when
+    [Messaging.Driver.Id(msJames)].RegisterDevice(token: "tok-james").as(msJames)
+  then
+    Messaging.Driver.MyDevice().as(msJames).matches(registered: true, platform: web)
+
+test "A device needs its token"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [msJames].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(msJames)
+    [msJames].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msJames)
+    [msJames].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msJames)
+    [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
+  when
+    [Messaging.Driver.Id(msJames)].RegisterDevice(token: " ").as(msJames)
+  then
+    error(tokenRequired())
+
+test "A driver stops notifications: announcements wait in the feed"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [msJames].Apply(driverName: "James Carter", driverPhone: "+15125550102").as(msJames)
+    [msJames].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msJames)
+    [msJames].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msJames)
+    [msJames].Approve(withCallSign: "102", atBase: congress).as(admin)
+    [Messaging.Driver.Id(msJames)].RegisterDevice(
+      token: "tok-james",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msJames)
+  when
+    [Messaging.Driver.Id(msJames)].ForgetDevice().as(msJames)
+  then
+    Messaging.Driver.MyDevice().as(msJames).matches(registered: false)
+
+test "A rider gets notifications on the device"
+  given
+    [msSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(msSophia)
+  when
+    [Messaging.Rider.Id(msSophia)].RegisterDevice(token: "tok-sophia").as(msSophia)
+  then
+    Messaging.Rider.MyDevice().as(msSophia).matches(registered: true, platform: web)
+
+test "A rider stops notifications"
+  given
+    [msSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(msSophia)
+    [Messaging.Rider.Id(msSophia)].RegisterDevice(token: "tok-sophia").as(msSophia)
+  when
+    [Messaging.Rider.Id(msSophia)].ForgetDevice().as(msSophia)
+  then
+    Messaging.Rider.MyDevice().as(msSophia).matches(registered: false)
+
+test "A rider's device needs its token"
+  given
+    [msSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(msSophia)
+  when
+    [Messaging.Rider.Id(msSophia)].RegisterDevice(token: "").as(msSophia)
+  then
+    error(tokenRequired())

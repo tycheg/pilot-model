@@ -1,0 +1,40 @@
+# contexts/Messaging/screens/rider.app.rr
+
+## Help: my tickets, a new one
+@title("Help")
+screen RiderHelp
+  Toolbar
+    Edit(Ticket.AskAsRider, label: "Ask for help")
+  List(Ticket.MyRiderTickets, live: true)
+    updatedAt
+    subject
+    topicName
+    status(StateBadge)
+    RowActions
+      Link(RiderTicket, label: "Open")
+
+@title("Ticket")
+screen RiderTicket(ticketId Ticket.Id)
+  Card(Ticket.MyRiderTicket, live: true)
+    subject
+    topicName
+    status(StateBadge)
+    updatedAt
+    Actions
+      Edit(Ticket.Reply, label: "Answer")
+  List(TicketMessage.MyRiderThread, live: true)
+    at
+    author
+    text
+
+## Notifications on this device
+@title("Notifications")
+screen RiderNotifications
+  Card(Rider.MyDevice, live: true)
+    registered
+    platform
+    since
+    Actions
+      Edit(Rider.RegisterDevice, label: "Get notifications on this device")
+        token(PushToken)
+      Confirm(Rider.ForgetDevice, label: "Stop notifications", visible: registered)

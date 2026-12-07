@@ -1,6 +1,0 @@
-# contexts/Pricing/auth.acl.rr
-# A signed-in user acts as staff; the roles of their employee record say
-# what they may do here.
-
-acl Auth
-  actor Staff = Auth.User

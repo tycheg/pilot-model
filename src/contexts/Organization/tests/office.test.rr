@@ -1,0 +1,114 @@
+# contexts/Organization/tests/office.test.rr
+# The Office places of the company and its staff.
+
+test "The office lists the bases"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "").as(admin)
+  when
+    Base.Bases().as(admin)
+  then
+    Base.Details(baseId: b1).as(admin).matches(baseName: "North Lamar")
+
+test "A base is archived"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(baseName: "North Lamar", baseCity: "austin", baseAddress: "").as(admin)
+  when
+    [b1].Archive().as(admin)
+  then
+    Base.Details(baseId: b1).as(admin).matches(archived: true)
+
+test "The office lists the legal entities"
+  given
+    [le1].Register(
+      entityName: "Fareline Austin",
+      entityLegalName: "Fareline Austin LLC",
+      entityPhone: "",
+      entityAddress: "",
+      entityMailingAddress: "",
+    ).as(admin)
+  when
+    LegalEntity.LegalEntities().as(admin)
+  then
+    LegalEntity.Details(legalEntityId: le1).as(admin).matches(entityName: "Fareline Austin")
+
+test "A legal entity is restored"
+  given
+    [le1].Register(
+      entityName: "Fareline Austin",
+      entityLegalName: "Fareline Austin LLC",
+      entityPhone: "",
+      entityAddress: "",
+      entityMailingAddress: "",
+    ).as(admin)
+    [le1].Archive().as(admin)
+  when
+    [le1].Restore().as(admin)
+  then
+    LegalEntity.Details(legalEntityId: le1).as(admin).matches(archived: false)
+
+test "The office lists the staff"
+  given
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: []).as(admin)
+  when
+    Employee.Staff().as(admin)
+  then
+    Employee.Details(employeeId: e1).as(admin).matches(employeeName: "Maria Lopez")
+
+test "An employee is dismissed"
+  given
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: []).as(admin)
+  when
+    [e1].Dismiss().as(admin)
+  then
+    Employee.Details(employeeId: e1).as(admin).matches(status: dismissed)
+
+test "The office lists the invitations"
+  given
+    [i1].Invite(personName: "James Carter", withRoles: []).as(admin)
+  when
+    Invitation.Invitations().as(admin)
+  then
+    Invitation.Offer(invitationId: i1).as(admin).matches(status: open)
+
+test "An invitation is revoked"
+  given
+    [i1].Invite(personName: "James Carter", withRoles: []).as(admin)
+  when
+    [i1].Revoke().as(admin)
+  then
+    Invitation.Offer(invitationId: i1).as(admin).matches(status: revoked)
+
+test "The office lists the roles"
+  given
+    [office].Define(roleName: "Dispatcher", rolePermissions: [], roleScopes: []).as(admin)
+  when
+    Role.Roles().as(admin)
+  then
+    Role.Details(roleId: office).as(admin).matches(roleName: "Dispatcher")
+
+test "A role is redefined"
+  given
+    [office].Define(roleName: "Dispatcher", rolePermissions: [], roleScopes: []).as(admin)
+  when
+    [office].Define(roleName: "Senior dispatcher", rolePermissions: [Base.Bases], roleScopes: []).as(admin)
+  then
+    Role.Details(roleId: office).as(admin).matches(roleName: "Senior dispatcher", rolePermissions: [Base.Bases])
+
+test "A permission is granted to a role"
+  given
+    [office].Define(roleName: "Dispatcher", rolePermissions: [], roleScopes: []).as(admin)
+  when
+    [office].Grant(permission: Base.Details).as(admin)
+  then
+    Role.Details(roleId: office).as(admin).matches(rolePermissions: [Base.Details])
+
+test "A user keeps their name in the account"
+  let u1 = new Auth.User.Id
+  when
+    [u1].Sync(userName: "Maria Lopez").as(u1)
+  then
+    User.Me().as(u1).matches(name: "Maria Lopez")

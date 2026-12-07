@@ -1,0 +1,16 @@
+# contexts/Pricing/acl/surge.fake.rr
+# The surge service in tests and demos: one multiplier everywhere, set by
+# the test; 1 until it is.
+
+fake Surge
+  multiplier decimal
+
+  ## The surge everywhere
+  command Setup(surgeMultiplier decimal)
+    configured(surgeMultiplier: surgeMultiplier)
+
+  event configured(surgeMultiplier decimal)
+    multiplier = surgeMultiplier
+
+  query current(cell H3.Cell) Amount
+    return Amount(amount: max(multiplier, 1))

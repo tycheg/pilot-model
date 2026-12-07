@@ -1,0 +1,176 @@
+# contexts/Organization/tests/legal.test.rr
+
+test "An administrator registers a legal entity"
+  when
+    [le1].Register(
+      entityName: " Fareline Austin ",
+      entityLegalName: "Fareline Austin LLC",
+      entityTaxId: "74-1234567",
+      entityPhone: "+15125550100",
+      entityAddress: "500 E 5th St, Austin, TX 78701",
+      entityMailingAddress: "PO Box 1, Austin, TX 78767",
+    ).as(admin)
+  then
+    LegalEntity.Details(legalEntityId: le1).as(admin).matches(
+      entityName: "Fareline Austin",
+      entityLegalName: "Fareline Austin LLC",
+      entityTaxId: "74-1234567",
+      archived: false,
+    )
+
+test "A legal entity needs its names, and an EIN in its format"
+  when
+    [le1].Register(
+      entityName: "",
+      entityLegalName: " ",
+      entityTaxId: "741234567",
+      entityPhone: "",
+      entityAddress: "",
+      entityMailingAddress: "",
+    ).as(admin)
+  then
+    error(nameRequired())
+    error(legalNameRequired())
+    error(badTaxId(taxId: "741234567"))
+
+test "A legal entity may have no EIN yet"
+  when
+    [le1].Register(
+      entityName: "Fareline Fleet",
+      entityLegalName: "Fareline Fleet LLC",
+      entityPhone: "",
+      entityAddress: "",
+      entityMailingAddress: "",
+    ).as(admin)
+  then
+    LegalEntity.Details(legalEntityId: le1).as(admin).matches(entityName: "Fareline Fleet")
+
+test "Two legal entities do not share an EIN"
+  given
+    [le1].Register(
+      entityName: "Fareline Austin",
+      entityLegalName: "Fareline Austin LLC",
+      entityTaxId: "74-1234567",
+      entityPhone: "",
+      entityAddress: "",
+      entityMailingAddress: "",
+    ).as(admin)
+  when
+    [le2].Register(
+      entityName: "Fareline Fleet",
+      entityLegalName: "Fareline Fleet LLC",
+      entityTaxId: "74-1234567",
+      entityPhone: "",
+      entityAddress: "",
+      entityMailingAddress: "",
+    ).as(admin)
+  then
+    error(taxIdTaken())
+
+test "Two legal entities do not share a name"
+  given
+    [le1].Register(
+      entityName: "Fareline Austin",
+      entityLegalName: "Fareline Austin LLC",
+      entityPhone: "",
+      entityAddress: "",
+      entityMailingAddress: "",
+    ).as(admin)
+  when
+    [le2].Register(
+      entityName: "Fareline Austin",
+      entityLegalName: "Fareline Austin II LLC",
+      entityPhone: "",
+      entityAddress: "",
+      entityMailingAddress: "",
+    ).as(admin)
+  then
+    error(nameTaken())
+
+test "A legal entity's details change"
+  given
+    [le1].Register(
+      entityName: "Fareline Austin",
+      entityLegalName: "Fareline Austin LLC",
+      entityPhone: "",
+      entityAddress: "",
+      entityMailingAddress: "",
+    ).as(admin)
+  when
+    [le1].Change(
+      entityName: "Fareline Austin",
+      entityLegalName: "Fareline Austin LLC",
+      entityTaxId: "74-7654321",
+      entityPhone: "+15125550101",
+      entityAddress: "600 Congress Ave",
+      entityMailingAddress: "600 Congress Ave",
+    ).as(admin)
+  then
+    LegalEntity.Details(legalEntityId: le1).as(admin).matches(
+      entityTaxId: "74-7654321",
+      entityPhone: "+15125550101",
+      entityAddress: "600 Congress Ave",
+    )
+
+test "An unknown legal entity does not change"
+  when
+    [le1].Change(
+      entityName: "X",
+      entityLegalName: "X LLC",
+      entityPhone: "",
+      entityAddress: "",
+      entityMailingAddress: "",
+    ).as(admin)
+  then
+    error(notFound())
+
+test "A changed legal entity keeps its rules"
+  given
+    [le1].Register(
+      entityName: "Fareline Austin",
+      entityLegalName: "Fareline Austin LLC",
+      entityPhone: "",
+      entityAddress: "",
+      entityMailingAddress: "",
+    ).as(admin)
+  when
+    [le1].Change(
+      entityName: "Fareline Austin",
+      entityLegalName: "",
+      entityTaxId: "74",
+      entityPhone: "",
+      entityAddress: "",
+      entityMailingAddress: "",
+    ).as(admin)
+  then
+    error(legalNameRequired())
+    error(badTaxId(taxId: "74"))
+
+test "A legal entity is archived"
+  given
+    [le1].Register(
+      entityName: "Fareline Austin",
+      entityLegalName: "Fareline Austin LLC",
+      entityPhone: "",
+      entityAddress: "",
+      entityMailingAddress: "",
+    ).as(admin)
+  when
+    [le1].Archive().as(admin)
+  then
+    LegalEntity.Details(legalEntityId: le1).as(admin).matches(archived: true)
+
+test "An employee without the permission sees no legal entities"
+  given
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: []).as(admin)
+    [le1].Register(
+      entityName: "Fareline Austin",
+      entityLegalName: "Fareline Austin LLC",
+      entityPhone: "",
+      entityAddress: "",
+      entityMailingAddress: "",
+    ).as(admin)
+  when
+    LegalEntity.Details(legalEntityId: le1).as(e1)
+  then
+    error(forbidden())

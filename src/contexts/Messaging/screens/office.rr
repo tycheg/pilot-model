@@ -1,0 +1,161 @@
+# contexts/Messaging/screens/office.rr
+
+## Announcements to the drivers: publish one, how many it reached
+@title("Announcements")
+screen Announcements
+  Toolbar
+    Edit(Announcement.Publish, label: "Publish an announcement")
+  Table(Announcement.Announcements, live: true, onOpen: AnnouncementCard)
+    Filters
+      showWithdrawn
+    Columns
+      publishedAt
+      title
+      baseNames
+      pushOnly
+      reached
+      withdrawn
+
+@title("Announcement")
+screen AnnouncementCard(announcementId Announcement.Id)
+  Card(Announcement.Details, live: true)
+    title
+    text
+    baseNames
+    pushOnly
+    publishedAt
+    byName
+    reached
+    withdrawn
+    Actions
+      Confirm(Announcement.Withdraw, label: "Withdraw", visible: !withdrawn)
+      Confirm(Announcement.Restore, label: "Put back", visible: withdrawn)
+
+## The drivers' chats: an SOS first
+@title("Driver chats")
+screen DriverChats
+  Table(Driver.Chats, live: true, onOpen: DriverChat)
+    Columns
+      driverName
+      lastText
+      lastAt
+      unread
+      sos
+
+@title("Driver chat")
+screen DriverChat(driverId Driver.Id)
+  Card(Driver.ChatDetails, live: true)
+    driverName
+    unread
+    sos
+    messages
+    Actions
+      Edit(Driver.Reply, label: "Answer")
+      Confirm(Driver.Resolve, label: "Resolve the SOS", visible: sos)
+  Table(ChatMessage.Messages, live: true)
+    Columns
+      at
+      author
+      text
+      sos
+
+## Riders' and drivers' tickets
+@title("Tickets")
+screen Tickets
+  Table(Ticket.Tickets, live: true, onOpen: TicketCard)
+    Filters
+      withStatus
+      inTopic
+    Columns
+      updatedAt
+      requester
+      topicName
+      subject
+      status(StateBadge)
+      priority
+      assigneeName
+
+@title("Ticket")
+screen TicketCard(ticketId Ticket.Id)
+  Card(Ticket.Details, live: true)
+    subject
+    requester
+    fromDriver
+    topicName
+    status(StateBadge)
+    priority
+    assigneeName
+    openedAt
+    updatedAt
+    Actions
+      Edit(Ticket.Answer, label: "Answer")
+      Confirm(Ticket.Take, label: "Take it")
+      Edit(Ticket.Assign, label: "Assign")
+      Edit(Ticket.Prioritize, label: "Priority")
+      Confirm(Ticket.Hold, label: "Put on hold")
+      Confirm(Ticket.Solve, label: "Solve")
+      Confirm(Ticket.Close, label: "Close")
+      Confirm(Ticket.MarkSpam, label: "Spam")
+  List(TicketMessage.Thread, live: true)
+    at
+    author
+    text
+
+## What tickets are about
+@title("Ticket topics")
+screen Topics
+  Toolbar
+    Edit(Topic.Add, label: "Add a topic")
+  Table(Topic.Topics, onOpen: TopicCard)
+    Filters
+      showArchived
+    Columns
+      name
+      archived
+
+@title("Topic")
+screen TopicCard(topicId Topic.Id)
+  Card(Topic.Details)
+    topicName
+    archived
+    Actions
+      Edit(Topic.Change, label: "Rename")
+      Confirm(Topic.Archive, label: "Archive", visible: !archived)
+      Confirm(Topic.Restore, label: "Restore", visible: archived)
+
+## Bulletins to the agents
+@title("Bulletins")
+screen Bulletins
+  Toolbar
+    Edit(Bulletin.Post, label: "Post a bulletin")
+  Table(Bulletin.Bulletins, live: true, onOpen: BulletinCard)
+    Filters
+      showArchived
+    Columns
+      postedAt
+      text
+      important
+      byName
+      archived
+
+@title("Bulletin")
+screen BulletinCard(bulletinId Bulletin.Id)
+  Card(Bulletin.Details, live: true)
+    bulletinText
+    isImportant
+    postedAt
+    byName
+    archived
+    Actions
+      Edit(Bulletin.Change, label: "Change")
+      Confirm(Bulletin.Archive, label: "Archive", visible: !archived)
+      Confirm(Bulletin.Restore, label: "Restore", visible: archived)
+
+## The agents' board: what the office tells them
+@title("Board")
+screen AgentBoard
+  List(Bulletin.Board, live: true)
+    postedAt
+    important
+    text
+    byName

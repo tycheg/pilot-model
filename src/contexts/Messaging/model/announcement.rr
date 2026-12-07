@@ -1,0 +1,224 @@
+# contexts/Messaging/model/announcement.rr
+
+value AnnouncementRow
+  announcementId Announcement.Id
+  publishedAt timestamp
+  title string
+  baseNames string
+  pushOnly bool
+  reached int
+  withdrawn bool
+
+value AnnouncementDetails
+  announcementId Announcement.Id
+  publishedAt timestamp
+  title string
+  text string
+  baseNames string
+  pushOnly bool
+  byName string
+  reached int
+  withdrawn bool
+
+value NewsKey
+  announcement Announcement.Id
+  driver Driver.Id
+
+value NewsRow
+  newsId NewsItem.Id
+  at timestamp
+  title string
+  text string
+
+value NewsRef
+  newsId NewsItem.Id
+
+value BaseNames
+  names string
+
+## An announcement to the drivers (the legacy driver news): a title and a
+## text for the drivers of some bases, or of every base. Published, it goes
+## to each of them by a fan-out: into the driver's feed (unless it is a
+## push only), to the app of a driver on duty, by push to the device of one
+## off duty. Withdrawn, it leaves the feeds the same way.
+aggregate Announcement
+  id uuid
+  title string
+  text string
+  bases set<Base.Id>
+  baseNames string
+  pushOnly bool
+  publishedAt timestamp
+  byName string
+  reached int
+  withdrawn bool
+  deliveryRun Fanout.Id?
+
+  index byPublishedAt(desc(publishedAt))
+  index byWithdrawnPublishedAt(withdrawn, desc(publishedAt))
+
+  ## Publish an announcement to the drivers
+  @create
+  @title("Publish {heading}")
+  command(Staff, admin) Publish(heading string, body string, forBases set<Base.Id>?, onlyPush bool?)
+    prepare
+      let names BaseNames = Base.namesOf(baseIds: forBases ?? [])
+      let by Name = staffName(staff: me)
+    if heading.trim() == ""
+      titleRequired()
+    if body.trim() == ""
+      textRequired()
+    if hasErrors
+      return
+    let audience set<Base.Id>? = none
+    let picked = forBases ?? []
+    if !picked.isEmpty
+      audience = picked
+    let justPush = onlyPush ?? false
+    let r = fanout(
+      over: Driver.audience(bases: audience),
+      run: announce(announcementId: id, heading: heading.trim(), body: body.trim(), inFeed: !justPush),
+    )
+    published(
+      heading: heading.trim(),
+      body: body.trim(),
+      forBases: picked,
+      named: names.names,
+      onlyPush: justPush,
+      at: now,
+      by: by.name,
+      run: r,
+    )
+
+  ## Take it out of the drivers' feeds
+  @when(withdrawn: false)
+  @title("Withdraw")
+  command(Staff, admin) Withdraw()
+    fanout(over: NewsItem.ofAnnouncement(announcementId: id), run: hide(flag: true))
+    withdrawnSet(flag: true)
+
+  ## Put it back into the feeds
+  @when(withdrawn: true)
+  @title("Put back")
+  command(Staff, admin) Restore()
+    fanout(over: NewsItem.ofAnnouncement(announcementId: id), run: hide(flag: false))
+    withdrawnSet(flag: false)
+
+  ## The drivers the delivery reached so far
+  command fanoutProgress(fanoutId Fanout.Id, done int, failed int)
+    if fanoutId == deliveryRun
+      progressed(count: done)
+
+  @title("Published to {named}")
+  event published(
+    heading string,
+    body string,
+    forBases set<Base.Id>,
+    named string,
+    onlyPush bool,
+    at timestamp,
+    by string,
+    run Fanout.Id,
+  )
+    title = heading
+    text = body
+    bases = forBases
+    baseNames = named
+    pushOnly = onlyPush
+    publishedAt = at
+    byName = by
+    deliveryRun = run
+
+  @title("Reached {count} drivers")
+  event progressed(count int)
+    reached = count
+
+  @title("Withdrawn: {flag}")
+  event withdrawnSet(flag bool)
+    withdrawn = flag
+
+  @title("Enter a title")
+  error titleRequired
+  @title("Enter the text")
+  error textRequired
+
+  ## The announcements, newest first
+  query(Staff, admin) Announcements(showWithdrawn bool?, pageReq PageRequest) page<AnnouncementRow>
+    return [Announcement]
+      .filter(withdrawn: showWithdrawn)
+      .sort(desc(publishedAt))
+      .page(pageReq)
+      .select(AnnouncementRow(
+        announcementId: id,
+        publishedAt: publishedAt,
+        title: title,
+        baseNames: baseNames,
+        pushOnly: pushOnly,
+        reached: reached,
+        withdrawn: withdrawn,
+      ))
+
+  ## An announcement
+  query(Staff, admin) Details(announcementId Announcement.Id) AnnouncementDetails
+    let a = [announcementId]
+    if a == none
+      notFound()
+      return
+    return AnnouncementDetails(
+      announcementId: announcementId,
+      publishedAt: a.publishedAt,
+      title: a.title,
+      text: a.text,
+      baseNames: a.baseNames,
+      pushOnly: a.pushOnly,
+      byName: a.byName,
+      reached: a.reached,
+      withdrawn: a.withdrawn,
+    )
+
+  @title("The announcement is not found")
+  error notFound
+
+## An announcement in a driver's feed
+aggregate NewsItem
+  id NewsKey
+  announcement Announcement.Id?
+  driver Driver.Id?
+  at timestamp
+  title string
+  text string
+  hidden bool
+
+  index byDriverHiddenAt(driver, hidden, desc(at))
+  index byAnnouncement(announcement)
+
+  command record(announcementId Announcement.Id, driverId Driver.Id, heading string, body string, when timestamp)
+    recorded(announcementId: announcementId, driverId: driverId, heading: heading, body: body, when: when)
+
+  command hide(flag bool)
+    hiddenSet(flag: flag)
+
+  event recorded(announcementId Announcement.Id, driverId Driver.Id, heading string, body string, when timestamp)
+    announcement = announcementId
+    driver = driverId
+    at = when
+    title = heading
+    text = body
+
+  event hiddenSet(flag bool)
+    hidden = flag
+
+  ## The feed items of an announcement, to withdraw it
+  query ofAnnouncement(announcementId Announcement.Id, pageReq PageRequest) page<NewsRef>
+    return [NewsItem]
+      .where(announcement == announcementId)
+      .page(pageReq)
+      .select(NewsRef(newsId: id))
+
+  ## My announcements, newest first
+  query(Driver) MyNews(pageReq PageRequest) page<NewsRow>
+    return [NewsItem]
+      .where(driver == me && hidden == false)
+      .sort(desc(at))
+      .page(pageReq)
+      .select(NewsRow(newsId: id, at: at, title: title, text: text))

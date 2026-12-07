@@ -1,0 +1,145 @@
+# contexts/Telephony/model/queue.rr
+
+value QueueRow
+  queueId CallQueue.Id
+  name string
+  lines int
+  drivers bool
+  autoAnswer bool
+  archived bool
+
+value QueueDetails
+  queueId CallQueue.Id
+  queueName string
+  queueLines list<LineRule>
+  takeDrivers bool
+  answerAutomatically bool
+  archived bool
+
+value QueueOption
+  queueId CallQueue.Id
+  name string
+
+## A record's name, for a card
+value Name
+  name string
+
+## A queue of agents: the lines whose calls it takes — callers without a
+## ride, riders with a ride — and drivers' calls. An agent works in one
+## queue at a time; it gives new agents its auto answer.
+aggregate CallQueue(Archivable<Staff>)
+  id uuid
+  name string
+  lines list<LineRule>
+  drivers bool
+  autoAnswer bool
+
+  @unique(nameTaken)
+  index byName(name)
+  index byArchivedName(archived, name)
+
+  ## Add a queue
+  @create
+  @title("Add the queue {queueName}")
+  command(Staff, admin) Add(queueName string, queueLines list<LineRule>, takeDrivers bool?, answerAutomatically bool?)
+    if queueName.trim() == ""
+      nameRequired()
+      return
+    added(
+      queueName: queueName.trim(),
+      queueLines: queueLines,
+      takesDrivers: takeDrivers ?? false,
+      answers: answerAutomatically ?? false,
+    )
+    [CallCenter.Id("center")].queueSet(queueId: id, queueLines: queueLines, takesDrivers: takeDrivers ?? false)
+
+  ## Change the queue's name, lines or drivers
+  @title("Change the queue {queueName}")
+  command(Staff, admin) Change(
+    queueName string,
+    queueLines list<LineRule>,
+    takeDrivers bool?,
+    answerAutomatically bool?,
+  )
+    if ![id]
+      notFound()
+      return
+    if queueName.trim() == ""
+      nameRequired()
+      return
+    changed(
+      queueName: queueName.trim(),
+      queueLines: queueLines,
+      takesDrivers: takeDrivers ?? false,
+      answers: answerAutomatically ?? false,
+    )
+    [CallCenter.Id("center")].queueSet(queueId: id, queueLines: queueLines, takesDrivers: takeDrivers ?? false)
+
+  @title("Added {queueName}")
+  event added(queueName string, queueLines list<LineRule>, takesDrivers bool, answers bool)
+    name = queueName
+    lines = queueLines
+    drivers = takesDrivers
+    autoAnswer = answers
+
+  @title("Changed {queueName}")
+  event changed(queueName string, queueLines list<LineRule>, takesDrivers bool, answers bool)
+    name = queueName
+    lines = queueLines
+    drivers = takesDrivers
+    autoAnswer = answers
+
+  @title("Enter the queue's name")
+  error nameRequired
+  @title("A queue has this name already")
+  error nameTaken
+
+  ## The queues, by name
+  @sorts(name: [name], nameDesc: [desc(name)])
+  query(Staff, admin) Queues(showArchived bool?, order CallQueueQueuesSort?, pageReq PageRequest) page<QueueRow>
+    return [CallQueue]
+      .filter(archived: showArchived)
+      .sort(order)
+      .page(pageReq)
+      .select(QueueRow(
+        queueId: id,
+        name: name,
+        lines: lines.count,
+        drivers: drivers,
+        autoAnswer: autoAnswer,
+        archived: archived,
+      ))
+
+  ## A queue
+  query(Staff, admin) Details(queueId CallQueue.Id) QueueDetails
+    let q = [queueId]
+    if q == none
+      notFound()
+      return
+    return QueueDetails(
+      queueId: queueId,
+      queueName: q.name,
+      queueLines: q.lines,
+      takeDrivers: q.drivers,
+      answerAutomatically: q.autoAnswer,
+      archived: q.archived,
+    )
+
+  ## The queues an agent may be put in
+  query(Staff, admin, Agent) Find(text string?) list<QueueOption>
+    return [CallQueue]
+      .where(archived == false)
+      .sort(name)
+      .limit(50)
+      .select(QueueOption(queueId: id, name: name))
+
+  ## A queue's name; empty for none
+  query nameOf(queueId CallQueue.Id?) Name
+    return Name(name: [queueId]?.name ?? "")
+
+  ## The line whose number a queue's agents call from: its first
+  query firstLine(queueId CallQueue.Id?) LineOfNumber
+    let q = [queueId]
+    if q == none || q.lines.isEmpty
+      return LineOfNumber(name: "", number: "", greeting: "", callBack: false)
+    return PhoneLine.lineOf(lineId: q.lines.first?.line)

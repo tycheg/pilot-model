@@ -1,0 +1,14 @@
+# contexts/Reporting/model/staff.rr
+
+## What an employee's roles give: permissions and granted scopes
+value RoleGrants
+  permissions set<Permission>
+  scopes set<Scope>
+
+## The company's staff as Reporting knows them
+@configurable
+actor Staff
+  id uuid
+
+  query grants(actorId Staff.Id) RoleGrants
+    return staffGrants(staff: actorId)

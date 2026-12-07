@@ -1,0 +1,61 @@
+# contexts/Billing/model/staff.rr
+
+## What an employee's roles give: permissions and granted scopes
+value RoleGrants
+  permissions set<Permission>
+  scopes set<Scope>
+
+## The company's staff as Billing knows them: the employees of
+## Organization, with the permissions their roles give
+@configurable
+actor Staff
+  id uuid
+
+  query grants(actorId Staff.Id) RoleGrants
+    return staffGrants(staff: actorId)
+
+## The cash desk: deposits, payouts, the hand-over
+permissions(CashDeskWork, [
+  CashDesk.Deposit,
+  CashDesk.Payout,
+  CashDesk.HandOver,
+  CashDesk.Desks,
+  CashDesk.Details,
+  Entry.DeskCash,
+  Account.Accounts,
+  Account.Details,
+  Account.Find,
+  Entry.Ledger,
+  LedgerCategory.Find,
+])
+
+## The drivers' accounts: fines, bonuses, corrections
+permissions(DriverAccounts, [
+  Account.Credit,
+  Account.Debit,
+  Account.Accounts,
+  Account.Details,
+  Entry.Ledger,
+  LedgerCategory.Find,
+])
+
+## The billing terms: commissions, the card fee, the limit, work passes,
+## categories
+permissions(BillingSetup, [
+  Terms.SetCommission,
+  Terms.SetTerms,
+  Terms.Current,
+  Terms.Commissions,
+  PassOffer.Add,
+  PassOffer.Change,
+  PassOffer.Archive,
+  PassOffer.Restore,
+  PassOffer.Offers,
+  PassOffer.Details,
+  LedgerCategory.Add,
+  LedgerCategory.Change,
+  LedgerCategory.Archive,
+  LedgerCategory.Restore,
+  LedgerCategory.Categories,
+  LedgerCategory.Details,
+])

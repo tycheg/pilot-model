@@ -1,0 +1,112 @@
+# contexts/Riders/model/promo.rr
+
+value PromoRow
+  promoId PromoCode.Id
+  code string
+  percentOff int
+  amountOff decimal
+  validFrom date
+  validTo date
+  uses int
+  maxUses int
+  archived bool
+
+## What a promo code gives a rider's booking; valid is false with the
+## reason it does not apply
+value PromoTerms
+  valid bool
+  reason string
+  percentOff int
+  amountOff decimal
+
+## A promo code a rider enters when booking: a percent or an amount off
+## that ride, while the code is valid, once per rider, and up to a number
+## of rides in all (0 — no limit). A ride cancelled gives the use back.
+aggregate PromoCode(Archivable<Staff>)
+  id string
+  percent int
+  amount decimal
+  fromDay date
+  toDay date
+  limit int
+  uses int
+  createdAt timestamp
+
+  index byCreatedAt(desc(createdAt))
+  index byArchivedCreatedAt(archived, desc(createdAt))
+
+  command create(percentOff int, amountOff decimal, validFrom date, validTo date, maxUses int)
+    if [id]
+      codeTaken()
+      return
+    created(
+      percentOff: percentOff,
+      amountOff: amountOff,
+      validFrom: validFrom,
+      validTo: validTo,
+      maxUses: maxUses,
+      at: now,
+    )
+
+  ## A booking uses the code
+  command take()
+    if ![id] || archived || today < fromDay || today > toDay
+      notValid()
+      return
+    if limit > 0 && uses >= limit
+      usedUp()
+      return
+    used(count: uses + 1)
+
+  ## A cancelled ride gives the use back
+  command giveBack()
+    if uses > 0
+      used(count: uses - 1)
+
+  @title("Created: {percentOff}% or {amountOff} off, {validFrom} to {validTo}")
+  event created(percentOff int, amountOff decimal, validFrom date, validTo date, maxUses int, at timestamp)
+    percent = percentOff
+    amount = amountOff
+    fromDay = validFrom
+    toDay = validTo
+    limit = maxUses
+    createdAt = at
+
+  event used(count int)
+    uses = count
+
+  @title("A promo code has this name already")
+  error codeTaken
+  @title("The promo code is not valid")
+  error notValid
+  @title("The promo code is used up")
+  error usedUp
+
+  ## The promo codes, newest first
+  query(Staff, admin) Codes(showArchived bool?, pageReq PageRequest) page<PromoRow>
+    return [PromoCode]
+      .filter(archived: showArchived)
+      .sort(desc(createdAt))
+      .page(pageReq)
+      .select(PromoRow(
+        promoId: id,
+        code: string(id),
+        percentOff: percent,
+        amountOff: amount,
+        validFrom: fromDay,
+        validTo: toDay,
+        uses: uses,
+        maxUses: limit,
+        archived: archived,
+      ))
+
+  ## What a code gives a rider's booking on a day
+  query termsOf(code string, riderId Rider.Id, day date) PromoTerms
+    let p = [PromoCode.Id(code.trim().upper())]
+    if p == none || p.archived || day < p.fromDay || day > p.toDay
+      return PromoTerms(valid: false, reason: "The promo code is not valid", percentOff: 0, amountOff: 0)
+    if p.limit > 0 && p.uses >= p.limit
+      return PromoTerms(valid: false, reason: "The promo code is used up", percentOff: 0, amountOff: 0)
+    if Rider.usedCode(riderId: riderId, code: string(p.id)).used
+      return PromoTerms(valid: false, reason: "You have used this promo code already", percentOff: 0, amountOff: 0)
+    return PromoTerms(valid: true, reason: "", percentOff: p.percent, amountOff: p.amount)

@@ -1,0 +1,38 @@
+# contexts/Booking/screens/home.app.rr
+
+## The rider's map: where to, the classes with their fares and how soon a
+## car comes, then the ride under way — the car on the map, the driver and
+## the cancellation (the call is the app's Call screen) — and its summary
+@title("Ride")
+screen RiderHome
+  With(Ride.MyDefaults)
+    RideMap(Ride.MyTrip, live: true)
+      RideRequest(
+        Ride.Request,
+        places: Ride.Places(text: text),
+        placeAt: Ride.PlaceAt(atLat: lat, atLon: lon),
+        visible: rideId == none,
+      )
+        pickupAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
+        dropoffAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
+        vehicleClass(
+          ClassOptions(
+            options: Ride.RideOptions(
+              pickupAddress: pickupAddress,
+              dropoffAddress: dropoffAddress,
+              rideExtras: rideExtras,
+              pickupTime: pickupTime,
+            ),
+          ),
+        )
+        paidBy(RiderPayment)
+        pickupTime(WhenInput, label: "Pickup")
+        rideExtras(label: "Extras")
+        note(label: "Note for the driver")
+        promoCode
+        usePoints(label: "Points to spend")
+      Actions
+        AlertsPrompt(Ride.AlertMe, visible: !alerts)
+          token(PushToken)
+        Confirm(Ride.Withdraw, label: "Cancel ride")
+        Button(Ride.Done, label: "Done")

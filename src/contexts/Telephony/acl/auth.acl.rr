@@ -1,0 +1,9 @@
+# contexts/Telephony/acl/auth.acl.rr
+# A signed-in user acts as an agent at their desk, as staff whose roles say
+# what they may do here, and as a rider or a driver who asks for a call.
+
+acl Auth
+  actor Agent = Auth.User
+  actor Staff = Auth.User
+  actor Rider = Auth.User
+  actor Driver = Auth.User

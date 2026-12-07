@@ -1,8 +1,0 @@
-# contexts/Organization/auth.acl.rr
-# Every signed-in user of the identity provider (module Auth) acts as an
-# employee, whose roles say what they may do; one without roles may do
-# nothing. The same user is a newcomer too, who may accept an invitation.
-
-acl Auth
-  actor Employee = Auth.User
-  actor Newcomer = Auth.User

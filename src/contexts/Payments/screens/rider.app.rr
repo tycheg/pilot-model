@@ -1,0 +1,16 @@
+# contexts/Payments/screens/rider.app.rr
+
+## The rider's cards: added with the card form, one of them pays the rides
+@title("Payment")
+screen RiderCards
+  Toolbar
+    Edit(Card.Add, label: "Add a card")
+      paymentMethod(CardForm)
+  List(Card.MyCards, live: true)
+    label
+    status(StateBadge)
+    preferred
+    reason
+    RowActions
+      Confirm(Card.Prefer, label: "Pay by this card", visible: status == active && !preferred)
+      Confirm(Card.Remove, label: "Remove", visible: status == active)

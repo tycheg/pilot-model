@@ -1,0 +1,221 @@
+# contexts/Pricing/model/surge.rr
+
+role surge
+
+## The surge service: how much demand raises prices around a point now. A
+## fake in the pilot: the surge is set in a test.
+external(surge) Surge
+  ## The surge multiplier at a cell of resolution 9: 1 is none
+  @cache(1m)
+  query current(cell H3.Cell) Amount
+
+value SurgeRow
+  surgeId ScheduledSurge.Id
+  name string
+  multiplier decimal
+  forBusiness bool
+  archived bool
+
+value SurgeDetails
+  surgeId ScheduledSurge.Id
+  surgeName string
+  surgeMultiplier decimal
+  forClasses set<RateCard.Id>
+  surgeHours list<DayHours>
+  forBusiness bool
+  archived bool
+
+## A scheduled surge's terms, for pricing
+value SurgeTerms
+  multiplier decimal
+  classes set<RateCard.Id>
+  hours list<DayHours>
+  business bool
+
+## A surge planned by the hours of the week — the evening peak — in the
+## classes it names, or in every class when it names none; business
+## accounts' rides only if it says so. Where several apply, the largest
+## does.
+aggregate ScheduledSurge(Archivable<Staff>)
+  id uuid
+  name string
+  multiplier decimal
+  classes set<RateCard.Id>
+  hours list<DayHours>
+  business bool
+
+  @unique(nameTaken)
+  index byName(name)
+
+  index byArchivedName(archived, name)
+
+  ## Plan a surge
+  @create
+  @title("Plan the surge {surgeName} of {surgeMultiplier}×")
+  command(Staff, admin) Add(
+    surgeName string,
+    surgeMultiplier decimal,
+    forClasses set<RateCard.Id>,
+    surgeHours list<DayHours>,
+    forBusiness bool,
+  )
+    validate(surgeName: surgeName, surgeMultiplier: surgeMultiplier, surgeHours: surgeHours)
+    if hasErrors
+      return
+    planned(
+      surgeName: surgeName.trim(),
+      surgeMultiplier: surgeMultiplier,
+      forClasses: forClasses,
+      surgeHours: surgeHours,
+      forBusiness: forBusiness,
+    )
+
+  ## Change the surge
+  @title("Change the surge {surgeName} to {surgeMultiplier}×")
+  command(Staff, admin) Change(
+    surgeName string,
+    surgeMultiplier decimal,
+    forClasses set<RateCard.Id>,
+    surgeHours list<DayHours>,
+    forBusiness bool,
+  )
+    if ![id]
+      notFound()
+      return
+    validate(surgeName: surgeName, surgeMultiplier: surgeMultiplier, surgeHours: surgeHours)
+    if hasErrors
+      return
+    planned(
+      surgeName: surgeName.trim(),
+      surgeMultiplier: surgeMultiplier,
+      forClasses: forClasses,
+      surgeHours: surgeHours,
+      forBusiness: forBusiness,
+    )
+
+  command validate(surgeName string, surgeMultiplier decimal, surgeHours list<DayHours>)
+    if surgeName.trim() == ""
+      nameRequired()
+    if surgeMultiplier <= 1 || surgeMultiplier > 5
+      badMultiplier()
+    if surgeHours.isEmpty
+      hoursRequired()
+
+  @title("The surge {surgeName} is {surgeMultiplier}×")
+  event planned(
+    surgeName string,
+    surgeMultiplier decimal,
+    forClasses set<RateCard.Id>,
+    surgeHours list<DayHours>,
+    forBusiness bool,
+  )
+    name = surgeName
+    multiplier = surgeMultiplier
+    classes = forClasses
+    hours = surgeHours
+    business = forBusiness
+
+  @title("Enter the surge's name")
+  error nameRequired
+  @title("A surge has this name already")
+  error nameTaken
+  @title("A surge multiplies the fare by more than 1 and at most 5")
+  error badMultiplier
+  @title("Choose the hours the surge applies")
+  error hoursRequired
+
+  ## The scheduled surges, by name
+  @sorts(name: [name], nameDesc: [desc(name)])
+  query(Staff, admin) Surges(showArchived bool?, order ScheduledSurgeSurgesSort?, pageReq PageRequest) page<SurgeRow>
+    return [ScheduledSurge]
+      .filter(archived: showArchived)
+      .sort(order)
+      .page(pageReq)
+      .select(SurgeRow(surgeId: id, name: name, multiplier: multiplier, forBusiness: business, archived: archived))
+
+  ## A scheduled surge
+  query(Staff, admin) Details(surgeId ScheduledSurge.Id) SurgeDetails
+    let s = [surgeId]
+    if s == none
+      notFound()
+      return
+    return SurgeDetails(
+      surgeId: surgeId,
+      surgeName: s.name,
+      surgeMultiplier: s.multiplier,
+      forClasses: s.classes,
+      surgeHours: s.hours,
+      forBusiness: s.business,
+      archived: s.archived,
+    )
+
+  ## The scheduled surge on a ride of the class at a moment: the largest
+  ## that applies, or 1
+  query multiplierAt(classCode string, at timestamp, z zone, forBusiness bool) Amount
+    let terms = [ScheduledSurge]
+      .filter(archived: false)
+      .sort(name)
+      .limit(100)
+      .select(SurgeTerms(multiplier: multiplier, classes: classes, hours: hours, business: business))
+    let out decimal = 1
+    for s in terms
+      if (s.classes.isEmpty || RateCard.Id(classCode) in s.classes) && (s.business || !forBusiness) && Week(
+        hours: s.hours,
+      ).covers(at: at, z: z)
+        out = max(out, s.multiplier)
+    return Amount(amount: out)
+
+value PolicyDetails
+  dynamic bool
+  zone zone
+  cap decimal
+
+## How surges apply: whether the surge service may raise prices (the
+## company's setting in Organization), the company's time zone for the
+## schedules, and the largest multiplier a ride may get (0 — no cap). One
+## record, SurgePolicy.Id("policy").
+aggregate SurgePolicy
+  id string
+  dynamicOn bool
+  timeZone zone
+  maximum decimal
+
+  command follow(dynamic bool)
+    dynamicFollowed(dynamic: dynamic)
+
+  command locate(companyZone zone)
+    zoneFollowed(companyZone: companyZone)
+
+  ## Cap the surge: no ride is multiplied by more; 0 — no cap
+  @title("Cap the surge at {surgeCap}×")
+  command(Staff, admin) SetCap(surgeCap decimal)
+    if id != SurgePolicy.Id("policy")
+      notThePolicy()
+      return
+    if surgeCap != 0 && surgeCap < 1
+      badCap()
+      return
+    capped(surgeCap: surgeCap)
+
+  event dynamicFollowed(dynamic bool)
+    dynamicOn = dynamic
+
+  event zoneFollowed(companyZone zone)
+    timeZone = companyZone
+
+  @title("The surge is capped at {surgeCap}×")
+  event capped(surgeCap decimal)
+    maximum = surgeCap
+
+  @title("The policy's record is SurgePolicy.Id(\"policy\")")
+  error notThePolicy
+  @title("A cap is 1 or more, or 0 for none")
+  error badCap
+
+  ## The policy; the company's zone is UTC until the company says
+  query(Staff, admin) Policy() PolicyDetails
+    return SurgePolicy.current()
+
+  query current() PolicyDetails
+    let p = [SurgePolicy.Id("policy")]
+    return PolicyDetails(dynamic: p?.dynamicOn ?? false, zone: p?.timeZone ?? zone"UTC", cap: p?.maximum ?? 0)

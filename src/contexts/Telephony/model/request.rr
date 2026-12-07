@@ -1,0 +1,108 @@
+# contexts/Telephony/model/request.rr
+
+## A call a rider or a driver asked for in the app: the PBX rings their
+## phone, then the other party of their ride or the office. The call is
+## named after the request.
+aggregate CallRequest
+  id uuid
+  purpose Purpose
+  askedAt timestamp
+
+  ## Ring me, then my driver
+  @create
+  @title("Call my driver")
+  command(Rider) RiderCallsDriver()
+    prepare
+      let mine Peer = riderPhone(rider: me)
+      let who Caller = Call.callerOf(number: mine.phone)
+      let other Peer = Call.peerOf(who: who)
+      let dialed LineOfNumber = PhoneLine.main()
+    if other.phone == ""
+      noDriver()
+      return
+    asked(why: Purpose.toDriver, at: now)
+    [Call.Id("app-" + string(id))].ringFromApp(
+      who: who,
+      toPhone: mine.phone,
+      dialed: dialed,
+      why: Purpose.toDriver,
+      otherName: other.name,
+      otherPhone: other.phone,
+    )
+
+  ## Ring me, then an agent
+  @create
+  @title("Call the office")
+  command(Rider) RiderCallsOffice()
+    prepare
+      let mine Peer = riderPhone(rider: me)
+      let who Caller = Call.callerOf(number: mine.phone)
+      let other Peer = Call.peerOf(who: who)
+      let dialed LineOfNumber = PhoneLine.main()
+    if mine.phone == ""
+      noPhone()
+      return
+    asked(why: Purpose.office, at: now)
+    [Call.Id("app-" + string(id))].ringFromApp(
+      who: who,
+      toPhone: mine.phone,
+      dialed: dialed,
+      why: Purpose.office,
+      otherName: other.name,
+      otherPhone: none,
+    )
+
+  ## Ring me, then my rider
+  @create
+  @title("Call my rider")
+  command(Driver) DriverCallsRider()
+    prepare
+      let mine Peer = driverPhone(driver: me)
+      let who Caller = Call.callerOf(number: mine.phone)
+      let other Peer = Call.peerOf(who: who)
+      let dialed LineOfNumber = PhoneLine.main()
+    if other.phone == ""
+      noRider()
+      return
+    asked(why: Purpose.toRider, at: now)
+    [Call.Id("app-" + string(id))].ringFromApp(
+      who: who,
+      toPhone: mine.phone,
+      dialed: dialed,
+      why: Purpose.toRider,
+      otherName: other.name,
+      otherPhone: other.phone,
+    )
+
+  ## Ring me, then an agent
+  @create
+  @title("Call the office")
+  command(Driver) DriverCallsOffice()
+    prepare
+      let mine Peer = driverPhone(driver: me)
+      let who Caller = Call.callerOf(number: mine.phone)
+      let dialed LineOfNumber = PhoneLine.main()
+    if mine.phone == ""
+      noPhone()
+      return
+    asked(why: Purpose.office, at: now)
+    [Call.Id("app-" + string(id))].ringFromApp(
+      who: who,
+      toPhone: mine.phone,
+      dialed: dialed,
+      why: Purpose.office,
+      otherName: "",
+      otherPhone: none,
+    )
+
+  @title("Asked for a call")
+  event asked(why Purpose, at timestamp)
+    purpose = why
+    askedAt = at
+
+  @title("Your ride has no driver yet")
+  error noDriver
+  @title("You have no ride with a rider now")
+  error noRider
+  @title("Your profile has no phone")
+  error noPhone

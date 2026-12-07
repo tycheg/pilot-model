@@ -1,0 +1,17 @@
+# contexts/Telephony/acl/riders.acl.rr
+
+acl Riders
+  ## A rider of Riders asks for calls here
+  actor Rider = Riders.Rider
+
+  ## The rider who signed up with the caller's phone
+  query riderOfPhone(phone string) Caller
+    let r = Riders.Rider.riderOfPhone(callerPhone: phone)
+    if r.riderId == none
+      return Caller(party: Party.unknown, name: "", menu: Menu.plain)
+    return Caller(party: Party.rider, rider: Rider.Id(r.riderId), name: r.name, menu: Menu.plain)
+
+  ## A rider's phone, for a call the rider asks for
+  query riderPhone(rider Rider.Id) Peer
+    let r = Riders.Rider.details(riderId: Riders.Rider.Id(rider))
+    return Peer(party: Party.rider, name: r.riderName, phone: r.riderPhone)

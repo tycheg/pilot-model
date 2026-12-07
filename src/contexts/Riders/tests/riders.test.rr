@@ -1,0 +1,361 @@
+# contexts/Riders/tests/riders.test.rr
+
+let emma = new Rider.Id
+let noah = new Rider.Id
+let ava = new Rider.Id
+let gold = Voucher.Id("GOLD10")
+
+test "A user signs up as a rider"
+  when
+    [emma].SignUp(riderName: " Emma Wilson ", riderPhone: "+15125550123").as(emma)
+  then
+    Rider.Me().as(emma).matches(riderName: "Emma Wilson", riderPhone: "+15125550123", status: active, points: 0)
+    Rider.ByPhone(riderPhone: "+15125550123").as(admin).contains(riderId: emma, name: "Emma Wilson")
+
+test "A rider signs up with a name and a phone, once"
+  given
+    [emma].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(emma)
+  when
+    [emma].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(emma)
+  then
+    error(alreadySignedUp())
+
+test "A sign-up needs a name and a phone in the international format"
+  when
+    [emma].SignUp(riderName: "", riderPhone: "5125550123").as(emma)
+  then
+    error(nameRequired())
+    error(badPhone())
+
+test "Nobody signs up for another"
+  when
+    [emma].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(noah)
+  then
+    error(forbidden())
+
+test "A rider changes the profile"
+  given
+    [emma].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(emma)
+  when
+    [emma].ChangeProfile(riderName: "Emma W. Hale", riderPhone: "+15125550199").as(emma)
+  then
+    Rider.Me().as(emma).matches(riderName: "Emma W. Hale", riderPhone: "+15125550199")
+
+test "A user who has not signed up does not change a profile"
+  when
+    [emma].ChangeProfile(riderName: "Emma W. Hale", riderPhone: "+15125550199").as(emma)
+  then
+    error(notSignedUp())
+
+test "A rider saves places by name and forgets them"
+  given
+    [emma].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(emma)
+    [emma].SavePlace(placeName: "Work", address: "Capitol").as(emma)
+    [emma].SavePlace(placeName: "Home", address: "The Domain").as(emma)
+    [emma].SavePlace(placeName: "Home", address: "6th Street").as(emma)
+  when
+    [emma].RemovePlace(placeName: "Work").as(emma)
+  then
+    Rider.Me().as(emma).matches(
+      places: [SavedPlace(name: "Home", label: "6th Street, Austin, TX", lat: 30.2672, lon: -97.7431)],
+    )
+
+test "A saved place has a name and an address the map knows"
+  given
+    [emma].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(emma)
+  when
+    [emma].SavePlace(placeName: "", address: "nowhere").as(emma)
+  then
+    error(placeNameRequired())
+    error(unknownAddress())
+
+test "A place not saved is not forgotten"
+  given
+    [emma].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(emma)
+  when
+    [emma].RemovePlace(placeName: "Gym").as(emma)
+  then
+    error(unknownPlace())
+
+test "A place is saved after signing up"
+  when
+    [emma].SavePlace(placeName: "Home", address: "Capitol").as(emma)
+  then
+    error(notSignedUp())
+
+test "The office issues a voucher and a rider uses it"
+  given
+    [emma].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(emma)
+    [promotions].IssueVoucher(voucherNumber: "gold10", discount: 10, maxRiders: 2).as(admin)
+  when
+    [emma].UseVoucher(voucherNumber: " gold10 ").as(emma)
+  then
+    Rider.Me().as(emma).matches(voucherNumber: "GOLD10", voucherDiscount: 10)
+    Voucher.Vouchers().as(admin).contains(number: "GOLD10", discount: 10, riderCount: 1, maxRiders: 2)
+
+test "A voucher serves as many riders as it may"
+  given
+    [emma].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(emma)
+    [noah].SignUp(riderName: "Noah Brown", riderPhone: "+15125550124").as(noah)
+    [promotions].IssueVoucher(voucherNumber: "GOLD10", discount: 10, maxRiders: 1).as(admin)
+    [emma].UseVoucher(voucherNumber: "GOLD10").as(emma)
+  when
+    [noah].UseVoucher(voucherNumber: "GOLD10").as(noah)
+  then
+    error(voucherFull())
+
+test "A rider who changes vouchers frees the old one"
+  given
+    [emma].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(emma)
+    [promotions].IssueVoucher(voucherNumber: "GOLD10", discount: 10, maxRiders: 1).as(admin)
+    [promotions].IssueVoucher(voucherNumber: "SILVER5", discount: 5, maxRiders: 1).as(admin)
+    [emma].UseVoucher(voucherNumber: "GOLD10").as(emma)
+  when
+    [emma].UseVoucher(voucherNumber: "SILVER5").as(emma)
+  then
+    Rider.Me().as(emma).matches(voucherNumber: "SILVER5", voucherDiscount: 5)
+    Voucher.Vouchers().as(admin).contains(number: "GOLD10", riderCount: 0)
+
+test "An unknown or archived voucher is not used"
+  given
+    [emma].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(emma)
+    [promotions].IssueVoucher(voucherNumber: "GOLD10", discount: 10, maxRiders: 2).as(admin)
+    [gold].Archive().as(admin)
+  when
+    [emma].UseVoucher(voucherNumber: "GOLD10").as(emma)
+  then
+    error(unknownVoucher())
+
+test "A voucher has a number, 1% to 50% off and a rider at least"
+  when
+    [promotions].IssueVoucher(voucherNumber: " ", discount: 60, maxRiders: 0).as(admin)
+  then
+    error(numberRequired())
+    error(badDiscount())
+    error(badLimit())
+
+test "Two vouchers do not share a number"
+  given
+    [promotions].IssueVoucher(voucherNumber: "GOLD10", discount: 10, maxRiders: 2).as(admin)
+  when
+    [promotions].IssueVoucher(voucherNumber: "gold10", discount: 15, maxRiders: 2).as(admin)
+  then
+    error(numberTaken())
+
+test "The office changes a voucher's discount"
+  given
+    [emma].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(emma)
+    [promotions].IssueVoucher(voucherNumber: "GOLD10", discount: 10, maxRiders: 2).as(admin)
+    [emma].UseVoucher(voucherNumber: "GOLD10").as(emma)
+  when
+    [gold].Change(discount: 15, maxRiders: 3).as(admin)
+  then
+    Rider.Me().as(emma).matches(voucherDiscount: 15)
+
+test "A voucher keeps its riders"
+  given
+    [emma].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(emma)
+    [noah].SignUp(riderName: "Noah Brown", riderPhone: "+15125550124").as(noah)
+    [promotions].IssueVoucher(voucherNumber: "GOLD10", discount: 10, maxRiders: 2).as(admin)
+    [emma].UseVoucher(voucherNumber: "GOLD10").as(emma)
+    [noah].UseVoucher(voucherNumber: "GOLD10").as(noah)
+  when
+    [gold].Change(discount: 15, maxRiders: 1).as(admin)
+  then
+    error(badLimit())
+
+test "The office blocks a rider and unblocks them"
+  given
+    [emma].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(emma)
+    [emma].Block(reason: "Did not pay twice").as(admin)
+  when
+    [emma].Unblock().as(admin)
+  then
+    Rider.Details(riderId: emma).as(admin).matches(status: active, blockReason: "")
+    Rider.History(riderId: emma).as(admin).contains(text: "Blocked: Did not pay twice")
+
+test "A block says why"
+  given
+    [emma].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(emma)
+  when
+    [emma].Block(reason: " ").as(admin)
+  then
+    error(reasonRequired())
+
+test "A blocked rider is not blocked again"
+  given
+    [emma].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(emma)
+    [emma].Block(reason: "Did not pay twice").as(admin)
+  when
+    [emma].Block(reason: "Again").as(admin)
+  then
+    error(wrongState(machine: "status", current: "blocked"))
+
+test "The office finds riders by name and by status"
+  given
+    [emma].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(emma)
+    [noah].SignUp(riderName: "Noah Brown", riderPhone: "+15125550124").as(noah)
+    [noah].Block(reason: "Abuse").as(admin)
+  when
+    Rider.Riders(term: "emm", withStatus: RiderStatus.active).as(admin)
+  then
+    contains(riderId: emma, name: "Emma Wilson", phone: "+15125550123")
+    excludes(riderId: noah)
+
+test "The office grants points, saying why"
+  given
+    [emma].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(emma)
+  when
+    [emma].GrantPoints(amount: 5.00, reason: "Sorry for the late driver").as(admin)
+  then
+    Rider.Details(riderId: emma).as(admin).matches(points: 5.00)
+
+test "Points granted are more than zero, to a rider, with a reason"
+  given
+    [emma].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(emma)
+  when
+    [emma].GrantPoints(amount: 0, reason: "").as(admin)
+  then
+    error(badPoints())
+    error(reasonRequired())
+
+test "Points go to riders only"
+  when
+    [ava].GrantPoints(amount: 5.00, reason: "Welcome").as(admin)
+  then
+    error(notSignedUp())
+
+test "A rider is not found by the office unless signed up"
+  when
+    Rider.Details(riderId: ava).as(admin)
+  then
+    error(notFound())
+
+test "The office creates promo codes"
+  when
+    [promotions].CreateCode(
+      code: "spring25",
+      percentOff: 25,
+      amountOff: 0,
+      validFrom: date"2026-01-01",
+      validTo: date"2040-12-31",
+      maxUses: 100,
+    ).as(admin)
+  then
+    PromoCode.Codes().as(admin).contains(code: "SPRING25", percentOff: 25, uses: 0, maxUses: 100)
+
+test "A promo code has a code, one discount, a period and a limit"
+  when
+    [promotions].CreateCode(
+      code: "a!",
+      percentOff: 10,
+      amountOff: 5.00,
+      validFrom: date"2026-02-01",
+      validTo: date"2026-01-01",
+      maxUses: -1,
+    ).as(admin)
+  then
+    error(badPromoCode())
+    error(badDiscount())
+    error(badPeriod())
+    error(badLimit())
+
+test "Two promo codes do not share a code"
+  given
+    [promotions].CreateCode(
+      code: "SPRING25",
+      percentOff: 25,
+      amountOff: 0,
+      validFrom: date"2026-01-01",
+      validTo: date"2040-12-31",
+      maxUses: 0,
+    ).as(admin)
+  when
+    [promotions].CreateCode(
+      code: "spring25",
+      percentOff: 10,
+      amountOff: 0,
+      validFrom: date"2026-01-01",
+      validTo: date"2040-12-31",
+      maxUses: 0,
+    ).as(admin)
+  then
+    error(codeTaken())
+
+test "A rider sees the saved places"
+  given
+    [emma].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(emma)
+    [emma].SavePlace(placeName: "Work", address: "Capitol").as(emma)
+  when
+    Rider.MyPlaces().as(emma)
+  then
+    contains(name: "Work", label: "Texas State Capitol, 1100 Congress Ave, Austin, TX")
+
+test "A promo code is archived and restored"
+  given
+    [promotions].CreateCode(
+      code: "SPRING25",
+      percentOff: 25,
+      amountOff: 0,
+      validFrom: date"2026-01-01",
+      validTo: date"2040-12-31",
+      maxUses: 0,
+    ).as(admin)
+    [PromoCode.Id("SPRING25")].Archive().as(admin)
+  when
+    [PromoCode.Id("SPRING25")].Restore().as(admin)
+  then
+    PromoCode.Codes().as(admin).contains(code: "SPRING25", archived: false)
+
+test "A voucher is archived and restored"
+  given
+    [promotions].IssueVoucher(voucherNumber: "GOLD10", discount: 10, maxRiders: 2).as(admin)
+    [gold].Archive().as(admin)
+  when
+    [gold].Restore().as(admin)
+  then
+    Voucher.Vouchers().as(admin).contains(number: "GOLD10", archived: false)
+
+test "An archived voucher is archived"
+  given
+    [promotions].IssueVoucher(voucherNumber: "GOLD10", discount: 10, maxRiders: 2).as(admin)
+  when
+    [gold].Archive().as(admin)
+  then
+    Voucher.Vouchers().as(admin).contains(number: "GOLD10", archived: true)
+
+test "An archived promo code is archived"
+  given
+    [promotions].CreateCode(
+      code: "SPRING25",
+      percentOff: 25,
+      amountOff: 0,
+      validFrom: date"2026-01-01",
+      validTo: date"2040-12-31",
+      maxUses: 0,
+    ).as(admin)
+  when
+    [PromoCode.Id("SPRING25")].Archive().as(admin)
+  then
+    PromoCode.Codes().as(admin).contains(code: "SPRING25", archived: true)
+
+test "There is one book of promotions"
+  when
+    [Promotions.Id("other")].CreateCode(
+      code: "SPRING10",
+      percentOff: 10,
+      amountOff: 0,
+      validFrom: today,
+      validTo: today.addDays(30),
+      maxUses: 0,
+    ).as(admin)
+  then
+    error(notThePromotions())
+
+test "A voucher's discount stays between 1 and 50 percent"
+  given
+    [promotions].IssueVoucher(voucherNumber: "GOLD10", discount: 10, maxRiders: 2).as(admin)
+  when
+    [gold].Change(discount: 60, maxRiders: 2).as(admin)
+  then
+    error(badDiscount())

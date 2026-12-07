@@ -1,0 +1,53 @@
+# contexts/Payments/acl/stripe.fake.rr
+# Stripe in tests and demos, as its test cards behave: it saves any test
+# payment method as a Visa ending in 4242 (pm_card_mastercard as a
+# Mastercard ending in 4444), but declines pm_card_chargeDeclined; it
+# holds, captures and refunds the amounts it is asked, but declines to
+# hold on pm_card_visa_chargeDeclined and fails to capture on the payment
+# methods it was told fail.
+
+fake Stripe
+  failing set<string>
+
+  ## Payment methods whose capture fails
+  command Setup(failCapture set<string>)
+    configured(failCapture: failCapture)
+
+  event configured(failCapture set<string>)
+    failing = failCapture
+
+  request attachCard(cardId Card.Id, customer string, riderId Rider.Id?, driverId Driver.Id?, paymentMethod string)
+    if paymentMethod == "pm_card_chargeDeclined"
+      [cardId].CardDeclined(declineReason: "Your card was declined.")
+      return
+    let c = customer
+    if c == ""
+      c = "cus_test"
+    let brand = "visa"
+    let last4 = "4242"
+    if paymentMethod == "pm_card_mastercard"
+      brand = "mastercard"
+      last4 = "4444"
+    [cardId].CardAttached(customer: c, cardBrand: brand, cardLast4: last4, expMonth: 12, expYear: 2030)
+
+  request authorize(paymentId Payment.Id, customer string, paymentMethod string, cents int)
+    if paymentMethod == "pm_card_visa_chargeDeclined"
+      [paymentId].Declined(declineReason: "Your card was declined.")
+      return
+    [paymentId].Authorized(paymentIntent: "pi_" + paymentMethod)
+
+  request capture(paymentId Payment.Id, intent string, cents int)
+    for m in failing
+      if intent == "pi_" + m
+        [paymentId].CaptureFailed(failReason: "The authorization expired")
+        return
+    [paymentId].Captured(capturedAmount: decimal(cents) / 100)
+
+  request refund(paymentId Payment.Id, intent string, cents int)
+    [paymentId].Refunded(refundedAmount: decimal(cents) / 100)
+
+  request charge(topUpId TopUp.Id, customer string, paymentMethod string, cents int)
+    if paymentMethod == "pm_card_visa_chargeDeclined"
+      [topUpId].ChargeDeclined(declineReason: "Your card was declined.")
+      return
+    [topUpId].Charged(paymentIntent: "pi_topup_" + paymentMethod)

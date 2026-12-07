@@ -1,0 +1,126 @@
+# contexts/Billing/model/category.rr
+
+value CategoryRow
+  categoryId LedgerCategory.Id
+  name string
+  cash bool
+  credit bool
+  debit bool
+  archived bool
+
+value CategoryDetails
+  categoryId LedgerCategory.Id
+  categoryName string
+  isCash bool
+  credits bool
+  debits bool
+  archived bool
+
+value CategoryOption
+  categoryId LedgerCategory.Id
+  name string
+
+## What a category is, for an entry
+value CategoryOf
+  found bool
+  name string
+  cash bool
+  credit bool
+  debit bool
+
+## A category of the drivers' ledger, as the legacy expenses: a cash
+## deposit, a payout, a fine, a bonus. A cash category moves the cash of a
+## desk; one that credits adds to the balance, one that debits takes off it.
+aggregate LedgerCategory(Archivable<Staff>)
+  id uuid
+  name string
+  cash bool
+  credit bool
+  debit bool
+
+  @unique(nameTaken)
+  index byName(name)
+  index byArchivedName(archived, name)
+
+  ## Add a category
+  @create
+  @title("Add the category {categoryName}")
+  command(Staff, admin) Add(categoryName string, isCash bool?, credits bool?, debits bool?)
+    validate(categoryName: categoryName, credits: credits ?? false, debits: debits ?? false)
+    if hasErrors
+      return
+    set(categoryName: categoryName.trim(), isCash: isCash ?? false, credits: credits ?? false, debits: debits ?? false)
+
+  ## Change the category
+  @title("Change the category {categoryName}")
+  command(Staff, admin) Change(categoryName string, isCash bool?, credits bool?, debits bool?)
+    if ![id]
+      notFound()
+      return
+    validate(categoryName: categoryName, credits: credits ?? false, debits: debits ?? false)
+    if hasErrors
+      return
+    set(categoryName: categoryName.trim(), isCash: isCash ?? false, credits: credits ?? false, debits: debits ?? false)
+
+  command validate(categoryName string, credits bool, debits bool)
+    if categoryName.trim() == ""
+      nameRequired()
+    if !credits && !debits
+      noDirection()
+
+  @title("{categoryName}")
+  event set(categoryName string, isCash bool, credits bool, debits bool)
+    name = categoryName
+    cash = isCash
+    credit = credits
+    debit = debits
+
+  @title("Enter the category's name")
+  error nameRequired
+  @title("A category has this name already")
+  error nameTaken
+  @title("A category credits, debits or both")
+  error noDirection
+
+  ## The categories, by name
+  @sorts(name: [name], nameDesc: [desc(name)])
+  query(Staff, admin) Categories(
+    showArchived bool?,
+    order LedgerCategoryCategoriesSort?,
+    pageReq PageRequest,
+  ) page<CategoryRow>
+    return [LedgerCategory]
+      .filter(archived: showArchived)
+      .sort(order)
+      .page(pageReq)
+      .select(CategoryRow(categoryId: id, name: name, cash: cash, credit: credit, debit: debit, archived: archived))
+
+  ## A category
+  query(Staff, admin) Details(categoryId LedgerCategory.Id) CategoryDetails
+    let c = [categoryId]
+    if c == none
+      notFound()
+      return
+    return CategoryDetails(
+      categoryId: categoryId,
+      categoryName: c.name,
+      isCash: c.cash,
+      credits: c.credit,
+      debits: c.debit,
+      archived: c.archived,
+    )
+
+  ## The categories an entry may be put in
+  query(Staff, admin) Find(text string?) list<CategoryOption>
+    return [LedgerCategory]
+      .where(archived == false)
+      .sort(name)
+      .limit(50)
+      .select(CategoryOption(categoryId: id, name: name))
+
+  ## What a category is
+  query categoryOf(categoryId LedgerCategory.Id?) CategoryOf
+    let c = [categoryId]
+    if c == none || c.archived
+      return CategoryOf(found: false, name: "", cash: false, credit: false, debit: false)
+    return CategoryOf(found: true, name: c.name, cash: c.cash, credit: c.credit, debit: c.debit)

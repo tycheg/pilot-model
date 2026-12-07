@@ -1,6 +1,0 @@
-# contexts/Payments/drivers.acl.rr
-# A driver of Drivers saves cards and tops their balance up here: the same
-# uuid.
-
-acl Drivers
-  actor Driver = Drivers.Driver

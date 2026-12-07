@@ -1,0 +1,41 @@
+# contexts/Dispatch/perf/positions.perf.rr
+# A load test (RFC §27.6): a thousand units on duty report their positions,
+# each every 5 seconds — 200 positions a second.
+# reasonrd perf load --rate 200/s --duration 1m --ramp 10s
+
+test "A thousand units report their positions"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    let fleet list<Drivers.Driver.Id> = []
+    for k in range(1000)
+      let d = new Drivers.Driver.Id
+      [d].Apply(driverName: faker.name(), driverPhone: "+1512" + string(6000000 + k)).as(d)
+      [d].SubmitLicense(
+        licenseNumber: faker.pattern("TX#######"),
+        licenseState: "TX",
+        licenseExpires: expires,
+        licensePhoto: licensePhoto,
+      ).as(d)
+      [d].SubmitIdDocument(
+        idKind: Drivers.IdKind.stateId,
+        idNumber: faker.pattern("S#######"),
+        idExpires: expires,
+        idPhoto: idPhoto,
+      ).as(d)
+      [d].Approve(withCallSign: string(1000 + k), atBase: lamar).as(admin)
+      [Unit.Id(d)].GoAvailable().as(d)
+      fleet = fleet.with(d)
+  when
+    let d = faker.pick(fleet)
+    [Unit.Id(d)].Locate(atLat: faker.float(30.15, 30.45), atLon: faker.float(-97.90, -97.60)).as(d)
+  then
+    stats.p95 < 50ms
+    stats.errors == 0
+    stats.rejected == 0

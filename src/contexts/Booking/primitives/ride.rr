@@ -1,0 +1,36 @@
+# contexts/Booking/primitives/ride.rr
+# Booking's own primitives: the rider app's map and its ride sheet
+# (pilot-ui, catalog theya, Booking/).
+
+## The rider's map with the ride sheet: the ride now on the map — its car,
+## the pickup and the dropoff — and in the sheet the driver, the car and
+## how soon it comes, with the ride's actions. Without a ride the sheet
+## holds the nodes inside: the form of a new ride
+primitive RideMap(live bool = false)
+  binds(Trip)
+  part Actions
+
+## A ride's request in steps on the map: where to, the pickup on the map,
+## the classes with their fares. places finds the points of the addresses
+## for the map, placeAt the address at a point the pickup pin is moved to
+primitive RideRequest(places(text string) list<Place>, placeAt(lat float, lon float) list<Place>)
+  binds(command)
+  children(inputs)
+  event done
+
+## A class to choose by its code: each with its fare and how soon a car
+## comes
+primitive ClassOptions(options() list<RideOption>)
+  binds(input string)
+
+## How the rider pays: in cash to the driver or by card (a business
+## account's member books in the business portal)
+primitive RiderPayment
+  binds(input PayBy)
+
+## The ride sheet's offer to hear of the driver on this device, once: Turn
+## on sends the device's token (its input), Not now hides it on the device
+primitive AlertsPrompt
+  binds(command)
+  children(inputs)
+  event done

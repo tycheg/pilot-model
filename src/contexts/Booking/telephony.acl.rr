@@ -1,8 +1,0 @@
-# contexts/Booking/telephony.acl.rr
-# The call center's menu: a rider without a driver yet cancels the ride by
-# phone.
-
-acl Telephony
-  ## The caller pressed 1, then 0: the ride is cancelled
-  on Telephony.Call.cancelAsked
-    [Ride.Id(rideId)].cancelByPhone()

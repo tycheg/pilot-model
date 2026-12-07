@@ -1,7 +1,0 @@
-# contexts/Drivers/auth.acl.rr
-# A signed-in user acts as a driver, who may apply to drive for the
-# company, and as staff, whose roles say what they may do here.
-
-acl Auth
-  actor Driver = Auth.User
-  actor Staff = Auth.User

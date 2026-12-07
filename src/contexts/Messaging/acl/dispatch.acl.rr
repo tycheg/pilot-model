@@ -1,0 +1,13 @@
+# contexts/Messaging/acl/dispatch.acl.rr
+# A driver on duty hears in the app, one off duty by push; the robot's offer
+# reaches the driver's device too, for an app in the background.
+
+acl Dispatch
+  on Dispatch.Unit.wentAvailable
+    [Driver.Id(id)].duty(on: true)
+
+  on Dispatch.Unit.wentOffline
+    [Driver.Id(id)].duty(on: false)
+
+  on Dispatch.Unit.jobOffered
+    [Driver.Id(id)]?.push(title: "A ride is offered", body: "Open the app to take it.", link: "offer")

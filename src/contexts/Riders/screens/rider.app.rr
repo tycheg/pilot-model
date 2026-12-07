@@ -1,0 +1,33 @@
+# contexts/Riders/screens/rider.app.rr
+
+## The rider's profile: the name and the phone, the points and the voucher
+@title("Profile")
+screen RiderAccount
+  Card(Rider.Me, live: true)
+    riderName(label: "Name")
+    riderPhone(label: "Phone")
+    status(StateBadge)
+    points
+    rides
+    voucherNumber(label: "Voucher", visible: voucherNumber != "")
+    voucherDiscount(label: "Voucher discount, %", visible: voucherNumber != "")
+    Actions
+      Edit(Rider.SignUp(riderName: riderName, riderPhone: riderPhone), label: "Sign up", visible: status == none)
+      Edit(
+        Rider.ChangeProfile(riderName: riderName, riderPhone: riderPhone),
+        label: "Change my profile",
+        visible: status != none,
+      )
+      Edit(Rider.UseVoucher, label: "Use a voucher", visible: status != none)
+
+## The rider's saved places: home, work and the others, ready for "Where to?"
+@title("Saved places")
+screen RiderPlaces
+  With(Rider.Me)
+    Toolbar
+      Edit(Rider.SavePlace, label: "Save a place")
+  List(Rider.MyPlaces, live: true)
+    name
+    label
+    RowActions
+      Confirm(Rider.RemovePlace(placeName: name), label: "Forget")

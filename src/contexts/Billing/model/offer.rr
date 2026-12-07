@@ -1,0 +1,120 @@
+# contexts/Billing/model/offer.rr
+
+value OfferRow
+  offerId PassOffer.Id
+  name string
+  hours int
+  price decimal
+  percent decimal
+  archived bool
+
+value OfferDetails
+  offerId PassOffer.Id
+  offerName string
+  offerHours int
+  offerPrice decimal
+  offerPercent decimal
+  archived bool
+
+## A work pass as a driver takes it
+value OfferOf
+  found bool
+  name string
+  hours int
+  price decimal
+  percent decimal
+
+## A work pass for sale: a price for a number of hours in which the
+## commission is the pass's percent (often none) instead of the class's
+aggregate PassOffer(Archivable<Staff>)
+  id uuid
+  name string
+  hours int
+  price decimal
+  percent decimal
+
+  index byArchivedName(archived, name)
+  index byName(name)
+
+  ## Offer a work pass
+  @create
+  @title("Offer the work pass {offerName}")
+  command(Staff, admin) Add(offerName string, offerHours int, offerPrice decimal, offerPercent decimal)
+    validate(offerName: offerName, offerHours: offerHours, offerPrice: offerPrice, offerPercent: offerPercent)
+    if hasErrors
+      return
+    set(offerName: offerName.trim(), offerHours: offerHours, offerPrice: offerPrice, offerPercent: offerPercent)
+
+  ## Change the work pass
+  @title("Change the work pass {offerName}")
+  command(Staff, admin) Change(offerName string, offerHours int, offerPrice decimal, offerPercent decimal)
+    if ![id]
+      notFound()
+      return
+    validate(offerName: offerName, offerHours: offerHours, offerPrice: offerPrice, offerPercent: offerPercent)
+    if hasErrors
+      return
+    set(offerName: offerName.trim(), offerHours: offerHours, offerPrice: offerPrice, offerPercent: offerPercent)
+
+  command validate(offerName string, offerHours int, offerPrice decimal, offerPercent decimal)
+    if offerName.trim() == ""
+      nameRequired()
+    if offerHours < 1 || offerHours > 168
+      badHours(hours: offerHours)
+    if offerPrice < 0
+      badPrice(price: offerPrice)
+    if offerPercent < 0 || offerPercent > 100
+      badPercent(percent: offerPercent)
+
+  @title("{offerName}: {offerHours} hours for {offerPrice}")
+  event set(offerName string, offerHours int, offerPrice decimal, offerPercent decimal)
+    name = offerName
+    hours = offerHours
+    price = offerPrice
+    percent = offerPercent
+
+  @title("Name the work pass")
+  error nameRequired
+  @title("{hours} hours: a pass lasts 1 to 168 hours")
+  error badHours(hours int)
+  @title("{price} is not a price")
+  error badPrice(price decimal)
+  @title("{percent} is not a percent")
+  error badPercent(percent decimal)
+
+  ## The work passes for sale
+  query(Staff, admin) Offers(showArchived bool?, pageReq PageRequest) page<OfferRow>
+    return [PassOffer]
+      .filter(archived: showArchived)
+      .sort(name)
+      .page(pageReq)
+      .select(OfferRow(offerId: id, name: name, hours: hours, price: price, percent: percent, archived: archived))
+
+  ## A work pass
+  query(Staff, admin) Details(offerId PassOffer.Id) OfferDetails
+    let o = [offerId]
+    if o == none
+      notFound()
+      return
+    return OfferDetails(
+      offerId: offerId,
+      offerName: o.name,
+      offerHours: o.hours,
+      offerPrice: o.price,
+      offerPercent: o.percent,
+      archived: o.archived,
+    )
+
+  ## The passes a driver may take
+  query(Account, Staff, admin) Find(text string?) list<OfferRow>
+    return [PassOffer]
+      .where(archived == false)
+      .sort(name)
+      .limit(50)
+      .select(OfferRow(offerId: id, name: name, hours: hours, price: price, percent: percent, archived: archived))
+
+  query offerOf(offerId PassOffer.Id) OfferOf
+    let o = [offerId]
+    if o == none || o.archived
+      return OfferOf(found: false, name: "", hours: 0, price: 0, percent: 0)
+    return OfferOf(found: true, name: o.name, hours: o.hours, price: o.price, percent: o.percent)

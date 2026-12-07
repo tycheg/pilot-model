@@ -1,0 +1,4 @@
+# primitives/money.rr
+## An amount in dollars, always with its currency: $27.96
+primitive Money
+  binds(field decimal)

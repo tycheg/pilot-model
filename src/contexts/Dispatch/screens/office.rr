@@ -1,0 +1,55 @@
+# contexts/Dispatch/screens/office.rr
+
+## The dispatch board: the jobs live, by status, a unit assigned from the
+## row among those near the pickup
+@title("Dispatch board")
+screen Board
+  Table(Job.Board, live: true, tone: status, onOpen: JobCard)
+    Columns
+      bookedAt
+      pickupAt
+      pickup
+      dropoff
+      classCode
+      fare
+      status(StateBadge)
+      timing(Tag)
+      unit
+    RowActions
+      Edit(Job.Assign, label: "Assign")
+        unitId(EntityPicker(search: Unit.Available(text: text, nearJob: jobId), label: label))
+
+## The units: who is on duty, on a job or off duty
+@title("Units")
+screen Units
+  Table(Unit.Units, live: true, tone: state)
+    Columns
+      callSign
+      name
+      state(StateBadge)
+
+## Where the units on duty are
+@title("Dispatch map")
+screen DispatchMap
+  Map(Unit.Positions, lat: lat, lon: lon, label: label, live: true, fill: true, size: 100)
+
+@title("Job")
+screen JobCard(jobId Job.Id)
+  Card(Job.Details, live: true)
+    pickupAt
+    pickup
+    dropoff
+    classCode
+    fare
+    status(StateBadge)
+    timing(Tag)
+    unit
+    Actions
+      Edit(Job.Assign, label: "Assign")
+        unitId(EntityPicker(search: Unit.Available(text: text, nearJob: jobId), label: label))
+  List(Unit.Near, live: true, label: "Units near the pickup")
+    label
+    steps
+  Timeline(Job.History, live: true)
+    text
+    at

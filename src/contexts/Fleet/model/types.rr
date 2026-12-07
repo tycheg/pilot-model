@@ -1,0 +1,19 @@
+# contexts/Fleet/model/types.rr
+
+## A record's name, for a list's column
+value Label
+  name string
+
+## Records' names, for a card
+value Labels
+  names list<string>
+
+## The bases the scopes by base of a staff member's roles see
+value StaffBases
+  bases set<Base.Id>
+
+## Whether a record may be used for a new one, its name and code
+value PartState
+  usable bool
+  name string
+  code string

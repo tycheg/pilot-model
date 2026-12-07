@@ -1,0 +1,115 @@
+# contexts/Billing/model/desk.rr
+
+value DeskRow
+  deskId CashDesk.Id
+  name string
+  cash decimal
+
+value DeskDetails
+  deskId CashDesk.Id
+  name string
+  cash decimal
+
+## A base's cash desk: the cash drivers bring to settle their balance and
+## the cash paid out of it. A cashier puts each into a category; the cash
+## on hand goes to the bank as a hand-over.
+aggregate CashDesk
+  id uuid
+  name string
+  cash decimal
+  archived bool
+
+  index byArchivedName(archived, name)
+
+  ## Organization's base: its desk
+  command record(deskName string)
+    recorded(deskName: deskName)
+
+  command archive(flag bool)
+    archivedSet(flag: flag)
+
+  ## Take cash from a driver into their balance
+  @title("Take {amount} from a driver")
+  command(Staff, admin) Deposit(driverId Account.Id, amount decimal, categoryId LedgerCategory.Id, note string?)
+    prepare
+      let c CategoryOf = LedgerCategory.categoryOf(categoryId: categoryId)
+      let by Name = staffName(staff: me)
+    if amount <= 0
+      wrongAmount(amount: amount)
+    if !c.found || !c.cash || !c.credit
+      wrongCategory()
+    if hasErrors
+      return
+    [driverId].deposit(amount: amount, categoryName: c.name, entryNote: note ?? "", byName: by.name, deskId: id)
+    cashMoved(change: amount)
+
+  ## Pay a driver cash out of their balance
+  @title("Pay {amount} to a driver")
+  command(Staff, admin) Payout(driverId Account.Id, amount decimal, categoryId LedgerCategory.Id, note string?)
+    prepare
+      let c CategoryOf = LedgerCategory.categoryOf(categoryId: categoryId)
+      let by Name = staffName(staff: me)
+    if amount <= 0
+      wrongAmount(amount: amount)
+    if !c.found || !c.cash || !c.debit
+      wrongCategory()
+    if amount > cash
+      notEnoughCash(onHand: cash)
+    if hasErrors
+      return
+    [driverId].payout(amount: amount, categoryName: c.name, entryNote: note ?? "", byName: by.name, deskId: id)
+    cashMoved(change: -amount)
+
+  ## Hand the cash over to the bank
+  @title("Hand {amount} over to the bank")
+  command(Staff, admin) HandOver(amount decimal, note string?)
+    if amount <= 0 || amount > cash
+      notEnoughCash(onHand: cash)
+      return
+    handedOver(amount: amount, handNote: note ?? "")
+
+  event recorded(deskName string)
+    name = deskName
+
+  event archivedSet(flag bool)
+    archived = flag
+
+  @title("Cash {change}")
+  event cashMoved(change decimal)
+    cash = cash + change
+
+  @title("Handed {amount} over: {handNote}")
+  event handedOver(amount decimal, handNote string)
+    cash = cash - amount
+
+  @title("{amount} is not an amount")
+  error wrongAmount(amount decimal)
+  @title("The category does not fit this desk's entry")
+  error wrongCategory
+  @title("The desk has {onHand} in cash")
+  error notEnoughCash(onHand decimal)
+  @title("The desk is not found")
+  error notFound
+
+  ## The desks
+  query(Staff, admin) Desks() list<DeskRow>
+    return [CashDesk]
+      .where(archived == false)
+      .sort(name)
+      .limit(50)
+      .select(DeskRow(deskId: id, name: name, cash: cash))
+
+  ## A desk
+  query(Staff, admin) Details(deskId CashDesk.Id) DeskDetails
+    let d = [deskId]
+    if d == none
+      notFound()
+      return
+    return DeskDetails(deskId: deskId, name: d.name, cash: d.cash)
+
+  ## The desks to pick
+  query(Staff, admin) Find(text string?) list<DeskRow>
+    return CashDesk.Desks()
+
+  query nameOf(deskId CashDesk.Id?) Name
+    return Name(name: [deskId]?.name ?? "")

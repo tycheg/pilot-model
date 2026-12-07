@@ -1,0 +1,30 @@
+# contexts/Billing/screens/driver.app.rr
+
+## The driver's balance: the limit, the work pass, the passes on offer,
+## the ledger
+@title("Balance")
+screen Balance
+  Card(Account.Mine, live: true)
+    balance
+    balanceLimit
+    funded(label: "May work")
+    pass(StateBadge)
+    passName(visible: pass != noPass)
+    passUntil(label: "The pass runs until", visible: pass == running)
+    Actions
+      Edit(Account.TakePass, label: "Take a work pass")
+      Confirm(Account.DropPass, label: "Give the pass up")
+  List(PassOffer.Find, label: "Work passes")
+    name
+    hours
+    price
+    percent
+  Table(Entry.MyLedger, live: true)
+    Filters
+      ofKind
+    Columns
+      at
+      category
+      note
+      amount
+      balance

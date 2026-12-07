@@ -1,0 +1,89 @@
+# contexts/Reporting/model/ride.rr
+
+## A day of rides in a class: the counters' key
+value DayClass
+  day date
+  classCode string
+
+## A row of the rides report
+value RideDayRow
+  title string
+  day date
+  classCode string
+  booked int
+  completed int
+  cancelled int
+  revenue decimal
+
+## The rides of a day (UTC) in a class, counted in the unit of work of
+## each ride's step: the report reads rows, never the rides
+aggregate RideDay
+  id DayClass
+  day date
+  classCode string
+  booked int
+  completed int
+  cancelled int
+  revenue decimal
+
+  index byDay(day, classCode)
+
+  command countBooked(onDay date, inClass string)
+    bookedCounted(onDay: onDay, inClass: inClass)
+
+  command countCompleted(onDay date, inClass string, amount decimal)
+    completedCounted(onDay: onDay, inClass: inClass, amount: amount)
+
+  command countCancelled(onDay date, inClass string)
+    cancelledCounted(onDay: onDay, inClass: inClass)
+
+  event bookedCounted(onDay date, inClass string)
+    day = onDay
+    classCode = inClass
+    booked = booked + 1
+
+  event completedCounted(onDay date, inClass string, amount decimal)
+    day = onDay
+    classCode = inClass
+    completed = completed + 1
+    revenue = revenue + amount
+
+  event cancelledCounted(onDay date, inClass string)
+    day = onDay
+    classCode = inClass
+    cancelled = cancelled + 1
+
+  ## The rides by day and class between two days, the last day first
+  ## (the last 30 days by default)
+  query(Staff, admin) Days(fromDay date?, toDay date?, pageReq PageRequest) page<RideDayRow>
+    let first = fromDay ?? today.addDays(-30)
+    let last = toDay ?? today
+    return [RideDay]
+      .where(day >= first && day <= last)
+      .sort(desc(day), desc(classCode))
+      .page(pageReq)
+      .select(RideDayRow(
+        title: "{day} {classCode}",
+        day: day,
+        classCode: classCode,
+        booked: booked,
+        completed: completed,
+        cancelled: cancelled,
+        revenue: revenue,
+      ))
+
+  ## The rides booked a day in a class over the last two weeks, for a chart
+  query(Staff, admin) Recent() list<RideDayRow>
+    return [RideDay]
+      .where(day >= today.addDays(-13))
+      .sort(day, classCode)
+      .limit(100)
+      .select(RideDayRow(
+        title: "{day} {classCode}",
+        day: day,
+        classCode: classCode,
+        booked: booked,
+        completed: completed,
+        cancelled: cancelled,
+        revenue: revenue,
+      ))

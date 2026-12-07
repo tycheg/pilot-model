@@ -1,0 +1,33 @@
+# extensions/lonestar/contexts/Pricing/tests/rates.test.rr
+# Lone Star Cabs' rates: from the Domain to the airport the fakes route
+# 29,249 m (18.17 miles) in 3,249 s.
+
+let lsRide = new Booking.Ride.Id
+
+test "Past 15 miles a mile costs half"
+  given
+    [Pricing.RateCard.Id("economy")].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  when
+    [lsRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Domain",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  then
+    Booking.Ride.Details(rideId: lsRide).as(admin).matches(miles: 18.2, fare: 44.13)
+
+test "A short ride costs what the card says"
+  given
+    [Pricing.RateCard.Id("economy")].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+  when
+    [lsRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  then
+    Booking.Ride.Details(rideId: lsRide).as(admin).matches(fare: 27.96)

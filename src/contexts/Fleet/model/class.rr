@@ -1,0 +1,302 @@
+# contexts/Fleet/model/class.rr
+
+value ClassGroupRow
+  groupId ClassGroup.Id
+  name string
+  archived bool
+
+value ClassGroupDetails
+  groupId ClassGroup.Id
+  groupName string
+  archived bool
+
+value GroupState
+  exists bool
+  archived bool
+
+## A group of vehicle classes the apps show together: cars, vans
+aggregate ClassGroup(Archivable<Staff>)
+  id uuid
+  name string
+
+  @unique(nameTaken)
+  index byName(name)
+
+  index byArchivedName(archived, name)
+
+  ## Add a group of classes
+  @create
+  @title("Add the class group {groupName}")
+  command(Staff, admin) Add(groupName string)
+    if groupName.trim() == ""
+      nameRequired()
+      return
+    added(groupName: groupName.trim())
+
+  ## Rename the group
+  @title("Rename the class group to {groupName}")
+  command(Staff, admin) Rename(groupName string)
+    if ![id]
+      notFound()
+      return
+    if groupName.trim() == ""
+      nameRequired()
+      return
+    renamed(groupName: groupName.trim())
+
+  event added(groupName string)
+    name = groupName
+
+  event renamed(groupName string)
+    name = groupName
+
+  @title("Enter the group's name")
+  error nameRequired
+  @title("A group has this name already")
+  error nameTaken
+
+  ## The groups, by name
+  @sorts(name: [name], nameDesc: [desc(name)])
+  query(Staff, admin) Groups(showArchived bool?, order ClassGroupGroupsSort?, pageReq PageRequest) page<ClassGroupRow>
+    return [ClassGroup]
+      .filter(archived: showArchived)
+      .sort(order)
+      .page(pageReq)
+      .select(ClassGroupRow(groupId: id, name: name, archived: archived))
+
+  ## A group
+  query(Staff, admin) Details(groupId ClassGroup.Id) ClassGroupDetails
+    let g = [groupId]
+    if g == none
+      notFound()
+      return
+    return ClassGroupDetails(groupId: groupId, groupName: g.name, archived: g.archived)
+
+  ## Groups for a picker: the ones in use
+  query(Staff, admin) Find(text string?) list<ClassGroupRow>
+    return [ClassGroup]
+      .filter(archived: false)
+      .sort(name)
+      .limit(50)
+      .select(ClassGroupRow(groupId: id, name: name, archived: archived))
+
+  query stateOf(groupId ClassGroup.Id) GroupState
+    let g = [groupId]
+    return GroupState(exists: g != none, archived: g?.archived ?? false)
+
+  ## The group's name; none for no group
+  query nameOf(groupId ClassGroup.Id?) Label
+    let r = [groupId]
+    return Label(name: r?.name ?? "")
+
+value ClassRow
+  classId VehicleClass.Id
+  code string
+  name string
+  group ClassGroup.Id?
+  groupName string
+  position int
+  archived bool
+
+value ClassDetails
+  classId VehicleClass.Id
+  code string
+  className string
+  inGroup ClassGroup.Id?
+  groupName string
+  atPosition int
+  accepted set<VehicleClass.Id>
+  acceptedNames list<string>
+  archived bool
+
+## A class of service a rider books and a vehicle is approved for:
+## economy, comfort, van. A vehicle of a class also takes the rides of
+## the classes it accepts: a comfort car takes economy rides.
+aggregate VehicleClass(Archivable<Staff>)
+  id uuid
+  code string                       # economy
+  name string
+  group ClassGroup.Id?
+  position int                      # the order the apps list classes in
+  accepts set<VehicleClass.Id>
+
+  @unique(codeTaken)
+  index byCode(code)
+
+  @unique(nameTaken)
+  index byName(name)
+
+  index byPosition(position)
+  index byArchivedPosition(archived, position)
+  index byGroupArchivedPosition(group, archived, position)
+
+  ## Add a class
+  @create
+  @title("Add the class {className} ({classCode}) at {atPosition}")
+  command(Staff, admin) Add(classCode string, className string, inGroup ClassGroup.Id?, atPosition int)
+    prepare
+      let g GroupState = VehicleClass.groupStateOf(groupId: inGroup)
+    if !classCode.matches("[a-z][a-z0-9-]*")
+      badCode(code: classCode)
+    validate(className: className, g: g)
+    if hasErrors
+      return
+    added(classCode: classCode, className: className.trim(), inGroup: inGroup, atPosition: atPosition)
+
+  ## Change the class's name, group or position
+  @title("Change the class to {className} at {atPosition}")
+  command(Staff, admin) Change(className string, inGroup ClassGroup.Id?, atPosition int)
+    prepare
+      let g GroupState = VehicleClass.groupStateOf(groupId: inGroup)
+    if ![id]
+      notFound()
+      return
+    validate(className: className, g: g)
+    if hasErrors
+      return
+    changed(className: className.trim(), inGroup: inGroup, atPosition: atPosition)
+
+  ## Set the classes whose rides this class's vehicles also take
+  @title("Let the class take the rides of {accepted}")
+  command(Staff, admin) Accept(accepted set<VehicleClass.Id>)
+    if ![id]
+      notFound()
+      return
+    for c in accepted
+      if c == id
+        acceptsItself()
+        return
+      if ![c]
+        unknownClass()
+        return
+    acceptedSet(accepted: accepted)
+
+  command validate(className string, g GroupState)
+    if className.trim() == ""
+      nameRequired()
+    if !g.exists
+      unknownGroup()
+    else if g.archived
+      groupArchived()
+
+  event added(classCode string, className string, inGroup ClassGroup.Id?, atPosition int)
+    code = classCode
+    name = className
+    group = inGroup
+    position = atPosition
+
+  event changed(className string, inGroup ClassGroup.Id?, atPosition int)
+    name = className
+    group = inGroup
+    position = atPosition
+
+  event acceptedSet(accepted set<VehicleClass.Id>)
+    accepts = accepted
+
+  @title("{code} is not a class code: lowercase letters, digits and dashes, economy")
+  error badCode(code string)
+  @title("A class has this code already")
+  error codeTaken
+  @title("Enter the class's name")
+  error nameRequired
+  @title("A class has this name already")
+  error nameTaken
+  @title("The group is not found")
+  error unknownGroup
+  @title("The group is archived")
+  error groupArchived
+  @title("A class takes its own rides already")
+  error acceptsItself
+  @title("A class is not found")
+  error unknownClass
+
+  ## The classes, in the order the apps list them
+  query(Staff, admin) Classes(inGroup ClassGroup.Id?, showArchived bool?, pageReq PageRequest) page<ClassRow>
+    return [VehicleClass]
+      .filter(group: inGroup, archived: showArchived)
+      .sort(position)
+      .page(pageReq)
+      .select(ClassRow(
+        classId: id,
+        code: code,
+        name: name,
+        group: group,
+        groupName: ClassGroup.nameOf(groupId: group).name,
+        position: position,
+        archived: archived,
+      ))
+
+  ## A class
+  query(Staff, admin) Details(classId VehicleClass.Id) ClassDetails
+    let c = [classId]
+    if c == none
+      notFound()
+      return
+    return ClassDetails(
+      classId: classId,
+      code: c.code,
+      className: c.name,
+      inGroup: c.group,
+      groupName: ClassGroup.nameOf(groupId: c.group).name,
+      atPosition: c.position,
+      accepted: c.accepts,
+      acceptedNames: VehicleClass.namesOf(classIds: c.accepts).names,
+      archived: c.archived,
+    )
+
+  ## The class's name; none for no class
+  query nameOf(classId VehicleClass.Id?) Label
+    return Label(name: [classId]?.name ?? "")
+
+  ## Whether the class may be chosen, with its code
+  query partOf(classId VehicleClass.Id?) PartState
+    let c = [classId]
+    return PartState(usable: c != none && !c.archived, name: c?.name ?? "", code: c?.code ?? "")
+
+  ## The classes' names, for a card; a removed class is left out
+  query namesOf(classIds set<VehicleClass.Id>) Labels
+    let names list<string> = []
+    for c in classIds
+      let x = [c]
+      if x != none
+        names = names.with(x.name)
+    return Labels(names: names)
+
+  ## The classes offered for rides, by position: for the contexts that
+  ## book them
+  query offered() list<ClassRow>
+    return [VehicleClass]
+      .filter(archived: false)
+      .sort(position)
+      .limit(50)
+      .select(ClassRow(
+        classId: id,
+        code: code,
+        name: name,
+        group: group,
+        groupName: ClassGroup.nameOf(groupId: group).name,
+        position: position,
+        archived: archived,
+      ))
+
+  ## Classes for a picker: the ones in use
+  query(Staff, admin) Find(text string?) list<ClassRow>
+    return [VehicleClass]
+      .filter(archived: false)
+      .sort(position)
+      .limit(50)
+      .select(ClassRow(
+        classId: id,
+        code: code,
+        name: name,
+        group: group,
+        groupName: ClassGroup.nameOf(groupId: group).name,
+        position: position,
+        archived: archived,
+      ))
+
+  ## A group's state; no group is a valid one
+  query groupStateOf(groupId ClassGroup.Id?) GroupState
+    if groupId == none
+      return GroupState(exists: true, archived: false)
+    return ClassGroup.stateOf(groupId: groupId)

@@ -1,0 +1,18 @@
+# contexts/Messaging/model/systems.rr
+
+role push
+role sms
+role mail
+
+## Push notifications to the apps' devices: a token the app registered, a
+## title, a text and the place in the app it opens
+external(push) Push
+  request send(token string, platform Platform, title string, body string, link string)
+
+## Text messages to phones: riders who booked by phone
+external(sms) Sms
+  request send(phone string, text string)
+
+## Mail: a business account's contact hears of its work rides
+external(mail) Mail
+  request send(to string, subject string, text string)

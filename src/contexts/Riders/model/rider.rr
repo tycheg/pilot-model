@@ -1,0 +1,444 @@
+# contexts/Riders/model/rider.rr
+
+enum RiderStatus
+  active
+  blocked
+
+## A place a rider saved under a name: Home, Work
+value SavedPlace
+  name string
+  label string
+  lat float
+  lon float
+
+## A saved place of the rider's
+value PlaceRow
+  riderId Rider.Id
+  name string
+  label string
+
+value RiderRow
+  riderId Rider.Id
+  name string
+  phone string
+  status RiderStatus
+  points decimal
+  rides int
+  joinedAt timestamp
+
+## A rider; status is none for a user who has not signed up
+value RiderDetails
+  riderId Rider.Id
+  riderName string
+  riderPhone string
+  status RiderStatus?
+  points decimal
+  rides int
+  voucherNumber string
+  voucherDiscount int
+  places list<SavedPlace>
+  blockReason string
+  joinedAt timestamp?
+
+## What a rider brings to a booking: points to spend, the voucher's
+## discount; known is false for a user who has not signed up
+value RiderTerms
+  known bool
+  blocked bool
+  name string
+  phone string
+  points decimal
+  discount int
+  lastClass string
+  lastPayment string
+
+## The rider of a caller's phone, as the call center sees them
+value PhoneRider
+  riderId Rider.Id?
+  name string
+
+## A change of a rider's points
+value PointsEvent
+  name string
+  text string
+  at timestamp
+  args map<string, string>
+
+## A rider: a person who signed up in the rider app with a name and a
+## phone. Reward points are dollars: a completed ride earns 5% of its
+## fare, the office grants them, and a booking spends them. A voucher
+## gives a discount on every ride. The office blocks a rider who abuses
+## the service: a blocked rider may not book.
+actor Rider
+  id uuid
+  name string
+  @personal phone string?
+  status RiderStatus
+  points decimal
+  rides int
+  voucher Voucher.Id?
+  places list<SavedPlace>
+  usedCodes set<string>
+  blockReason string
+  joinedAt timestamp
+  ## The class and the payment of the last booking: the next one starts
+  ## from them
+  lastClass string
+  lastPayment string
+
+  machine(status, [
+    active: [blocked],
+    blocked: [active],
+  ])
+
+  index byPhone(phone)
+  index byJoinedAt(desc(joinedAt))
+  index byStatus(status, desc(joinedAt))
+
+  @text
+  index byWords(name)
+  index byStatusName(status, name)
+  index byName(name)
+  index byStatusPoints(status, points)
+  index byPoints(points)
+
+  ## Sign up to ride with the company
+  @title("Sign up as {riderName}, {riderPhone}")
+  command(self) SignUp(riderName string, riderPhone string)
+    if [id]
+      alreadySignedUp()
+      return
+    validate(riderName: riderName, riderPhone: riderPhone)
+    if hasErrors
+      return
+    signedUp(riderName: riderName.trim(), riderPhone: riderPhone, at: now)
+
+  ## Change the name or the phone
+  @title("Change my profile to {riderName}, {riderPhone}")
+  command(self) ChangeProfile(riderName string, riderPhone string)
+    if ![id]
+      notSignedUp()
+      return
+    validate(riderName: riderName, riderPhone: riderPhone)
+    if hasErrors
+      return
+    profileChanged(riderName: riderName.trim(), riderPhone: riderPhone)
+
+  command validate(riderName string, riderPhone string)
+    if riderName.trim() == ""
+      nameRequired()
+    if !riderPhone.matches("\\+[0-9]{{8,15}}")
+      badPhone()
+
+  ## Save a place under a name; a place of the same name is replaced
+  @title("Save {address} as {placeName}")
+  command(self) SavePlace(placeName string, address string)
+    prepare
+      let found list<SavedPlace> = places(text: address)
+    if ![id]
+      notSignedUp()
+      return
+    if placeName.trim() == ""
+      placeNameRequired()
+    if found.isEmpty
+      unknownAddress()
+    if hasErrors
+      return
+    let p = found.first ?? SavedPlace(name: "", label: "", lat: 0.0, lon: 0.0)
+    let kept list<SavedPlace> = []
+    for s in places
+      if s.name != placeName.trim()
+        kept = kept.with(s)
+    placesSaved(saved: kept.with(SavedPlace(name: placeName.trim(), label: p.label, lat: p.lat, lon: p.lon)))
+
+  ## Forget a saved place
+  @title("Forget the place {placeName}")
+  command(self) RemovePlace(placeName string)
+    let kept list<SavedPlace> = []
+    for s in places
+      if s.name != placeName
+        kept = kept.with(s)
+    if kept.count == places.count
+      unknownPlace()
+      return
+    placesSaved(saved: kept)
+
+  ## Use a voucher: its discount applies to every ride
+  @title("Use the voucher {voucherNumber}")
+  command(self) UseVoucher(voucherNumber string)
+    if ![id]
+      notSignedUp()
+      return
+    let v = Voucher.Id(voucherNumber.trim().upper())
+    if voucher == v
+      return
+    [v].attach(riderId: id)
+    if hasErrors
+      return
+    if voucher != none
+      [voucher]?.detach(riderId: id)
+    voucherUsed(card: v)
+
+  ## Block the rider: they may not book until unblocked
+  @when(active)
+  @title("Block the rider: {reason}")
+  command(Staff, admin) Block(reason string)
+    if reason.trim() == ""
+      reasonRequired()
+      return
+    blocked(why: reason.trim())
+
+  ## Let a blocked rider book again
+  @when(blocked)
+  @title("Unblock the rider")
+  command(Staff, admin) Unblock()
+    unblocked()
+
+  ## Give the rider points, saying why
+  @title("Grant {amount} in points: {reason}")
+  command(Staff, admin) GrantPoints(amount decimal, reason string)
+    if ![id]
+      notSignedUp()
+      return
+    if amount <= 0
+      badPoints()
+    if reason.trim() == ""
+      reasonRequired()
+    if hasErrors
+      return
+    pointsGranted(amount: amount, why: reason.trim())
+
+  ## A booking spends points
+  ## A booking: its class and payment are the next one's defaults
+  command chose(classCode string, payment string)
+    if ![id]
+      return
+    chosen(classCode: classCode, payment: payment)
+
+  command spend(amount decimal)
+    if amount <= 0
+      return
+    if amount > points
+      notEnoughPoints(available: points)
+      return
+    pointsSpent(amount: amount)
+
+  ## A cancelled ride gives its points back
+  command refund(amount decimal)
+    if amount <= 0
+      return
+    pointsRefunded(amount: amount)
+
+  ## A completed ride earns 5% of its fare
+  command earn(fare decimal)
+    if ![id]
+      return
+    rideRewarded(amount: floor(fare * 5) / 100)
+
+  ## A promo code is used once by a rider
+  command redeem(code string)
+    if code in usedCodes
+      codeUsed(code: code)
+      return
+    codesUsed(codes: usedCodes.with(code))
+
+  ## A cancelled ride gives its promo code back
+  command release(code string)
+    if code in usedCodes
+      codesUsed(codes: usedCodes.without(code))
+
+  @title("Booked a {classCode} ride, paid by {payment}")
+  event chosen(classCode string, payment string)
+    lastClass = classCode
+    lastPayment = payment
+
+  @title("Signed up as {riderName}")
+  event signedUp(riderName string, riderPhone string, at timestamp)
+    name = riderName
+    phone = riderPhone
+    joinedAt = at
+    status = active
+
+  @title("The profile is {riderName}, {riderPhone}")
+  event profileChanged(riderName string, riderPhone string)
+    name = riderName
+    phone = riderPhone
+
+  event placesSaved(saved list<SavedPlace>)
+    places = saved
+
+  @title("Uses the voucher {card}")
+  event voucherUsed(card Voucher.Id)
+    voucher = card
+
+  @title("Blocked: {why}")
+  event blocked(why string)
+    blockReason = why
+    status = blocked
+
+  @title("Unblocked")
+  event unblocked()
+    blockReason = ""
+    status = active
+
+  @title("{amount} in points granted: {why}")
+  event pointsGranted(amount decimal, why string)
+    points = points + amount
+
+  @title("{amount} in points spent on a ride")
+  event pointsSpent(amount decimal)
+    points = points - amount
+
+  @title("{amount} in points given back")
+  event pointsRefunded(amount decimal)
+    points = points + amount
+
+  @title("{amount} in points earned by a ride")
+  event rideRewarded(amount decimal)
+    points = points + amount
+    rides = rides + 1
+
+  event codesUsed(codes set<string>)
+    usedCodes = codes
+
+  @title("You have signed up already")
+  error alreadySignedUp
+  @title("Sign up first")
+  error notSignedUp
+  @title("Enter your name")
+  error nameRequired
+  @title("Write the phone in the international format: +15125550100")
+  error badPhone
+  @title("Name the place: Home, Work")
+  error placeNameRequired
+  @title("The address is not found on the map")
+  error unknownAddress
+  @title("There is no saved place of this name")
+  error unknownPlace
+  @title("Say why")
+  error reasonRequired
+  @title("Points are more than zero")
+  error badPoints
+  @title("Not enough points: {available} available")
+  error notEnoughPoints(available decimal)
+  @title("The promo code {code} is used already")
+  error codeUsed(code string)
+  @title("The rider is not found")
+  error notFound
+
+  ## The signed-in user as a rider
+  query(Rider) Me() RiderDetails
+    return Rider.details(riderId: me)
+
+  ## The rider's saved places
+  query(Rider) MyPlaces() list<PlaceRow>
+    let out list<PlaceRow> = []
+    for p in [me]?.places ?? []
+      out = out.with(PlaceRow(riderId: me, name: p.name, label: p.label))
+    return out
+
+  ## The riders, newest first, or by name or points
+  @sorts(joinedAtDesc: [desc(joinedAt)], name: [name], nameDesc: [desc(name)], points: [points], pointsDesc: [desc(points)])
+  query(Staff, admin) Riders(
+    term string?,
+    withStatus RiderStatus?,
+    order RiderRidersSort?,
+    pageReq PageRequest,
+  ) page<RiderRow>
+    return [Rider]
+      .where(byWords.matches(term))
+      .filter(status: withStatus)
+      .sort(order)
+      .page(pageReq)
+      .select(RiderRow(
+        riderId: id,
+        name: name,
+        phone: phone ?? "",
+        status: status,
+        points: points,
+        rides: rides,
+        joinedAt: joinedAt,
+      ))
+
+  ## The rider with a phone
+  query(Staff, admin) ByPhone(riderPhone string) list<RiderRow>
+    return [Rider]
+      .where(phone == riderPhone)
+      .limit(10)
+      .select(RiderRow(
+        riderId: id,
+        name: name,
+        phone: phone ?? "",
+        status: status,
+        points: points,
+        rides: rides,
+        joinedAt: joinedAt,
+      ))
+
+  ## The rider who signed up with a phone, none for a stranger
+  query riderOfPhone(callerPhone string) PhoneRider
+    let found = [Rider]
+      .where(phone == callerPhone)
+      .limit(1)
+      .select(PhoneRider(riderId: id, name: name))
+    return found.first ?? PhoneRider(name: "")
+
+  ## A rider
+  query(Staff, admin) Details(riderId Rider.Id) RiderDetails
+    if ![riderId]
+      notFound()
+      return
+    return Rider.details(riderId: riderId)
+
+  ## How the rider's points and standing changed, newest first
+  query(Staff, admin) History(riderId Rider.Id, pageReq PageRequest) page<PointsEvent>
+    return history(riderId, pageReq)
+
+  query details(riderId Rider.Id) RiderDetails
+    let r = [riderId]
+    let v = Voucher.termsOf(voucherId: r?.voucher)
+    return RiderDetails(
+      riderId: riderId,
+      riderName: r?.name ?? "",
+      riderPhone: r?.phone ?? "",
+      status: r?.status,
+      points: r?.points ?? 0,
+      rides: r?.rides ?? 0,
+      voucherNumber: v.number,
+      voucherDiscount: v.discount,
+      places: r?.places ?? [],
+      blockReason: r?.blockReason ?? "",
+      joinedAt: r?.joinedAt,
+    )
+
+  ## What a rider brings to a booking
+  query termsOf(riderId Rider.Id) RiderTerms
+    let r = [riderId]
+    if r == none
+      return RiderTerms(
+        known: false,
+        blocked: false,
+        name: "",
+        phone: "",
+        points: 0,
+        discount: 0,
+        lastClass: "",
+        lastPayment: "",
+      )
+    return RiderTerms(
+      known: true,
+      blocked: r.status == blocked,
+      name: r.name,
+      phone: r.phone ?? "",
+      points: r.points,
+      discount: Voucher.termsOf(voucherId: r.voucher).discount,
+      lastClass: r.lastClass,
+      lastPayment: r.lastPayment,
+    )
+
+  query usedCode(riderId Rider.Id, code string) CodeUse
+    let r = [riderId]
+    return CodeUse(used: r != none && code in r.usedCodes)
+
+value CodeUse
+  used bool

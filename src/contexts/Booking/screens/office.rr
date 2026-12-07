@@ -1,0 +1,92 @@
+# contexts/Booking/screens/office.rr
+
+## The booking form of an operator: the rider, the addresses with
+## suggestions from the map, the class, and a pickup time for a ride ahead;
+## the fare of each class for a route
+@title("Book a ride")
+screen BookRide
+  Form(Ride.Book, onDone: Rides)
+    riderName
+    riderPhone
+    pickupAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
+    dropoffAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
+    pickupTime(WhenInput, label: "Pickup")
+    rideExtras(label: "Extras")
+    vehicleClass(
+      EntityPicker(
+        search: Ride.ClassFares(
+          pickupAddress: pickupAddress,
+          dropoffAddress: dropoffAddress,
+          rideExtras: rideExtras,
+          pickupTime: pickupTime,
+          text: text,
+        ),
+        key: code,
+        label: label,
+      ),
+    )
+    note
+
+## The fare of every class for a route, as a rider would book it: the
+## rates, the bands, the extras, the surcharges and the surges at work
+@title("Fares")
+screen Fares
+  List(Ride.Quote, label: "Fares")
+    Filters
+      pickupAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
+      dropoffAddress(SuggestInput(suggest: Ride.Places(text: text), key: label, label: label))
+      pickupTime(WhenInput, label: "Pickup")
+      rideExtras(label: "Extras")
+    className
+    fare
+    surge
+    miles
+    minutes
+
+@title("Rides")
+screen Rides
+  Toolbar
+    Link(BookRide, label: "Book a ride")
+  Table(Ride.Rides, live: true, tone: status, onOpen: RideCard)
+    Columns
+      bookedAt
+      pickupAt
+      riderName
+      pickup
+      dropoff
+      classCode
+      fare
+      status(StateBadge)
+      payment(StateBadge)
+      driver
+
+@title("Ride")
+screen RideCard(rideId Ride.Id)
+  Card(Ride.Details, live: true)
+    riderName
+    riderPhone
+    pickup
+    dropoff
+    classCode
+    miles
+    minutes
+    extras
+    quoted
+    surge
+    discount
+    points
+    promo
+    fare
+    note
+    status(StateBadge)
+    payBy
+    payment(StateBadge)
+    paymentNote
+    accountName
+    driver
+    reason
+    Actions
+      Edit(Ride.Cancel, label: "Cancel the ride")
+  Timeline(Ride.History, live: true)
+    text
+    at

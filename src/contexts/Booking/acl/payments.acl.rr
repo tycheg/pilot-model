@@ -1,0 +1,20 @@
+# contexts/Booking/acl/payments.acl.rr
+# A card ride's payment is Payments': the same uuid. Its steps are the
+# ride's payment's.
+
+acl Payments
+  ## Stripe holds the fare
+  on Payments.Payment.authorized
+    [Ride.Id(id)].paymentHeld()
+
+  ## Stripe declined the card
+  on Payments.Payment.declined
+    [Ride.Id(id)].paymentDeclined(declineReason: why)
+
+  ## Stripe took the fare
+  on Payments.Payment.capturedAll
+    [Ride.Id(id)].paymentTaken(capturedAmount: capturedAmount)
+
+  ## Stripe could not take the fare
+  on Payments.Payment.captureFailed
+    [Ride.Id(id)].paymentFailed(failReason: why)

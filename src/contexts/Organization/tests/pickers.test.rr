@@ -1,0 +1,104 @@
+# contexts/Organization/tests/pickers.test.rr
+# The searches of the office's pickers: what they offer and what they leave
+# out.
+
+let pkNight = new Tag.Id
+let pkTrainee = new Tag.Id
+let pkDay = new WorkSchedule.Id
+let pkWeekend = new WorkSchedule.Id
+let pkDesk = new Role.Id
+
+test "A base picker offers the bases in use whose name matches"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "Lamar Annex",
+      baseCity: "austin",
+      baseAddress: "1200 S Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Archive().as(admin)
+  when
+    Base.Find(text: "lamar").as(admin)
+  then
+    contains(baseId: b1, name: "North Lamar", cityName: "Austin")
+    excludes(baseId: b2)
+
+test "A base's city picker offers the cities in use"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [roundRock].Add(
+      cityCode: "round-rock",
+      cityName: "Round Rock",
+      inRegion: texas,
+      cityCenter: roundRockCenter,
+    ).as(admin)
+    [roundRock].Archive().as(admin)
+  when
+    Base.Cities(text: none).as(admin)
+  then
+    contains(code: "austin", name: "Austin")
+    excludes(code: "round-rock")
+
+test "A base's address picker offers the places of the map"
+  when
+    Base.Places(text: "capitol").as(admin)
+  then
+    contains(label: "Texas State Capitol, 1100 Congress Ave, Austin, TX", lat: 30.2747, lon: -97.7404)
+
+test "An employee picker offers the active staff whose name matches"
+  given
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: []).as(admin)
+    [e2].Enroll(employeeName: "Mario Rossi", withRoles: []).as(admin)
+    [e2].Dismiss().as(admin)
+  when
+    Employee.Find(text: "mari").as(admin)
+  then
+    contains(employeeId: e1, name: "Maria Lopez")
+    excludes(employeeId: e2)
+
+test "A role picker offers the roles by name"
+  given
+    [pkDesk].Define(roleName: "Desk", rolePermissions: [], roleScopes: []).as(admin)
+    [office].Define(roleName: "Office", rolePermissions: [], roleScopes: []).as(admin)
+  when
+    Role.Find(text: none).as(admin)
+  then
+    contains(roleId: pkDesk, name: "Desk")
+    contains(roleId: office, name: "Office")
+
+test "A tag picker leaves out archived tags"
+  given
+    [pkNight].Add(tagName: "Night shift", tagHex: "#1e40af").as(admin)
+    [pkTrainee].Add(tagName: "Trainee", tagHex: "#16a34a").as(admin)
+    [pkTrainee].Archive().as(admin)
+  when
+    Tag.Find(text: none).as(admin)
+  then
+    contains(tagId: pkNight, name: "Night shift")
+    excludes(tagId: pkTrainee)
+
+test "A schedule picker leaves out archived schedules"
+  given
+    [pkDay].Add(
+      scheduleName: "Day shift",
+      scheduleHours: [DayHours(day: 1, from: time"07:00", to: time"19:00")],
+    ).as(admin)
+    [pkWeekend].Add(
+      scheduleName: "Weekends",
+      scheduleHours: [DayHours(day: 6, from: time"08:00", to: time"20:00")],
+    ).as(admin)
+    [pkWeekend].Archive().as(admin)
+  when
+    WorkSchedule.Find(text: none).as(admin)
+  then
+    contains(scheduleId: pkDay, name: "Day shift")
+    excludes(scheduleId: pkWeekend)

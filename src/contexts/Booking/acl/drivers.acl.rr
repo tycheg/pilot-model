@@ -1,0 +1,11 @@
+# contexts/Booking/acl/drivers.acl.rr
+# The car of a ride's driver comes from Drivers: the same uuid as the unit.
+
+acl Drivers
+  ## The plate and the name of the car the ride's driver works in; empty
+  ## without one
+  query carOf(unit Driver.Id?) Car
+    if unit == none
+      return Car(plate: "", name: "")
+    let c = Drivers.Driver.carOf(driverId: Drivers.Driver.Id(unit))
+    return Car(plate: c.plate, name: c.name)

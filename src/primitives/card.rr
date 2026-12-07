@@ -1,7 +1,0 @@
-# primitives/card.rr
-
-## A card form: it gives a Stripe payment method for a card. With a Stripe
-## publishable key it is Stripe's card field; without one, in test mode,
-## the rider picks one of Stripe's test cards.
-primitive CardForm
-  binds(input string)

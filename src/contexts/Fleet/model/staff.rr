@@ -1,0 +1,32 @@
+# contexts/Fleet/model/staff.rr
+
+## What an employee's roles give: permissions and granted scopes
+value RoleGrants
+  permissions set<Permission>
+  scopes set<Scope>
+
+## The company's staff as Fleet knows them: the employees of Organization,
+## with the permissions their roles give
+@configurable
+actor Staff
+  id uuid
+
+  query grants(actorId Staff.Id) RoleGrants
+    return staffGrants(staff: actorId)
+
+## The fleet's vehicles: seeing, adding and reviewing them
+permissions(FleetDesk, [
+  Vehicle.Vehicles,
+  Vehicle.Details,
+  Vehicle.Add,
+  Vehicle.Change,
+  Vehicle.Approve,
+  Vehicle.Reject,
+  Vehicle.Archive,
+  Vehicle.Restore,
+  Base.Find,
+  VehicleModel.Find,
+  VehicleColor.Find,
+  VehicleClass.Find,
+  VehicleGroup.Find,
+])

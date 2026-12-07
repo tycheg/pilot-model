@@ -1,0 +1,58 @@
+# contexts/Corporate/screens/business.app.rr
+
+## The member's profile and how much of the month's limit is left
+@title("My membership")
+screen Membership
+  Card(Member.Me, live: true)
+    memberName
+    memberPhone
+    accountName
+    monthlyLimit
+    spent
+    left
+    manager
+    status(StateBadge)
+
+## The account a manager runs: the balance and its members
+@title("The account")
+screen ManagedAccount
+  Card(Member.MyAccount, live: true)
+    accountName
+    balance
+    creditLimit
+    accountDiscount
+    accountHours
+    members
+    status(StateBadge)
+    blockReason
+  Toolbar
+    Edit(MemberInvitation.InviteMember, label: "Invite a member")
+  Table(Member.Members, live: true, label: "Members")
+    Columns
+      name
+      phone
+      monthlyLimit
+      spent
+      manager
+      status(StateBadge)
+    RowActions
+      Edit(Member.SetLimit(monthlyLimit: monthlyLimit, asManager: manager), label: "Limit")
+      Confirm(Member.Remove, label: "Remove")
+  Table(MemberInvitation.MyInvitations, live: true, label: "Invitations")
+    Columns
+      invitedAt
+      name
+      monthlyLimit
+      manager
+      status(StateBadge)
+
+## An invitation its link opens: the person joins with their phone
+@title("Join a business account")
+screen JoinAccount(invitationId MemberInvitation.Id)
+  Card(MemberInvitation.Offer)
+    name
+    accountName
+    monthlyLimit
+    status(StateBadge)
+    Actions
+      Edit(MemberInvitation.Accept, label: "Join", onDone: Membership)

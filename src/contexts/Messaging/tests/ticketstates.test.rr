@@ -1,0 +1,973 @@
+# contexts/Messaging/tests/ticketstates.test.rr
+# A ticket's states: on hold, solved, closed, spam, every move between
+# them, the priority.
+
+test "An agent resolves the SOS"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [msSupport].Define(
+      roleName: "Support",
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
+    [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
+    [Messaging.Driver.Id(msMaria)].Sos().as(msMaria)
+  when
+    [Messaging.Driver.Id(msMaria)].Resolve().as(e1)
+  then
+    Messaging.Driver.ChatDetails(driverId: Messaging.Driver.Id(msMaria)).as(e1).matches(sos: false)
+
+test "The requester's answer opens a held ticket"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+    [msSupport].Define(
+      roleName: "Support",
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
+    [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
+    [msTicket].Hold().as(e1)
+  when
+    [msTicket].Reply(text: "Any news?").as(msMaria)
+  then
+    Ticket.MyTicket(ticketId: msTicket).as(msMaria).matches(status: open)
+
+test "An agent solves a ticket: the requester hears of it"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+    [msSupport].Define(
+      roleName: "Support",
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
+    [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
+  when
+    [msTicket].Solve().as(e1)
+  then
+    Ticket.Details(ticketId: msTicket).as(e1).matches(status: solved)
+    notification(ticketNews(
+      ticketId: msTicket,
+      subject: "A phone left in the car",
+      body: "Your request is solved. Answer if it is not.",
+    ), to: Messaging.Driver.Id(msMaria))
+
+test "The requester's answer opens a solved ticket"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+    [msSupport].Define(
+      roleName: "Support",
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
+    [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
+    [msTicket].Solve().as(e1)
+  when
+    [msTicket].Reply(text: "I did not get it back.").as(msMaria)
+  then
+    Ticket.Details(ticketId: msTicket).as(e1).matches(status: open)
+
+test "A solved ticket closes in three days"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+    [msSupport].Define(
+      roleName: "Support",
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
+    [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
+    [msTicket].Solve().as(e1)
+  when
+    clock(+72h)
+  then
+    Ticket.Details(ticketId: msTicket).as(e1).matches(status: closed)
+
+test "An agent closes a ticket"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+    [msSupport].Define(
+      roleName: "Support",
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
+    [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
+  when
+    [msTicket].Close().as(e1)
+  then
+    Ticket.Details(ticketId: msTicket).as(e1).matches(status: closed)
+
+test "A closed ticket is not put on hold"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+    [msSupport].Define(
+      roleName: "Support",
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
+    [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
+    [msTicket].Close().as(e1)
+  when
+    [msTicket].Hold().as(e1)
+  then
+    error(wrongState())
+
+test "An agent marks a ticket as spam"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+    [msSupport].Define(
+      roleName: "Support",
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
+    [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
+  when
+    [msTicket].MarkSpam().as(e1)
+  then
+    Ticket.Details(ticketId: msTicket).as(e1).matches(status: spam)
+
+test "An agent sets a ticket's priority"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+    [msSupport].Define(
+      roleName: "Support",
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
+    [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
+  when
+    [msTicket].Prioritize(level: TicketPriority.high).as(e1)
+  then
+    Ticket.Tickets(inTopic: msLost).as(e1).contains(ticketId: msTicket, priority: high)
+
+test "Only a ticket that exists gets a priority"
+  given
+    [msSupport].Define(
+      roleName: "Support",
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
+    [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
+  when
+    [msTicket].Prioritize(level: TicketPriority.high).as(e1)
+  then
+    error(notFound())
+
+test "An agent puts an answered ticket on hold"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+    [msSupport].Define(
+      roleName: "Support",
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
+    [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
+    [msTicket].Answer(text: "We are looking.").as(e1)
+  when
+    [msTicket].Hold().as(e1)
+  then
+    Ticket.Details(ticketId: msTicket).as(e1).matches(status: onHold)
+
+test "An agent solves an answered ticket"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+    [msSupport].Define(
+      roleName: "Support",
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
+    [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
+    [msTicket].Answer(text: "We are looking.").as(e1)
+  when
+    [msTicket].Solve().as(e1)
+  then
+    Ticket.Details(ticketId: msTicket).as(e1).matches(status: solved)
+
+test "An agent closes an answered ticket"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+    [msSupport].Define(
+      roleName: "Support",
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
+    [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
+    [msTicket].Answer(text: "We are looking.").as(e1)
+  when
+    [msTicket].Close().as(e1)
+  then
+    Ticket.Details(ticketId: msTicket).as(e1).matches(status: closed)
+
+test "An agent marks an answered ticket as spam"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+    [msSupport].Define(
+      roleName: "Support",
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
+    [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
+    [msTicket].Answer(text: "We are looking.").as(e1)
+  when
+    [msTicket].MarkSpam().as(e1)
+  then
+    Ticket.Details(ticketId: msTicket).as(e1).matches(status: spam)
+
+test "An agent solves a held ticket"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+    [msSupport].Define(
+      roleName: "Support",
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
+    [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
+    [msTicket].Hold().as(e1)
+  when
+    [msTicket].Solve().as(e1)
+  then
+    Ticket.Details(ticketId: msTicket).as(e1).matches(status: solved)
+
+test "An agent closes a held ticket"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+    [msSupport].Define(
+      roleName: "Support",
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
+    [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
+    [msTicket].Hold().as(e1)
+  when
+    [msTicket].Close().as(e1)
+  then
+    Ticket.Details(ticketId: msTicket).as(e1).matches(status: closed)
+
+test "An agent marks a held ticket as spam"
+  given
+    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
+    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
+    [b1].Open(
+      baseName: "North Lamar",
+      baseCity: "austin",
+      baseAddress: "8500 N Lamar Blvd",
+      basePoint: downtown,
+    ).as(admin)
+    [b2].Open(
+      baseName: "South Congress",
+      baseCity: "austin",
+      baseAddress: "1500 S Congress Ave",
+      basePoint: downtown,
+    ).as(admin)
+    [msMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(msMaria)
+    [msMaria].SubmitLicense(
+      licenseNumber: "TX1234567",
+      licenseState: "TX",
+      licenseExpires: expires,
+      licensePhoto: licensePhoto,
+    ).as(msMaria)
+    [msMaria].SubmitIdDocument(
+      idKind: Drivers.IdKind.stateId,
+      idNumber: "S7654321",
+      idExpires: expires,
+      idPhoto: idPhoto,
+    ).as(msMaria)
+    [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
+    [Messaging.Driver.Id(msMaria)].RegisterDevice(
+      token: "tok-maria",
+      devicePlatform: Messaging.Platform.android,
+    ).as(msMaria)
+    [msLost].Add(topicName: "Lost items").as(admin)
+    [msPayments].Add(topicName: "Payments").as(admin)
+    [msSupport].Define(
+      roleName: "Support",
+      rolePermissions: [
+        Messaging.Support,
+        Messaging.DriverChats,
+        Messaging.Bulletins,
+        Messaging.BulletinBoard,
+        Messaging.Announcements,
+      ],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [msSupport]).as(admin)
+    [e2].Enroll(employeeName: "Bob Hayes", toBase: none, withRoles: [msSupport]).as(admin)
+    [msTicket].Ask(
+      topicId: msLost,
+      subjectLine: "A phone left in the car",
+      text: "My rider left a black phone.",
+    ).as(msMaria)
+    [msTicket].Hold().as(e1)
+  when
+    [msTicket].MarkSpam().as(e1)
+  then
+    Ticket.Details(ticketId: msTicket).as(e1).matches(status: spam)

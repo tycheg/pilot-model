@@ -1,0 +1,93 @@
+# contexts/Organization/tests/company.test.rr
+
+test "An administrator sets the company's name, contacts and time zone"
+  when
+    [company].Configure(
+      companyName: " Fareline Cabs ",
+      companyPhone: "+15125550100",
+      companyEmail: "dispatch@fareline.test",
+      companyWebsite: "https://fareline.test",
+      companyZone: zone"America/Chicago",
+    ).as(admin)
+  then
+    Company.Settings().as(admin).matches(
+      companyName: "Fareline Cabs",
+      companyPhone: "+15125550100",
+      companyZone: zone"America/Chicago",
+      dynamicSurge: false,
+    )
+
+test "A company before its settings has defaults"
+  then
+    Company.Settings().as(admin).matches(companyName: "", companyZone: zone"UTC", dynamicSurge: false)
+
+test "The company needs a name"
+  when
+    [company].Configure(
+      companyName: " ",
+      companyPhone: "",
+      companyEmail: "",
+      companyWebsite: "",
+      companyZone: zone"UTC",
+    ).as(admin)
+  then
+    error(nameRequired())
+
+test "Only the company's record has settings"
+  when
+    [Company.Id("other")].Configure(
+      companyName: "Other",
+      companyPhone: "",
+      companyEmail: "",
+      companyWebsite: "",
+      companyZone: zone"UTC",
+    ).as(admin)
+  then
+    error(notTheCompany())
+
+test "Dynamic surge is turned on"
+  when
+    [company].SetDynamicSurge(dynamicSurge: true).as(admin)
+  then
+    Company.Settings().as(admin).matches(dynamicSurge: true)
+
+test "Dynamic surge is only the company's"
+  when
+    [Company.Id("other")].SetDynamicSurge(dynamicSurge: true).as(admin)
+  then
+    error(notTheCompany())
+
+test "An employee whose role allows it sets the company"
+  given
+    [office].Define(
+      roleName: "Office manager",
+      rolePermissions: [Company.Configure, Company.Settings],
+      roleScopes: [],
+    ).as(admin)
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: [office]).as(admin)
+  when
+    [company].Configure(
+      companyName: "Fareline Cabs",
+      companyPhone: "",
+      companyEmail: "",
+      companyWebsite: "",
+      companyZone: zone"America/Chicago",
+    ).as(e1)
+  then
+    Company.Settings().as(e1).matches(companyName: "Fareline Cabs")
+
+test "An employee without the permission may not set the company"
+  given
+    [office].Define(roleName: "Viewer", rolePermissions: [Company.Settings], roleScopes: []).as(admin)
+    [e1].Enroll(employeeName: "Maria Lopez", withRoles: [office]).as(admin)
+  when
+    [company].SetDynamicSurge(dynamicSurge: true).as(e1)
+  then
+    error(forbidden())
+
+test "A signed-in user who is not on the staff sees no settings"
+  let u1 = new Auth.User.Id
+  when
+    Company.Settings().as(u1)
+  then
+    error(forbidden())

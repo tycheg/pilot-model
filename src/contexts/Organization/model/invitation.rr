@@ -1,0 +1,116 @@
+# contexts/Organization/model/invitation.rr
+
+enum InvitationStatus
+  open
+  accepted
+  revoked
+
+value InvitationRow
+  invitationId Invitation.Id
+  name string
+  status InvitationStatus
+  invitedAt timestamp
+
+value InvitationOffer
+  invitationId Invitation.Id
+  name string
+  status InvitationStatus
+
+## A user signed in to the identity provider who is not yet on the staff
+actor Newcomer
+  id uuid
+
+## An invitation to join the staff. The person signs in and accepts it by
+## its code; they join with the base and the roles it gives.
+aggregate Invitation
+  id uuid
+  name string
+  base Base.Id?
+  roles set<Role.Id>
+  status InvitationStatus
+  invitedAt timestamp
+  acceptedBy Employee.Id?
+
+  machine(status, [
+    open: [accepted, revoked],
+  ])
+
+  index byStatus(status, desc(invitedAt))
+  index byStatusName(status, name)
+
+  ## Invite a person to join the staff
+  @create
+  @title("Invite {personName} to the staff")
+  command(Employee, admin) Invite(personName string, toBase Base.Id?, withRoles set<Role.Id>)
+    if personName.trim() == ""
+      nameRequired()
+    if toBase != none && ![toBase]
+      unknownBase()
+    for r in withRoles
+      if ![r]
+        unknownRole()
+        break
+    if hasErrors
+      return
+    invited(personName: personName.trim(), toBase: toBase, withRoles: withRoles, at: now)
+
+  ## Withdraw the invitation
+  @when(open)
+  @title("Revoke the invitation")
+  command(Employee, admin) Revoke()
+    revoked()
+
+  ## Accept the invitation and join the staff
+  @when(open)
+  @title("Accept the invitation")
+  command(Newcomer) Accept()
+    let employee = Employee.Id(me)
+    [employee].join(employeeName: name, toBase: base, withRoles: roles)
+    if hasErrors
+      return
+    accepted(by: employee)
+
+  event invited(personName string, toBase Base.Id?, withRoles set<Role.Id>, at timestamp)
+    name = personName
+    base = toBase
+    roles = withRoles
+    invitedAt = at
+    status = open
+
+  event revoked()
+    status = revoked
+
+  event accepted(by Employee.Id)
+    acceptedBy = by
+    status = accepted
+
+  @title("Enter the person's name")
+  error nameRequired
+  @title("The base is not found")
+  error unknownBase
+  @title("A role is not found")
+  error unknownRole
+
+  ## The invitations, newest first
+  @sorts(invitedAtDesc: [desc(invitedAt)], invitedAt: [invitedAt], name: [name], nameDesc: [desc(name)], status: [status, name], statusDesc: [desc(status), desc(name)])
+  query(Employee, admin) Invitations(
+    withStatus InvitationStatus?,
+    order InvitationInvitationsSort?,
+    pageReq PageRequest,
+  ) page<InvitationRow>
+    return [Invitation]
+      .filter(status: withStatus)
+      .sort(order)
+      .page(pageReq)
+      .select(InvitationRow(invitationId: id, name: name, status: status, invitedAt: invitedAt))
+
+  ## The invitation its code opens
+  query(Newcomer, Employee, admin) Offer(invitationId Invitation.Id) InvitationOffer
+    let i = [invitationId]
+    if i == none
+      notFound()
+      return
+    return InvitationOffer(invitationId: invitationId, name: i.name, status: i.status)
+
+  @title("The invitation is not found")
+  error notFound

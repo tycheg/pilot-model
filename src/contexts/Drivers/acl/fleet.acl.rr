@@ -1,0 +1,19 @@
+# contexts/Drivers/acl/fleet.acl.rr
+# The vehicles of the fleet are known here: drivers work in the approved
+# ones.
+
+acl Fleet
+  on Fleet.Vehicle.added
+    [Vehicle.Id(id)].record(vehiclePlate: vehiclePlate, vehicleName: vehicleName, classCode: classCode)
+
+  on Fleet.Vehicle.changed
+    [Vehicle.Id(id)].record(vehiclePlate: vehiclePlate, vehicleName: vehicleName, classCode: classCode)
+
+  on Fleet.Vehicle.approved
+    [Vehicle.Id(id)].approve(flag: true)
+
+  on Fleet.Vehicle.rejected
+    [Vehicle.Id(id)].approve(flag: false)
+
+  on Fleet.Vehicle.archivedSet
+    [Vehicle.Id(id)].archive(flag: flag)

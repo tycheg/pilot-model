@@ -1,5 +1,0 @@
-# contexts/Payments/riders.acl.rr
-# A rider of Riders saves cards and pays here: the same uuid.
-
-acl Riders
-  actor Rider = Riders.Rider
