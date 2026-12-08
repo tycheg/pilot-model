@@ -444,7 +444,7 @@ test "A unit with an offer gets no other"
   then
     error(busyWithOffer())
 
-test "A driver who took another job meanwhile does not take the offer"
+test "A driver who takes another job loses the offer of the first, in the same unit of work"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
@@ -505,14 +505,12 @@ test "A driver who took another job meanwhile does not take the offer"
     ).as(admin)
     [msJob].DriverFound(unitId: msMariaUnit).as(matching)
     [Dispatch.Job.Id(msRide2)].Assign(unitId: msMariaUnit).as(admin)
-    [Dispatch.Job.Id(msRide2)].Confirm().as(msMaria)
-    [Dispatch.Job.Id(msRide2)].Arrive().as(msMaria)
-    [Dispatch.Job.Id(msRide2)].PickUp().as(msMaria)
-    [Dispatch.Job.Id(msRide2)].Complete().as(msMaria)
   when
-    [msJob].Accept().as(msMaria)
+    [Dispatch.Job.Id(msRide2)].Confirm().as(msMaria)
   then
-    error(noSuchOffer())
+    Job.Details(jobId: msJob).as(admin).matches(status: searching)
+    Job.History(jobId: msJob).as(admin).contains(name: "offerWithdrawn")
+    Unit.MyShift().as(msMaria).matches(offer: none)
 
 test "A detached vehicle takes the unit out of its class"
   given

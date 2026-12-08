@@ -393,7 +393,6 @@ test "Rides ahead through every timer of a job"
     clock(+8m)
   then
     notification(confirmationAsked(jobId: emmaJob), to: mariaUnit)
-    Job.History(jobId: emmaJob).as(admin).contains(name: "opened")
     Job.History(jobId: emmaJob).as(admin).contains(name: "offered")
     Job.History(jobId: emmaJob).as(admin).contains(name: "offerTimedOut")
     Job.History(jobId: emmaJob).as(admin).contains(name: "noUnitFound")

@@ -1,0 +1,42 @@
+# contexts/Dispatch/model/job.offer.rr
+
+## What became of an offer
+enum OfferOutcome
+  pending
+  declined
+  lapsed
+  withdrawn
+  taken
+
+## An offer of a job to a unit (RFC §10.7): a part of the job with its own
+## unit, its own 31 seconds and its own outcome. Every unit the robot
+## offered the job is an offer: a unit that declined is not offered the job
+## again, one that let it lapse not until the robot finds no other unit.
+## The job closes an offer when its unit answers, its time is up, the job
+## goes to another unit, or the unit takes another job.
+entity Job.Offer
+  id sequence
+  unit Unit.Id?
+  until timestamp
+  ## The robot's round the offer was made in: a new round forgives a lapse
+  round int
+  outcome OfferOutcome
+
+  command open(to Unit.Id, by timestamp, inRound int)
+    opened(to: to, by: by, inRound: inRound)
+
+  command close(result OfferOutcome)
+    if outcome != OfferOutcome.pending
+      return
+    closed(result: result)
+
+  @title("Offered to a unit until {by}")
+  event opened(to Unit.Id, by timestamp, inRound int)
+    unit = to
+    until = by
+    round = inRound
+    outcome = OfferOutcome.pending
+
+  @title("The offer is {result}")
+  event closed(result OfferOutcome)
+    outcome = result

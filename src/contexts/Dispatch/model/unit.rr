@@ -234,6 +234,8 @@ actor Unit
   ## A job assigned by a dispatcher and confirmed by the driver
   @when(available)
   command take(jobId Job.Id)
+    if offer != none && offer != jobId
+      [offer].unitTookAnother(unitId: id)
     tookJob(jobId: jobId)
 
   ## The job is over: the unit is free, or off duty if its balance fell
@@ -316,6 +318,9 @@ actor Unit
   error notEnlisted
   @title("Your balance is below the limit: top it up to go on duty")
   error lowBalance
+  ## A job offers only to the unit that has its offer, and a unit's offer
+  ## goes when it takes another job
+  @invariant
   @title("The offer is gone")
   error noSuchOffer
   @title("The unit has another offer")

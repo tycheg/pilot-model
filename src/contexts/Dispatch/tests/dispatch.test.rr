@@ -403,7 +403,7 @@ test "Only the unit offered the job takes it"
   when
     [emmaJob].Accept().as(james)
   then
-    error(forbidden())
+    error(notOffered())
 
 test "No unit found, the robot asks again in a minute"
   given

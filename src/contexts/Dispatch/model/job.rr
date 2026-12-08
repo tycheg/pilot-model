@@ -75,7 +75,8 @@ value JobEvent
 
 ## A job: a booked ride as dispatch sees it. A ride for now looks for a unit
 ## at once; one booked ahead waits until 20 minutes before the pickup. The
-## robot (Matching) finds a unit, which has 31 seconds for the offer; a
+## robot (Matching) finds a unit, which has 31 seconds for the offer (an
+## inner entity, Job.Offer); a
 ## dispatcher may also assign a unit, and its driver confirms. A unit
 ## assigned ahead is reminded 15 minutes before the pickup and loses the job
 ## unconfirmed 10 minutes before it. A job no unit took by its expected time,
@@ -103,10 +104,12 @@ aggregate Job
   rideSeconds int
   unit Unit.Id?
   unitLabel string
-  offeredTo Unit.Id?
-  declined set<Unit.Id>
-  ## The units that let an offer lapse: skipped until no other unit is found
-  lapsed set<Unit.Id>
+  ## The offer the job waits on
+  offer Offer.Id?
+  ## The robot's round: it starts again when no unit is found
+  round int
+  ## The units that did not confirm the job a dispatcher assigned them
+  unconfirmed set<Unit.Id>
   remindAt timestamp
   confirmBy timestamp
   timing JobTiming
@@ -123,7 +126,6 @@ aggregate Job
   group(waiting, [scheduled, searching, offered, assigned])
   timeout(scheduled, at: pickupAt - 20m, go: searching)
   timeout(searching, every: 1m, run: match())
-  timeout(offered, after: 31s, run: offerExpired())
   timeout(assigned, at: remindAt, run: remind())
   timeout(assigned, at: confirmBy, run: unconfirmed())
   timeout(waiting, at: expectedAt, run: late())
@@ -184,9 +186,6 @@ aggregate Job
   ## Ask the robot for a unit near the pickup, the units that let the job
   ## go aside
   command match()
-    let skipped = declined
-    for u in lapsed
-      skipped = skipped.with(u)
     Matching.findDriver(
       jobId: id,
       near: near,
@@ -194,8 +193,36 @@ aggregate Job
       lon: pickupLon,
       rideSeconds: rideSeconds,
       inClass: classCode,
-      exclude: skipped,
+      exclude: skipped(),
     )
+
+  ## The units the robot leaves out: those that declined the job or did not
+  ## confirm it, and those that let an offer lapse in this round
+  rule skipped() set<Unit.Id>
+    let out = refused()
+    for o in [Offer]
+      let u = o.unit
+      if o.outcome == OfferOutcome.lapsed && o.round == round && u != none
+        out = out.with(u)
+    return out
+
+  ## The units that declined the job or did not confirm it
+  rule refused() set<Unit.Id>
+    let out = unconfirmed
+    for o in [Offer]
+      let u = o.unit
+      if o.outcome == OfferOutcome.declined && u != none
+        out = out.with(u)
+    return out
+
+  ## The open offer goes: the job looks for a unit again unless it has one
+  command dropOffer(result OfferOutcome)
+    let o = [offer]
+    if o == none
+      return
+    [offer]?.close(result: result)
+    if result != OfferOutcome.taken
+      [o.unit]?.withdraw(jobId: id)
 
   @when(scheduled, searching, offered, assigned, confirmed, arrived)
   command close()
@@ -203,20 +230,23 @@ aggregate Job
       [unit]?.release()
     else
       [unit]?.unreserve(jobId: id)
-    [offeredTo]?.withdraw(jobId: id)
+    dropOffer(result: OfferOutcome.withdrawn)
     closed()
 
   ## The robot found a unit: it gets the offer for 31 seconds
   @when(searching)
   @title("Offer the job to {unitId}")
   command(matching) DriverFound(unitId Unit.Id)
-    if unitId in declined
+    if unitId in refused()
       alreadyDeclined()
       return
     [unitId].offerJob(jobId: id, until: now + 31s)
     if hasErrors
       return
-    offered(to: unitId, until: now + 31s)
+    let o = new Offer.Id
+    [o].open(to: unitId, by: now + 31s, inRound: round)
+    schedule(at: now + 31s, run: offerExpired(offerId: o))
+    offered(offerId: o, to: unitId, until: now + 31s)
 
   ## The robot found no unit: it asks again in a minute, the units that let
   ## an offer lapse too
@@ -228,30 +258,48 @@ aggregate Job
   ## The driver takes the offer: the job is theirs, confirmed
   @when(offered)
   @title("Take the job")
-  command(offeredTo) Accept()
-    if offeredTo == none
+  command(Unit) Accept()
+    let o = [offer]
+    if o == none || o.unit != me
+      notOffered()
       return
-    [offeredTo].accept(jobId: id)
+    [me].accept(jobId: id)
 
   ## The unit took the job it was offered
   command takenBy(unitId Unit.Id, unitName string, unitCallSign string)
+    dropOffer(result: OfferOutcome.taken)
     accepted(unitId: unitId, unitName: unitName, unitCallSign: unitCallSign)
 
   ## The driver lets the offer go: the robot looks for another unit
   @when(offered)
   @title("Decline the job")
-  command(offeredTo) Decline()
-    if offeredTo == none
+  command(Unit) Decline()
+    let o = [offer]
+    if o == none || o.unit != me
+      notOffered()
       return
-    [offeredTo].withdraw(jobId: id)
-    offerDeclined(by: offeredTo)
+    dropOffer(result: OfferOutcome.declined)
+    offerDeclined(by: me)
 
-  ## The offer was not answered in time
-  command offerExpired()
-    if offeredTo == none
+  ## An offer's 31 seconds are up: if the job still waits on it, it lapses
+  command offerExpired(offerId Offer.Id)
+    let o = [offer]
+    if offer != offerId || o == none
       return
-    [offeredTo].withdraw(jobId: id)
-    offerTimedOut(of: offeredTo)
+    let u = o.unit
+    if u == none
+      return
+    dropOffer(result: OfferOutcome.lapsed)
+    offerTimedOut(of: u)
+
+  ## The unit took another job: its offer of this one is withdrawn, in the
+  ## same unit of work
+  command unitTookAnother(unitId Unit.Id)
+    let o = [offer]
+    if o == none || o.unit != unitId
+      return
+    [offer]?.close(result: OfferOutcome.withdrawn)
+    offerWithdrawn(of: unitId)
 
   ## A dispatcher assigns a unit; its driver confirms. A ride for now is
   ## confirmed in 31 seconds; one ahead by 10 minutes before the pickup,
@@ -267,7 +315,7 @@ aggregate Job
     if !ahead && u.state != UnitState.available
       unitNotAvailable()
       return
-    [offeredTo]?.withdraw(jobId: id)
+    dropOffer(result: OfferOutcome.withdrawn)
     [unitId].reserve(jobId: id, pickupTime: pickupAt)
     if ahead && pickupAt - 15m > now
       assigned(
@@ -364,38 +412,41 @@ aggregate Job
     status = first
 
   @title("Offered to a unit until {until}")
-  event offered(to Unit.Id, until timestamp)
-    offeredTo = to
+  event offered(offerId Offer.Id, to Unit.Id, until timestamp)
+    offer = offerId
     status = offered
 
   @title("No unit found")
   event noUnitFound()
-    lapsed = []
+    round = round + 1
 
   @title("The driver took the job")
   event accepted(unitId Unit.Id, unitName string, unitCallSign string)
     unit = unitId
     unitLabel = unitCallSign + " " + unitName
-    offeredTo = none
+    offer = none
     status = confirmed
 
   @title("The driver declined the job")
   event offerDeclined(by Unit.Id)
-    declined = declined.with(by)
-    offeredTo = none
+    offer = none
     status = searching
 
   @title("The offer was not answered in time")
   event offerTimedOut(of Unit.Id)
-    lapsed = lapsed.with(of)
-    offeredTo = none
+    offer = none
+    status = searching
+
+  @title("The driver took another job: the offer is withdrawn")
+  event offerWithdrawn(of Unit.Id)
+    offer = none
     status = searching
 
   @title("Assigned to {unitCallSign} {unitName}")
   event assigned(unitId Unit.Id, unitName string, unitCallSign string, remind timestamp, deadline timestamp)
     unit = unitId
     unitLabel = unitCallSign + " " + unitName
-    offeredTo = none
+    offer = none
     remindAt = remind
     confirmBy = deadline
     status = assigned
@@ -406,7 +457,7 @@ aggregate Job
 
   @title("The driver did not confirm in time")
   event unassigned(by Unit.Id)
-    declined = declined.with(by)
+    unconfirmed = unconfirmed.with(by)
     unit = none
     unitLabel = ""
     status = searching
@@ -430,7 +481,7 @@ aggregate Job
 
   @title("Closed")
   event closed()
-    offeredTo = none
+    offer = none
     status = cancelled
 
   @title("Please confirm the ride from {pickup} at {pickupTime}")
@@ -442,6 +493,8 @@ aggregate Job
   error unitNotAvailable
   @title("The unit has already declined this job")
   error alreadyDeclined
+  @title("The job is not offered to you")
+  error notOffered
   @title("The job is not found")
   error notFound
 
