@@ -19,6 +19,9 @@ aggregate RideNotice
   command driverOnWay(driverName string)
     tell(title: "Your driver is on the way", text: "{driverName} is coming to {pickup}.")
 
+  command driverNear()
+    tell(title: "Your driver is approaching", text: "Your driver is about a kilometer from {pickup}.")
+
   command driverHere()
     tell(title: "Your driver is here", text: "Your driver is waiting at {pickup}.")
 

@@ -32,6 +32,8 @@ value Trip
   carFound bool
   carLat float
   carLon float
+  ## Which way the car goes, 0 to 360 degrees from north: the map turns it
+  carHeading float
   minutes int?
   pickupAt timestamp?
   reason string
@@ -109,6 +111,7 @@ aggregate Ride
       carFound: false,
       carLat: 0.0,
       carLon: 0.0,
+      carHeading: 0.0,
       minutes: none,
       pickupAt: none,
       reason: "",
@@ -151,6 +154,7 @@ aggregate Ride
       carFound: at.found,
       carLat: at.lat,
       carLon: at.lon,
+      carHeading: at.heading,
       minutes: minutes,
       pickupAt: r?.pickupAt,
       reason: r?.reason ?? "",

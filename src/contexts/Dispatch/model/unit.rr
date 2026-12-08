@@ -30,12 +30,14 @@ value UnitSpot
   state UnitState
   lat float
   lon float
+  heading float
 
 ## Where a unit is, for the rider of its job; found is false for no unit
 value UnitPoint
   found bool
   lat float
   lon float
+  heading float
 
 ## How far the nearest available unit of a class is from a point, in
 ## minutes; found is false without one near
@@ -117,6 +119,9 @@ actor Unit
   lon float
   cell H3.Cell?
   locatedAt timestamp
+  ## Which way the car goes, 0 to 360 degrees from north: the bearing
+  ## (Earth) from its previous position, kept while it stands
+  heading float
 
   machine(state, [
     offline: [available],
@@ -185,7 +190,11 @@ actor Unit
     if atLat < -90.0 || atLat > 90.0 || atLon < -180.0 || atLon > 180.0
       badPosition()
       return
-    located(atLat: atLat, atLon: atLon, at: now, here: H3.cell(lat: atLat, lon: atLon, res: 9))
+    let towards = heading
+    if Earth.distanceKm(lat1: lat, lon1: lon, lat2: atLat, lon2: atLon) >= 0.01
+      towards = Earth.bearing(lat1: lat, lon1: lon, lat2: atLat, lon2: atLon)
+    located(atLat: atLat, atLon: atLon, at: now, here: H3.cell(lat: atLat, lon: atLon, res: 9), towards: towards)
+    [job]?.unitAt(atLat: atLat, atLon: atLon)
 
   ## A job is offered: the driver has until the time to take it
   @when(available)
@@ -296,11 +305,12 @@ actor Unit
   event equipped(inClass string)
     vehicleClass = inClass
 
-  event located(atLat float, atLon float, at timestamp, here H3.Cell)
+  event located(atLat float, atLon float, at timestamp, here H3.Cell, towards float)
     lat = atLat
     lon = atLon
     locatedAt = at
     cell = here
+    heading = towards
 
   event jobOffered(jobId Job.Id, until timestamp)
     offer = jobId
@@ -366,7 +376,7 @@ actor Unit
       .filter(state: states)
       .sort(callSign)
       .page(pageReq)
-      .select(UnitSpot(unitId: id, label: callSign + " " + name, state: state, lat: lat, lon: lon))
+      .select(UnitSpot(unitId: id, label: callSign + " " + name, state: state, lat: lat, lon: lon, heading: heading))
 
   ## The units, by call sign, with their counts by state
   @sorts(callSign: [callSign], callSignDesc: [desc(callSign)], name: [name], nameDesc: [desc(name)], state: [state, callSign], stateDesc: [desc(state), desc(callSign)])
@@ -393,8 +403,8 @@ actor Unit
   query pointOf(unitId Unit.Id?) UnitPoint
     let u = [unitId]
     if u == none
-      return UnitPoint(found: false, lat: 0.0, lon: 0.0)
-    return UnitPoint(found: true, lat: u.lat, lon: u.lon)
+      return UnitPoint(found: false, lat: 0.0, lon: 0.0, heading: 0.0)
+    return UnitPoint(found: true, lat: u.lat, lon: u.lon, heading: u.heading)
 
   ## How many minutes the nearest available unit of a class is from a point,
   ## by grid steps of resolution 9 (about 300 m each at 30 km/h, at least

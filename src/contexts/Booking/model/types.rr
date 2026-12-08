@@ -87,6 +87,7 @@ value CarPoint
   found bool
   lat float
   lon float
+  heading float
 
 ## How many minutes the nearest free car of a class is from a point; found
 ## is false without one near

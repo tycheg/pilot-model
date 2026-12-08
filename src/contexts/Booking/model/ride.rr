@@ -254,6 +254,11 @@ aggregate Ride
     driverRemoved()
 
   @when(assigned)
+  command approach()
+    ## The car is about a kilometer from the pickup
+    if status == RideStatus.assigned
+      driverApproaching()
+
   command arrive()
     driverArrived()
 
@@ -365,6 +370,9 @@ aggregate Ride
     driver = ""
     unit = none
     status = booked
+
+  @title("The driver is about a kilometer away")
+  event driverApproaching()
 
   @title("The driver arrived")
   event driverArrived()

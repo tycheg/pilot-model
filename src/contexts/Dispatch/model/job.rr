@@ -49,6 +49,17 @@ value JobBrief
   fare decimal
   pickupAt timestamp?
 
+## A ride whose driven distance is well over its route's, for the office
+## to review: a padded ride, or the ground of a rider's complaint
+value DetourRow
+  jobId Job.Id
+  pickup string
+  dropoff string
+  unit string
+  routeKm float
+  drivenKm float
+  bookedAt timestamp
+
 ## A job that waits for a unit, for the robot
 value WaitingJob
   jobId Job.Id
@@ -72,6 +83,11 @@ value JobEvent
   text string
   at timestamp
   args map<string, string>
+
+## The job arrives by itself when its unit is within 100 meters of the
+## pickup, so the driver need not tap Arrive (Arrive stays for poor GPS).
+## Rolled out to the tenant lonestar first, then to everyone
+feature autoArrival(since: date"2026-12-08")
 
 ## A job: a booked ride as dispatch sees it. A ride for now looks for a unit
 ## at once; one booked ahead waits until 20 minutes before the pickup. The
@@ -102,6 +118,17 @@ aggregate Job
   pickupLat float
   pickupLon float
   rideSeconds int
+  ## The route's length (Routing) and what the car drove with the rider,
+  ## summed position by position (Earth)
+  routeKm float
+  drivenKm float
+  lastLat float?
+  lastLon float?
+  ## The rider heard the car is about a kilometer away
+  approached bool
+  ## The driven distance is well over the route's; the office reviewed it
+  detour bool
+  detourReviewed bool
   unit Unit.Id?
   unitLabel string
   ## The offer the job waits on
@@ -141,6 +168,7 @@ aggregate Job
   index byPickupAt(pickupAt)
   index byStatusPickupAt(status, pickupAt)
   index byStatusNear(status, near)
+  index byDetourReviewedBookedAt(detour, detourReviewed, desc(bookedAt))
 
   ## A ride is booked: for now, or ahead when the pickup is over 20 minutes
   ## away
@@ -154,6 +182,7 @@ aggregate Job
     lat float,
     lon float,
     seconds int,
+    meters int,
   )
     let isAhead = pickupTime > at + 20m
     let expected = at + 10m
@@ -178,6 +207,7 @@ aggregate Job
       atLat: lat,
       atLon: lon,
       rideTime: seconds,
+      routeLength: float(meters) / 1000.0,
       first: first,
       firstTiming: firstTiming,
       arrival: arrival,
@@ -370,12 +400,43 @@ aggregate Job
   command(unit) PickUp()
     pickedUp()
 
-  ## The ride is over
+  ## The ride is over: a driven distance over the route's by more than a
+  ## third and a kilometer goes to the office's review
   @when(onBoard)
   @title("Complete the job")
   command(unit) Complete()
     [unit]?.release()
     completed()
+    if routeKm > 0.0 && drivenKm > routeKm * 1.3 && drivenKm - routeKm > 1.0
+      detourFound(driven: drivenKm, planned: routeKm)
+
+  ## Where the job's unit is now: about a kilometer from the pickup the
+  ## rider hears the car is approaching, and within 100 meters the job
+  ## arrives (autoArrival); with the rider on board, the distance driven
+  ## grows
+  command unitAt(atLat float, atLon float)
+    let toPickup = Earth.distanceKm(lat1: atLat, lon1: atLon, lat2: pickupLat, lon2: pickupLon)
+    if status == JobStatus.confirmed && !approached && toPickup <= 1.0
+      approaching()
+    if autoArrival
+      if status == JobStatus.confirmed && toPickup <= 0.1
+        arrived()
+    if status == JobStatus.onBoard
+      let km = float(0)
+      let fromLat = lastLat
+      let fromLon = lastLon
+      if fromLat != none && fromLon != none
+        km = Earth.distanceKm(lat1: fromLat, lon1: fromLon, lat2: atLat, lon2: atLon)
+      drove(atLat: atLat, atLon: atLon, km: km)
+
+  ## The office looked into a detour
+  @when(completed)
+  @title("Mark the detour reviewed")
+  command(Staff, admin) ReviewDetour()
+    if !detour
+      noDetour()
+      return
+    detourClosed()
 
   @title("Opened: {inClass} from {pickupLabel} to {dropoffLabel}")
   event opened(
@@ -391,6 +452,7 @@ aggregate Job
     atLat float,
     atLon float,
     rideTime int,
+    routeLength float,
     first JobStatus,
     firstTiming JobTiming,
     arrival timestamp,
@@ -408,6 +470,7 @@ aggregate Job
     pickupLat = atLat
     pickupLon = atLon
     rideSeconds = rideTime
+    routeKm = routeLength
     timing = firstTiming
     status = first
 
@@ -475,6 +538,23 @@ aggregate Job
   event pickedUp()
     status = onBoard
 
+  @title("The car is about a kilometer from the pickup")
+  event approaching()
+    approached = true
+
+  event drove(atLat float, atLon float, km float)
+    lastLat = atLat
+    lastLon = atLon
+    drivenKm = drivenKm + km
+
+  @title("Driven {driven} km for a route of {planned} km: a review")
+  event detourFound(driven float, planned float)
+    detour = true
+
+  @title("The detour is reviewed")
+  event detourClosed()
+    detourReviewed = true
+
   @title("Completed")
   event completed()
     status = completed
@@ -495,6 +575,8 @@ aggregate Job
   error alreadyDeclined
   @title("The job is not offered to you")
   error notOffered
+  @title("The ride has no detour to review")
+  error noDetour
   @title("The job is not found")
   error notFound
 
@@ -537,6 +619,22 @@ aggregate Job
       pickupAt: j.pickupAt,
       timing: j.timing,
     )
+
+  ## The rides with a detour the office has yet to review, newest first
+  query(Staff, admin) Detours(pageReq PageRequest) page<DetourRow>
+    return [Job]
+      .where(detour == true && detourReviewed == false)
+      .sort(desc(bookedAt))
+      .page(pageReq)
+      .select(DetourRow(
+        jobId: id,
+        pickup: pickup,
+        dropoff: dropoff,
+        unit: unitLabel,
+        routeKm: routeKm,
+        drivenKm: drivenKm,
+        bookedAt: bookedAt,
+      ))
 
   ## The H3 cell of a job's pickup; none for no job
   ## The jobs that wait for a unit within some grid steps of a cell, for

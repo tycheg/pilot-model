@@ -41,6 +41,7 @@ app(Auth.User, Organization.Employee, admin) Office
     Fares
     Board
     DispatchMap
+    Detours
     Units
     Rides
     Riders

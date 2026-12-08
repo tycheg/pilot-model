@@ -2,6 +2,8 @@
 # The German translation (RFC §22.11): the texts the apps show.
 
 texts de
+  Dispatch.Detours "Umwege"
+  Dispatch.Detours:Job.ReviewDetour "Geprüft"
   Dispatch.Board "Dispositionstafel"
   Dispatch.Board:Job.Assign "Zuweisen"
   Dispatch.DispatchMap "Dispositionskarte"

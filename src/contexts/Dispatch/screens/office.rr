@@ -53,3 +53,18 @@ screen JobCard(jobId Job.Id)
   Timeline(Job.History, live: true)
     text
     at
+
+## The rides whose driven distance is well over their route's: padded
+## rides, or the ground of a rider's complaint
+@title("Detours")
+screen Detours
+  Table(Job.Detours, live: true, onOpen: JobCard)
+    Columns
+      bookedAt
+      pickup
+      dropoff
+      unit
+      routeKm
+      drivenKm
+    RowActions
+      Button(Job.ReviewDetour, label: "Reviewed")

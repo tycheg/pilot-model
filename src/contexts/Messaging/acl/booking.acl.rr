@@ -21,6 +21,9 @@ acl Booking
   on Booking.Ride.driverAssigned
     [RideNotice.Id(id)]?.driverOnWay(driverName: name)
 
+  on Booking.Ride.driverApproaching
+    [RideNotice.Id(id)]?.driverNear()
+
   on Booking.Ride.driverArrived
     [RideNotice.Id(id)]?.driverHere()
 

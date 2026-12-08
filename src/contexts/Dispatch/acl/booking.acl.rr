@@ -14,6 +14,7 @@ acl Booking
       lat: from.lat,
       lon: from.lon,
       seconds: duration,
+      meters: length,
     )
 
   ## The ride is cancelled: the job closes and frees its unit
