@@ -1,6 +1,5 @@
 # contexts/Telephony
 # The call center (stage T5): calls to the company's lines answered by the
-# IVR — a rider without a driver yet cancels the ride, a rider with one
-# talks to the driver, a driver calls the rider — and queued for agents;
-# the agents' desks with their softphones, conferences with a rider and a
-# driver, recordings. The PBX (FreeSWITCH) is the external system Pbx.
+# IVR — a rider whose ride has no driver yet may cancel it — and queued
+# for agents; the agents' desks with their softphones. The PBX
+# (FreeSWITCH) is the external system Pbx.

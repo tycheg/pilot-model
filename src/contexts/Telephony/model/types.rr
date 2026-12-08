@@ -13,29 +13,23 @@ enum Direction
   incoming
   outgoing
 
-## The menu a caller hears: plain (the greeting, then the queue), a rider
-## whose ride has no driver yet (cancel it), a rider whose ride has one
-## (talk to the driver), a driver with a ride (call the rider)
+## The menu a caller hears: plain (the greeting, then the queue), or a
+## rider whose ride has no driver yet (cancel it)
 enum Menu
   plain
   cancelRide
-  callDriver
-  callRider
 
-## What an outgoing call from the apps is for: an agent, the ride's driver,
-## the ride's rider, a callback of a short call
+## What an outgoing call is for: an agent, or a callback of a short call
 enum Purpose
   office
-  toDriver
-  toRider
   callback
 
 ## A ride of Booking, as the call center refers to it: the same uuid
 aggregate Ride
   id uuid
 
-## Who is calling and what about, from Riders, Booking, Drivers and
-## Dispatch: the menu follows from the ride
+## Who is calling and what about, from Riders, Booking and Drivers: the
+## menu follows from the ride
 value Caller
   party Party
   rider Rider.Id?
@@ -44,8 +38,7 @@ value Caller
   ride Ride.Id?
   menu Menu
 
-## The other party of a ride: who a caller is connected to, and the phone
-## to dial; empty when there is none
+## A rider or a driver and the phone to dial; empty when there is none
 value Peer
   party Party
   name string
@@ -64,11 +57,3 @@ value CallerRide
   ride Ride.Id?
   booked bool
   riderName string
-
-## A ride's driver, as Dispatch knows it: none before one is assigned
-value RideDriver
-  driver Driver.Id?
-
-## A driver's ride now or the one they have yet to confirm
-value DriverRide
-  ride Ride.Id?

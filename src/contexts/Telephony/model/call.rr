@@ -4,15 +4,10 @@ enum CallStatus
   incoming
   riderMenu
   confirmCancel
-  withDriverMenu
-  driverMenu
   calling
   queued
   offered
   withAgent
-  connecting
-  dialingPeer
-  direct
   ending
   ended
 
@@ -62,9 +57,9 @@ value CallBrief
 
 ## A party's call: an incoming call to a line or an outgoing one — from the
 ## apps, an agent's or the callback of a short call — while it is in the
-## IVR, waits in the queue, rings at an agent, talks to one, or connects a
-## rider and a driver directly. The menus follow from the caller's ride; a
-## call waits in the queue of the call center until an agent takes it.
+## IVR, waits in the queue, rings at an agent and talks to one. The menu
+## follows from the caller's ride; a call waits in the queue of the call
+## center until an agent takes it.
 aggregate Call
   id string
   status CallStatus
@@ -83,11 +78,8 @@ aggregate Call
   callerId string
   greeting string
   callBack bool
-  ## The caller's channel, and the other party's of a direct call
+  ## The caller's channel
   channel Channel.Id?
-  peer Channel.Id?
-  peerName string
-  @personal peerPhone string?
   agent Agent.Id?
   agentName string
   ## Where an agent sent the call back: to another agent or a queue
@@ -104,42 +96,19 @@ aggregate Call
     incoming: [queued, ended],
     riderMenu: [confirmCancel, queued, ended],
     confirmCancel: [ending, queued, ended],
-    withDriverMenu: [connecting, queued, ended],
-    driverMenu: [connecting, queued, ended],
-    calling: [riderMenu, withDriverMenu, driverMenu, queued, connecting, ended],
+    calling: [riderMenu, queued, ended],
     queued: [offered, ended],
     offered: [withAgent, queued, ended],
-    withAgent: [queued, direct, ended],
-    connecting: [dialingPeer, ending, ended],
-    dialingPeer: [direct, ending, ended],
-    direct: [ended],
+    withAgent: [queued, ended],
     ending: [ended],
-  ], start: [incoming, riderMenu, withDriverMenu, driverMenu, calling, withAgent])
-  group(menus, [riderMenu, confirmCancel, withDriverMenu, driverMenu])
-  group(live, [
-    incoming,
-    riderMenu,
-    confirmCancel,
-    withDriverMenu,
-    driverMenu,
-    calling,
-    queued,
-    offered,
-    withAgent,
-    connecting,
-    dialingPeer,
-    direct,
-    ending,
-  ])
+  ], start: [incoming, riderMenu, calling, withAgent])
+  group(menus, [riderMenu, confirmCancel])
+  group(live, [incoming, riderMenu, confirmCancel, calling, queued, offered, withAgent, ending])
   timeout(incoming, after: 30s, run: unanswered())
   timeout(riderMenu, after: 16s, run: toQueue())
   timeout(confirmCancel, after: 30s, run: toQueue())
-  timeout(withDriverMenu, after: 35s, run: toQueue())
-  timeout(driverMenu, after: 25s, run: toQueue())
   timeout(calling, after: 30s, run: unanswered())
   timeout(queued, every: 30s, run: remind())
-  timeout(connecting, after: 15s, run: unreachable())
-  timeout(dialingPeer, after: 25s, run: unanswered())
   timeout(ending, after: 2s, run: finish())
 
   on enter(queued)
@@ -159,17 +128,10 @@ aggregate Call
 
   ## A call came to a line: answered, then the menu its caller's ride gives,
   ## or the queue
-  command arrive(channelId Channel.Id, @personal from string?, dialed LineOfNumber, who Caller, otherName string)
+  command arrive(channelId Channel.Id, @personal from string?, dialed LineOfNumber, who Caller)
     let first = CallStatus.incoming
-    match who.menu
-      cancelRide
-        first = CallStatus.riderMenu
-      callDriver
-        first = CallStatus.withDriverMenu
-      callRider
-        first = CallStatus.driverMenu
-      plain
-        first = CallStatus.incoming
+    if who.menu == Menu.cancelRide
+      first = CallStatus.riderMenu
     arrived(
       channelId: channelId,
       from: from,
@@ -178,7 +140,6 @@ aggregate Call
       first: first,
       way: Direction.incoming,
       why: Purpose.office,
-      otherNamed: otherName,
       at: now,
     )
     Pbx.answer(channelId: channelId)
@@ -186,17 +147,12 @@ aggregate Call
   ## The caller answered: the greeting or the menu
   command answered(channelId Channel.Id)
     if channelId != channel
-      peerAnswered(channelId: channelId)
       return
     match status
-      incoming
-        welcome()
-      riderMenu, withDriverMenu, driverMenu
+      incoming, riderMenu
         welcome()
       calling
         match purpose
-          toDriver, toRider
-            connect(otherName: peerName, otherPhone: peerPhone)
           callback
             Pbx.play(channelId: channelId, prompts: [greeting], music: true)
             toQueue()
@@ -204,7 +160,7 @@ aggregate Call
             atOffice()
             welcome()
       withAgent
-        [agent]?.partyAnswered(callId: id, channelId: channelId, who: label())
+        [agent]?.partyAnswered(callId: id)
       else
         return
     callerAnswered()
@@ -212,17 +168,8 @@ aggregate Call
   ## A call from the apps to the office reached the caller: the menu of
   ## their ride, as a call to the line
   command atOffice()
-    let next = CallStatus.incoming
-    match menu
-      cancelRide
-        next = CallStatus.riderMenu
-      callDriver
-        next = CallStatus.withDriverMenu
-      callRider
-        next = CallStatus.driverMenu
-      plain
-        next = CallStatus.incoming
-    menuChosen(next: next)
+    if menu == Menu.cancelRide
+      menuChosen(next: CallStatus.riderMenu)
 
   ## What the caller hears first: the menu their ride gives, else the
   ## greeting before the queue
@@ -236,34 +183,14 @@ aggregate Call
           prompts: ["Your ride is booked. To cancel it, press 1. To talk to an operator, press any other key."],
           music: true,
         )
-      withDriverMenu
-        driverMenuPrompt()
-      driverMenu
-        Pbx.play(
-          channelId: channel,
-          prompts: ["To call your rider, press 2. Stay on the line for an operator."],
-          music: true,
-        )
       incoming, calling
         Pbx.play(channelId: channel, prompts: [greeting], music: true)
         toQueue()
       else
         return
 
-  command driverMenuPrompt()
-    if channel == none
-      return
-    Pbx.play(
-      channelId: channel,
-      prompts: [
-        "Your driver " + peerName + " is on the way.",
-        "To hear this again, press 1. To talk to your driver, press 2. To talk to an operator, press 3.",
-      ],
-      music: true,
-    )
-
   ## The caller pressed a key in a menu
-  command pressed(channelId Channel.Id, digit string, who Caller, otherName string, @personal otherPhone string?)
+  command pressed(channelId Channel.Id, digit string, who Caller)
     if channelId != channel
       return
     match status
@@ -284,63 +211,25 @@ aggregate Call
           closing(why: "Cancelled the ride by phone")
         else
           toQueue()
-      withDriverMenu
-        if digit == "1"
-          driverMenuPrompt()
-        if digit == "2"
-          connect(otherName: otherName, otherPhone: otherPhone)
-        if digit == "3"
-          toQueue()
-      driverMenu
-        if digit == "2"
-          connect(otherName: otherName, otherPhone: otherPhone)
       else
         return
 
-  ## Call the other party of the ride into the call's own conference
-  command connect(otherName string, @personal otherPhone string?)
-    if otherPhone == none || otherPhone == "" || channel == none
-      toQueue()
-      return
-    let who = "your driver"
-    if party == Party.driver
-      who = "your rider"
-    Pbx.play(channelId: channel, prompts: ["Connecting you to " + who + "."], music: true)
-    Pbx.dial(callId: id, phone: otherPhone, callerId: callerId, conference: room())
-    connecting(otherName: otherName, otherPhone: otherPhone)
-
-  ## A channel the call asked for is open: the other party being dialed, or
-  ## the party itself for a call from the apps or an agent
+  ## A channel the call asked for is open: the party of a call from the
+  ## apps or an agent
   command channelOpened(channelId Channel.Id)
-    if status == CallStatus.connecting
-      peerDialed(channelId: channelId)
-      return
     if channel == none
       partyDialed(channelId: channelId)
 
-  ## The other party answered: the caller joins them in the conference
-  command peerAnswered(channelId Channel.Id)
-    if status == CallStatus.dialingPeer && channelId == peer && channel != none
-      Pbx.transfer(channelId: channel, conference: room())
-
-  ## A channel is in a conference: the caller with the other party, or the
-  ## caller at the agent's desk
-  command joined(channelId Channel.Id, room string)
-    if status == CallStatus.dialingPeer && channelId == channel
-      Pbx.stopPlaying(channelId: channelId)
-      talking(at: now)
-      return
+  ## The caller is in the agent's conference
+  command joined(channelId Channel.Id)
     if status == CallStatus.offered && channelId == channel
       withAgent(at: now)
-      [agent]?.partyJoined(callId: id, channelId: channelId, who: label())
-      return
-    if status == CallStatus.direct && channelId == channel
-      [agent]?.handedOver(callId: id)
+      [agent]?.partyJoined(callId: id)
 
   ## A channel of the call hung up
   command hungUp(channelId Channel.Id, busy bool)
     match status
-      incoming, riderMenu, confirmCancel, withDriverMenu, driverMenu, calling, ending
+      incoming, riderMenu, confirmCancel, calling, ending
         end(why: "The caller hung up", left: channelId)
       queued
         callBackIfShort()
@@ -355,14 +244,6 @@ aggregate Call
         if busy
           why = "The number is busy"
         [agent]?.partyLeft(callId: id, why: why)
-        end(why: "The conversation ended", left: channelId)
-      connecting, dialingPeer
-        if channelId == peer
-          unreachable()
-        else
-          end(why: "The caller hung up", left: channelId)
-      direct
-        [agent]?.partyLeft(callId: id, why: "")
         end(why: "The conversation ended", left: channelId)
       ended
         return
@@ -434,24 +315,6 @@ aggregate Call
       Pbx.play(channelId: channel, prompts: ["Please hold, we are passing your call on."], music: true)
     redirected(forAgent: forAgent, forQueue: forQueue, at: now)
 
-  ## The agent leaves this call's party talking to the first party: both go
-  ## to the first call's conference, and this call ends there
-  @when(withAgent)
-  command handTo(callId Call.Id)
-    if channel == none
-      return
-    [callId].handedOff(peerChannel: channel, otherName: name)
-    Pbx.move(channelId: channel, toConference: "call-" + string(callId))
-    ended(why: "Left talking to the other party", at: now, onLine: line, talked: true)
-
-  ## The agent left this caller talking to another party of the conference
-  @when(withAgent)
-  command handedOff(peerChannel Channel.Id, otherName string)
-    if channel != none
-      Pbx.move(channelId: channel, toConference: room())
-    [peerChannel].moveTo(callId: id)
-    handed(peerChannel: peerChannel, otherName: otherName, at: now)
-
   ## The agent holds the party: they hear nothing and are not heard
   command hold(agentId Agent.Id)
     if status != CallStatus.withAgent || agent != agentId || channel == none
@@ -506,22 +369,13 @@ aggregate Call
       lineNumber: lineNumber,
       lineGreeting: lineGreeting,
       why: Purpose.callback,
-      peerNamed: "",
-      peerAt: none,
       at: now,
     )
     Pbx.ring(callId: id, phone: toPhone, callerId: lineNumber)
 
   ## A rider or a driver asked from the app to be called: then connected to
-  ## an agent, or to the other party of their ride
-  command ringFromApp(
-    who Caller,
-    @personal toPhone string?,
-    dialed LineOfNumber,
-    why Purpose,
-    otherName string,
-    @personal otherPhone string?,
-  )
+  ## an agent
+  command ringFromApp(who Caller, @personal toPhone string?, dialed LineOfNumber)
     rang(
       kind: who.party,
       toPhone: toPhone,
@@ -529,9 +383,7 @@ aggregate Call
       onLine: dialed.lineId,
       lineNumber: dialed.number,
       lineGreeting: dialed.greeting,
-      why: why,
-      peerNamed: otherName,
-      peerAt: otherPhone,
+      why: Purpose.office,
       at: now,
     )
     callerKnown(who: who)
@@ -541,8 +393,6 @@ aggregate Call
   @title("Could not dial: {cause}")
   command(pbx) DialFailed(cause string)
     match status
-      connecting
-        unreachable()
       calling
         end(why: "Could not dial: " + cause, left: none)
       withAgent
@@ -556,17 +406,6 @@ aggregate Call
   command unanswered()
     end(why: "No answer", left: none)
 
-  ## The other party did not answer or hung up: the caller hears so
-  command unreachable()
-    if channel != none
-      let who = "your driver"
-      if party == Party.driver
-        who = "your rider"
-      Pbx.play(channelId: channel, prompts: ["Sorry, " + who + " cannot be reached."], music: false)
-    if peer != none
-      Pbx.hangup(channelId: peer)
-    closing(why: "The other party could not be reached")
-
   ## The last prompt was heard
   command finish()
     end(why: outcome, left: none)
@@ -579,19 +418,7 @@ aggregate Call
       [CallCenter.Id("center")].dequeue(callId: id)
     if channel != none && channel != left
       Pbx.hangup(channelId: channel)
-    if peer != none && peer != left
-      Pbx.hangup(channelId: peer)
     ended(why: why, at: now, onLine: line, talked: answeredAt != none)
-
-  ## Who is on the call, for people: the name, else the phone
-  rule label() string
-    if name != ""
-      return name
-    return phone ?? "a hidden number"
-
-  ## The conference of a direct call
-  rule room() string
-    return "call-" + string(id)
 
   event arrived(
     channelId Channel.Id,
@@ -601,11 +428,9 @@ aggregate Call
     first CallStatus,
     way Direction,
     why Purpose,
-    otherNamed string,
     at timestamp,
   )
     channel = channelId
-    peerName = otherNamed
     phone = from
     line = dialed.lineId
     lineName = dialed.name
@@ -632,8 +457,6 @@ aggregate Call
     lineNumber string,
     lineGreeting string,
     why Purpose,
-    peerNamed string,
-    @personal peerAt string?,
     at timestamp,
   )
     party = kind
@@ -643,8 +466,6 @@ aggregate Call
     callerId = lineNumber
     greeting = lineGreeting
     purpose = why
-    peerName = peerNamed
-    peerPhone = peerAt
     direction = Direction.outgoing
     status = CallStatus.calling
     startedAt = at
@@ -698,21 +519,6 @@ aggregate Call
   event cancelAsked(rideId Ride.Id)
     outcome = "Cancelled the ride by phone"
 
-  @title("Connecting to {otherName}")
-  event connecting(otherName string, @personal otherPhone string?)
-    peerName = otherName
-    peerPhone = otherPhone
-    status = CallStatus.connecting
-
-  event peerDialed(channelId Channel.Id)
-    peer = channelId
-    status = CallStatus.dialingPeer
-
-  @title("Talking to the other party")
-  event talking(at timestamp)
-    status = CallStatus.direct
-    answeredAt = at
-
   @title("In the queue")
   event queued(at timestamp)
     status = CallStatus.queued
@@ -746,12 +552,6 @@ aggregate Call
     agent = none
     agentName = ""
 
-  @title("Left talking to {otherName}")
-  event handed(peerChannel Channel.Id, otherName string, at timestamp)
-    peer = peerChannel
-    peerName = otherName
-    status = CallStatus.direct
-
   @title("{why}")
   event closing(why string)
     status = CallStatus.ending
@@ -775,9 +575,6 @@ aggregate Call
       return Caller(party: Party.unknown, name: "", menu: Menu.plain)
     let d = driverOfPhone(phone: number)
     if d.driver != none
-      let r = rideOfDriver(driver: d.driver)
-      if r.ride != none
-        return Caller(party: Party.driver, driver: d.driver, name: d.name, ride: r.ride, menu: Menu.callRider)
       return d
     let known = riderOfPhone(phone: number)
     let ridden = rideOfPhone(phone: number)
@@ -788,7 +585,7 @@ aggregate Call
       named = ridden.riderName
     if ridden.booked
       return Caller(party: Party.rider, rider: known.rider, name: named, ride: ridden.ride, menu: Menu.cancelRide)
-    return Caller(party: Party.rider, rider: known.rider, name: named, ride: ridden.ride, menu: Menu.callDriver)
+    return Caller(party: Party.rider, rider: known.rider, name: named, ride: ridden.ride, menu: Menu.plain)
 
   ## Who is on a call, as now
   query callerOfCall(callId Call.Id?) Caller
@@ -796,18 +593,6 @@ aggregate Call
     if c == none
       return Caller(party: Party.unknown, name: "", menu: Menu.plain)
     return Call.callerOf(number: c.phone ?? "")
-
-  ## The other party of the caller's ride: the driver for a rider, the
-  ## rider for a driver
-  query peerOf(who Caller) Peer
-    if who.ride == none
-      return Peer(party: Party.unknown, name: "", phone: "")
-    if who.party == Party.driver
-      return riderOfRide(ride: who.ride)
-    let d = driverOfRide(ride: who.ride)
-    if d.driver == none
-      return Peer(party: Party.unknown, name: "", phone: "")
-    return driverPhone(driver: d.driver)
 
   ## A call as a desk shows it
   query briefOf(callId Call.Id?) CallBrief

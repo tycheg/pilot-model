@@ -5,9 +5,8 @@ role pbx
 ## The PBX (FreeSWITCH). It parks a call to one of the company's lines and
 ## reports each channel's events as commands of the role pbx on Channel —
 ## parked, answered, a key pressed, in a conference, hung up. The model
-## answers, speaks prompts, dials and moves channels between conferences.
-## A conference is a name: an agent's ("agent-…") or a direct call's
-## ("call-…"). A request that opens a channel is answered with
+## answers, speaks prompts, dials and moves channels into an agent's
+## conference ("agent-…"). A request that opens a channel is answered with
 ## Channel.Originated for the call it was asked for.
 external(pbx) Pbx
   ## Answer a parked channel
@@ -30,13 +29,7 @@ external(pbx) Pbx
   request ring(callId Call.Id, @personal phone string?, callerId string)
   ## Move a parked or playing channel into a conference
   request transfer(channelId Channel.Id, conference string)
-  ## Move a channel from its conference into another
-  request move(channelId Channel.Id, toConference string)
   ## A channel in a conference hears nothing and is not heard: on hold
   request hold(channelId Channel.Id)
   ## The channel is back in the conversation
   request resume(channelId Channel.Id)
-  ## Record a conference until stopRecording; the file comes with
-  ## Recording.Saved
-  request record(recordingId Recording.Id, conference string)
-  request stopRecording(recordingId Recording.Id, conference string)

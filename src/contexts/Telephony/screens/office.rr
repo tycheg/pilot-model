@@ -1,7 +1,7 @@
 # contexts/Telephony/screens/office.rr
 
 ## The agent's desk: the softphone, the shift, the call that rings, the
-## parties of the conversation
+## party of the conversation
 @title("Phone")
 screen AgentDesk
   Softphone(Agent.MyDesk, extension: extension, desk: desk)
@@ -25,7 +25,6 @@ screen AgentDesk
       Edit(Agent.CallDriver, label: "Call a driver")
       Edit(Agent.Transfer, label: "Pass to an agent")
       Edit(Agent.ToQueue, label: "Back to the queue")
-      Button(Agent.HandOff, label: "Leave them talking")
       Edit(
         Agent.Settings(
           inQueue: inQueue,
@@ -82,26 +81,9 @@ screen CallCard(callId Call.Id)
     answeredAt
     endedAt
     outcome
-  Table(Recording.OfCall)
-    Columns
-      startedAt
-      agentName
-      seconds
-      audio(AudioPlayer)
   Timeline(Call.History, live: true)
     text
     at
-
-## The recordings of the agents' conversations
-@title("Recordings")
-screen Recordings
-  Table(Recording.Recordings)
-    Columns
-      startedAt
-      agentName
-      callName
-      seconds
-      audio(AudioPlayer)
 
 ## The agents and their desks now
 @title("Agents")

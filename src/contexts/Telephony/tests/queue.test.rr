@@ -278,27 +278,6 @@ test "The agent answers: the caller joins the agent's conference"
     Agent.MyDesk().as(e1).matches(desk: talking)
     Call.Calls().as(admin).contains(phone: strangerPhone, status: withAgent, agentName: "Ann Baker")
 
-test "The conversation is recorded"
-  given
-    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
-    [bookingsQueue].Add(
-      queueName: "Bookings",
-      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
-      takeDrivers: true,
-    ).as(admin)
-    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
-    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
-    Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(e1)
-    [ann].GoAvailable().as(e1)
-    [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
-    [inbound].Answered().as(pbx)
-    [ann].Answer().as(e1)
-  when
-    Recording.Recordings().as(admin)
-  then
-    contains(recordingId: Recording.Id("in-1@1001"))
-
 test "The agent declines: the call goes back to the queue, the agent steps away"
   given
     [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)

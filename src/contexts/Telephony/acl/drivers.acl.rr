@@ -19,7 +19,7 @@ acl Drivers
         out = out.with(DriverOption(driverId: Driver.Id(d.driverId), name: d.callSign + " " + d.name))
     return out
 
-  ## A driver's phone, for a rider who calls them or an agent who dials them
+  ## A driver's phone, for an agent who dials them
   query driverPhone(driver Driver.Id) Peer
     let d = Drivers.Driver.phoneOfDriver(driverId: Drivers.Driver.Id(driver))
     return Peer(party: Party.driver, name: d.callSign + " " + d.name, phone: d.phone)

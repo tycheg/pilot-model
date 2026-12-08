@@ -1,190 +1,13 @@
 # contexts/Telephony/tests/apps.test.rr
 # Calls the apps ask for: the rider's or the driver's phone rings, then the
-# other party of the ride or the office; a call nobody answers.
-
-test "A rider asks the app to connect them to their driver: their phone rings first"
-  given
-    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
-    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
-    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(
-      baseName: "North Lamar",
-      baseCity: "austin",
-      baseAddress: "8500 N Lamar Blvd",
-      basePoint: downtown,
-    ).as(admin)
-    [tMaria].Apply(driverName: "Maria Lopez", driverPhone: mariaPhone).as(tMaria)
-    [tMaria].SubmitLicense(
-      licenseNumber: "TX1234567",
-      licenseState: "TX",
-      licenseExpires: expires,
-      licensePhoto: licensePhoto,
-    ).as(tMaria)
-    [tMaria].SubmitIdDocument(
-      idKind: Drivers.IdKind.stateId,
-      idNumber: "S7654321",
-      idExpires: expires,
-      idPhoto: idPhoto,
-    ).as(tMaria)
-    [tMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Dispatch.Unit.Id(tMaria)].GoAvailable().as(tMaria)
-    [tEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
-    [tRide].Book(
-      riderName: "Emma Wilson",
-      riderPhone: emmaPhone,
-      pickupAddress: "Capitol",
-      dropoffAddress: "Airport",
-      vehicleClass: "economy",
-    ).as(admin)
-    [Dispatch.Job.Id(tRide)].Assign(unitId: Dispatch.Unit.Id(tMaria)).as(admin)
-    [tEmma].SignUp(riderName: "Emma Wilson", riderPhone: emmaPhone).as(tEmma)
-    Pbx.Setup(answering: [], busy: [], failing: [])
-  when
-    [new CallRequest.Id].RiderCallsDriver().as(tEmma)
-  then
-    request(Pbx.ring(phone: emmaPhone, callerId: lineNumber))
-    Call.Calls().as(admin).contains(phone: emmaPhone, status: calling, direction: outgoing)
-
-test "The rider answers: the driver is called"
-  given
-    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
-    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
-    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(
-      baseName: "North Lamar",
-      baseCity: "austin",
-      baseAddress: "8500 N Lamar Blvd",
-      basePoint: downtown,
-    ).as(admin)
-    [tMaria].Apply(driverName: "Maria Lopez", driverPhone: mariaPhone).as(tMaria)
-    [tMaria].SubmitLicense(
-      licenseNumber: "TX1234567",
-      licenseState: "TX",
-      licenseExpires: expires,
-      licensePhoto: licensePhoto,
-    ).as(tMaria)
-    [tMaria].SubmitIdDocument(
-      idKind: Drivers.IdKind.stateId,
-      idNumber: "S7654321",
-      idExpires: expires,
-      idPhoto: idPhoto,
-    ).as(tMaria)
-    [tMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Dispatch.Unit.Id(tMaria)].GoAvailable().as(tMaria)
-    [tEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
-    [tRide].Book(
-      riderName: "Emma Wilson",
-      riderPhone: emmaPhone,
-      pickupAddress: "Capitol",
-      dropoffAddress: "Airport",
-      vehicleClass: "economy",
-    ).as(admin)
-    [Dispatch.Job.Id(tRide)].Assign(unitId: Dispatch.Unit.Id(tMaria)).as(admin)
-    [tEmma].SignUp(riderName: "Emma Wilson", riderPhone: emmaPhone).as(tEmma)
-    Pbx.Setup(answering: [emmaPhone], busy: [], failing: [])
-  when
-    [new CallRequest.Id].RiderCallsDriver().as(tEmma)
-  then
-    request(Pbx.dial(phone: mariaPhone, callerId: lineNumber))
-    Call.Calls().as(admin).contains(phone: emmaPhone, status: dialingPeer)
-
-test "The driver answers: the rider and the driver talk"
-  given
-    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
-    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
-    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(
-      baseName: "North Lamar",
-      baseCity: "austin",
-      baseAddress: "8500 N Lamar Blvd",
-      basePoint: downtown,
-    ).as(admin)
-    [tMaria].Apply(driverName: "Maria Lopez", driverPhone: mariaPhone).as(tMaria)
-    [tMaria].SubmitLicense(
-      licenseNumber: "TX1234567",
-      licenseState: "TX",
-      licenseExpires: expires,
-      licensePhoto: licensePhoto,
-    ).as(tMaria)
-    [tMaria].SubmitIdDocument(
-      idKind: Drivers.IdKind.stateId,
-      idNumber: "S7654321",
-      idExpires: expires,
-      idPhoto: idPhoto,
-    ).as(tMaria)
-    [tMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Dispatch.Unit.Id(tMaria)].GoAvailable().as(tMaria)
-    [tEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
-    [tRide].Book(
-      riderName: "Emma Wilson",
-      riderPhone: emmaPhone,
-      pickupAddress: "Capitol",
-      dropoffAddress: "Airport",
-      vehicleClass: "economy",
-    ).as(admin)
-    [Dispatch.Job.Id(tRide)].Assign(unitId: Dispatch.Unit.Id(tMaria)).as(admin)
-    [tEmma].SignUp(riderName: "Emma Wilson", riderPhone: emmaPhone).as(tEmma)
-    Pbx.Setup(answering: [emmaPhone, mariaPhone], busy: [], failing: [])
-  when
-    [new CallRequest.Id].RiderCallsDriver().as(tEmma)
-  then
-    Call.Calls().as(admin).contains(phone: emmaPhone, status: direct)
-
-test "A rider whose ride has no driver yet is told so"
-  given
-    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
-    [tEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
-    [tRide].Book(
-      riderName: "Emma Wilson",
-      riderPhone: emmaPhone,
-      pickupAddress: "Capitol",
-      dropoffAddress: "Airport",
-      vehicleClass: "economy",
-    ).as(admin)
-    [tEmma].SignUp(riderName: "Emma Wilson", riderPhone: emmaPhone).as(tEmma)
-  when
-    [new CallRequest.Id].RiderCallsDriver().as(tEmma)
-  then
-    error(noDriver())
+# office; a call nobody answers.
 
 test "A rider who does not answer in 30 seconds is not called"
   given
     [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
-    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
-    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(
-      baseName: "North Lamar",
-      baseCity: "austin",
-      baseAddress: "8500 N Lamar Blvd",
-      basePoint: downtown,
-    ).as(admin)
-    [tMaria].Apply(driverName: "Maria Lopez", driverPhone: mariaPhone).as(tMaria)
-    [tMaria].SubmitLicense(
-      licenseNumber: "TX1234567",
-      licenseState: "TX",
-      licenseExpires: expires,
-      licensePhoto: licensePhoto,
-    ).as(tMaria)
-    [tMaria].SubmitIdDocument(
-      idKind: Drivers.IdKind.stateId,
-      idNumber: "S7654321",
-      idExpires: expires,
-      idPhoto: idPhoto,
-    ).as(tMaria)
-    [tMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Dispatch.Unit.Id(tMaria)].GoAvailable().as(tMaria)
-    [tEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
-    [tRide].Book(
-      riderName: "Emma Wilson",
-      riderPhone: emmaPhone,
-      pickupAddress: "Capitol",
-      dropoffAddress: "Airport",
-      vehicleClass: "economy",
-    ).as(admin)
-    [Dispatch.Job.Id(tRide)].Assign(unitId: Dispatch.Unit.Id(tMaria)).as(admin)
     [tEmma].SignUp(riderName: "Emma Wilson", riderPhone: emmaPhone).as(tEmma)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [new CallRequest.Id].RiderCallsDriver().as(tEmma)
+    [new CallRequest.Id].RiderCallsOffice().as(tEmma)
   when
     clock(+31s)
   then
@@ -194,41 +17,9 @@ test "A rider who does not answer in 30 seconds is not called"
 test "A rider who hangs up before the call is made ends it"
   given
     [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
-    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
-    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(
-      baseName: "North Lamar",
-      baseCity: "austin",
-      baseAddress: "8500 N Lamar Blvd",
-      basePoint: downtown,
-    ).as(admin)
-    [tMaria].Apply(driverName: "Maria Lopez", driverPhone: mariaPhone).as(tMaria)
-    [tMaria].SubmitLicense(
-      licenseNumber: "TX1234567",
-      licenseState: "TX",
-      licenseExpires: expires,
-      licensePhoto: licensePhoto,
-    ).as(tMaria)
-    [tMaria].SubmitIdDocument(
-      idKind: Drivers.IdKind.stateId,
-      idNumber: "S7654321",
-      idExpires: expires,
-      idPhoto: idPhoto,
-    ).as(tMaria)
-    [tMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Dispatch.Unit.Id(tMaria)].GoAvailable().as(tMaria)
-    [tEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
-    [tRide].Book(
-      riderName: "Emma Wilson",
-      riderPhone: emmaPhone,
-      pickupAddress: "Capitol",
-      dropoffAddress: "Airport",
-      vehicleClass: "economy",
-    ).as(admin)
-    [Dispatch.Job.Id(tRide)].Assign(unitId: Dispatch.Unit.Id(tMaria)).as(admin)
     [tEmma].SignUp(riderName: "Emma Wilson", riderPhone: emmaPhone).as(tEmma)
     Pbx.Setup(answering: [], busy: [], failing: [])
-    [new CallRequest.Id].RiderCallsDriver().as(tEmma)
+    [new CallRequest.Id].RiderCallsOffice().as(tEmma)
   when
     [Channel.Id("ring-" + emmaPhone)].HungUp().as(pbx)
   then
@@ -237,42 +28,10 @@ test "A rider who hangs up before the call is made ends it"
 test "A rider's phone the PBX cannot dial ends the call"
   given
     [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
-    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
-    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(
-      baseName: "North Lamar",
-      baseCity: "austin",
-      baseAddress: "8500 N Lamar Blvd",
-      basePoint: downtown,
-    ).as(admin)
-    [tMaria].Apply(driverName: "Maria Lopez", driverPhone: mariaPhone).as(tMaria)
-    [tMaria].SubmitLicense(
-      licenseNumber: "TX1234567",
-      licenseState: "TX",
-      licenseExpires: expires,
-      licensePhoto: licensePhoto,
-    ).as(tMaria)
-    [tMaria].SubmitIdDocument(
-      idKind: Drivers.IdKind.stateId,
-      idNumber: "S7654321",
-      idExpires: expires,
-      idPhoto: idPhoto,
-    ).as(tMaria)
-    [tMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Dispatch.Unit.Id(tMaria)].GoAvailable().as(tMaria)
-    [tEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
-    [tRide].Book(
-      riderName: "Emma Wilson",
-      riderPhone: emmaPhone,
-      pickupAddress: "Capitol",
-      dropoffAddress: "Airport",
-      vehicleClass: "economy",
-    ).as(admin)
-    [Dispatch.Job.Id(tRide)].Assign(unitId: Dispatch.Unit.Id(tMaria)).as(admin)
     [tEmma].SignUp(riderName: "Emma Wilson", riderPhone: emmaPhone).as(tEmma)
     Pbx.Setup(answering: [], busy: [], failing: [emmaPhone])
   when
-    [new CallRequest.Id].RiderCallsDriver().as(tEmma)
+    [new CallRequest.Id].RiderCallsOffice().as(tEmma)
   then
     Call.Calls().as(admin).contains(phone: emmaPhone, status: ended, outcome: "Could not dial: NO_ROUTE_DESTINATION")
 
@@ -309,79 +68,7 @@ test "A rider without a ride who calls the office waits for an agent"
   then
     Call.Calls().as(admin).contains(phone: emmaPhone, status: queued, name: "Emma Wilson")
 
-test "A driver asks the app to connect them to their rider"
-  given
-    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
-    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
-    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(
-      baseName: "North Lamar",
-      baseCity: "austin",
-      baseAddress: "8500 N Lamar Blvd",
-      basePoint: downtown,
-    ).as(admin)
-    [tMaria].Apply(driverName: "Maria Lopez", driverPhone: mariaPhone).as(tMaria)
-    [tMaria].SubmitLicense(
-      licenseNumber: "TX1234567",
-      licenseState: "TX",
-      licenseExpires: expires,
-      licensePhoto: licensePhoto,
-    ).as(tMaria)
-    [tMaria].SubmitIdDocument(
-      idKind: Drivers.IdKind.stateId,
-      idNumber: "S7654321",
-      idExpires: expires,
-      idPhoto: idPhoto,
-    ).as(tMaria)
-    [tMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Dispatch.Unit.Id(tMaria)].GoAvailable().as(tMaria)
-    [tEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
-    [tRide].Book(
-      riderName: "Emma Wilson",
-      riderPhone: emmaPhone,
-      pickupAddress: "Capitol",
-      dropoffAddress: "Airport",
-      vehicleClass: "economy",
-    ).as(admin)
-    [Dispatch.Job.Id(tRide)].Assign(unitId: Dispatch.Unit.Id(tMaria)).as(admin)
-    Pbx.Setup(answering: [mariaPhone], busy: [], failing: [])
-  when
-    [new CallRequest.Id].DriverCallsRider().as(tMaria)
-  then
-    request(Pbx.dial(phone: emmaPhone, callerId: lineNumber))
-
-test "A driver without a ride is told so"
-  given
-    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
-    [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
-    [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
-    [b1].Open(
-      baseName: "North Lamar",
-      baseCity: "austin",
-      baseAddress: "8500 N Lamar Blvd",
-      basePoint: downtown,
-    ).as(admin)
-    [tMaria].Apply(driverName: "Maria Lopez", driverPhone: mariaPhone).as(tMaria)
-    [tMaria].SubmitLicense(
-      licenseNumber: "TX1234567",
-      licenseState: "TX",
-      licenseExpires: expires,
-      licensePhoto: licensePhoto,
-    ).as(tMaria)
-    [tMaria].SubmitIdDocument(
-      idKind: Drivers.IdKind.stateId,
-      idNumber: "S7654321",
-      idExpires: expires,
-      idPhoto: idPhoto,
-    ).as(tMaria)
-    [tMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [Dispatch.Unit.Id(tMaria)].GoAvailable().as(tMaria)
-  when
-    [new CallRequest.Id].DriverCallsRider().as(tMaria)
-  then
-    error(noRider())
-
-test "A driver asks the app to call the office: their menu"
+test "A driver with a ride who calls the office waits for an agent"
   given
     [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
@@ -420,7 +107,7 @@ test "A driver asks the app to call the office: their menu"
   when
     [new CallRequest.Id].DriverCallsOffice().as(tMaria)
   then
-    Call.Calls().as(admin).contains(phone: mariaPhone, status: driverMenu)
+    Call.Calls().as(admin).contains(phone: mariaPhone, status: queued)
 
 test "A rider with no phone in the profile cannot be called"
   given
@@ -438,7 +125,7 @@ test "A driver with no phone cannot be called"
   then
     error(noPhone())
 
-test "A rider whose ride has a driver who calls the office hears who is coming"
+test "A rider whose ride has a driver who calls the office waits for an agent"
   given
     [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
@@ -478,4 +165,4 @@ test "A rider whose ride has a driver who calls the office hears who is coming"
   when
     [new CallRequest.Id].RiderCallsOffice().as(tEmma)
   then
-    Call.Calls().as(admin).contains(phone: emmaPhone, status: withDriverMenu)
+    Call.Calls().as(admin).contains(phone: emmaPhone, status: queued)

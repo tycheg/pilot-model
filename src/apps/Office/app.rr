@@ -57,7 +57,6 @@ app(Auth.User, Organization.Employee, admin) Office
     MenuGroup(label: "Call center")
       Calls
       Agents
-      Recordings
       PhoneLines
       CallQueues
     MenuGroup(label: "Messages")

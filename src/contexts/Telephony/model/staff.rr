@@ -52,13 +52,5 @@ permissions(CallCenterSetup, [
   Agent.Details,
 ])
 
-## Watching the calls and listening to recordings
-permissions(CallMonitoring, [
-  Call.Calls,
-  Call.Details,
-  Call.History,
-  Agent.Agents,
-  Recording.Recordings,
-  Recording.OfCall,
-  CallCenter.Now,
-])
+## Watching the calls
+permissions(CallMonitoring, [Call.Calls, Call.Details, Call.History, Agent.Agents, CallCenter.Now])

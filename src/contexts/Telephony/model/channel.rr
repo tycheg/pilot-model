@@ -22,14 +22,13 @@ aggregate Channel
     prepare
       let dialed LineOfNumber = PhoneLine.ofNumber(dialed: to)
       let who Caller = Call.callerOf(number: from ?? "")
-      let other Peer = Call.peerOf(who: who)
     if ended
       return
     if call != none || agent != none
       return
     let c = Call.Id(string(id))
     opened(way: Direction.incoming, callId: c, agentId: none, at: now)
-    [c].arrive(channelId: id, from: from, dialed: dialed, who: who, otherName: other.name)
+    [c].arrive(channelId: id, from: from, dialed: dialed, who: who)
 
   ## The PBX opened a channel a request asked for: a party dialed for a
   ## call, or the agent's softphone rung into the agent's conference
@@ -54,10 +53,9 @@ aggregate Channel
   command(pbx) Dtmf(digit string, @personal from string?)
     prepare
       let who Caller = Call.callerOf(number: from ?? "")
-      let other Peer = Call.peerOf(who: who)
     if ended
       return
-    [call]?.pressed(channelId: id, digit: digit, who: who, otherName: other.name, otherPhone: other.phone)
+    [call]?.pressed(channelId: id, digit: digit, who: who)
 
   ## The channel is in a conference, as its member
   @title("In the conference {room} as {memberId}")
@@ -65,7 +63,7 @@ aggregate Channel
     if ended || (call == none && agent == none)
       return
     inConference(room: room, memberId: memberId)
-    [call]?.joined(channelId: id, room: room)
+    [call]?.joined(channelId: id)
     [agent]?.deskJoined(channelId: id)
 
   ## The channel hung up; busy when the dialed party was busy
@@ -102,11 +100,6 @@ aggregate Channel
       return
     [call]?.dropBy(agentId: me)
 
-  ## The channel now belongs to another call: the rider and the driver
-  ## an agent left talking
-  command moveTo(callId Call.Id)
-    moved(callId: callId)
-
   event opened(way Direction, callId Call.Id?, agentId Agent.Id?, at timestamp)
     direction = way
     call = callId
@@ -122,9 +115,6 @@ aggregate Channel
 
   event hungUp(at timestamp)
     ended = true
-
-  event moved(callId Call.Id)
-    call = callId
 
   @title("This party is not in the conversation")
   error notInConversation

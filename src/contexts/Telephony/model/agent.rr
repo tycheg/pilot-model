@@ -8,9 +8,6 @@ enum DeskStatus
   ringing
   dialing
   talking
-  adding
-  conference
-  handingOff
 
 value AgentRow
   agentId Agent.Id
@@ -66,9 +63,9 @@ value DeskParty
 
 ## An employee who takes calls: their softphone's extension, the queues
 ## they may work in and the one they work in, what calls they take, and
-## the desk — a machine from the shift's start to a conference. The PBX
+## the desk — a machine from the shift's start to a conversation. The PBX
 ## rings the softphone into the agent's own conference when the shift
-## starts; every call the agent takes joins it. A call ends where the
+## starts; the call the agent takes joins it. A call ends where the
 ## agent was before it: available or away.
 actor Agent
   id uuid
@@ -92,13 +89,11 @@ actor Agent
   offered Call.Id?
   autoAnswered bool
   confirmed bool
-  ## The calls in the agent's conference, the first one first, and the one
-  ## being dialed
-  parties list<Call.Id>
+  ## The call in the agent's conversation, and the one being dialed
+  party Call.Id?
   dialed Call.Id?
   ## How many calls the agent has dialed: the next one's name
   dials int
-  recording Recording.Id?
   notice string
   enteredAt timestamp
 
@@ -109,20 +104,14 @@ actor Agent
     available: [away, ringing, dialing, offline],
     ringing: [talking, away, available, offline],
     dialing: [talking, away, available, ringing, offline],
-    talking: [adding, away, available, ringing, offline],
-    adding: [conference, talking, dialing, offline],
-    conference: [handingOff, talking, offline],
-    handingOff: [away, available, ringing, offline],
+    talking: [away, available, ringing, offline],
   ])
   group(onShift, [away, available])
-  group(onCall, [talking, adding, conference])
   timeout(starting, after: 10s, run: notStarted())
   timeout(away, after: 15m, run: idle())
   timeout(ringing, after: 5s, run: missed())
   timeout(dialing, after: 15s, run: noAnswer())
-  timeout(adding, after: 15s, run: noAnswer())
   timeout(talking, after: 6s, run: checkAutoAnswer())
-  timeout(handingOff, after: 20s, run: handOffFailed())
 
   index byName(name)
   index byEnlistedName(enlisted, name)
@@ -229,8 +218,8 @@ actor Agent
   command(self) Decline()
     missed()
 
-  ## Dial a phone: from the desk, or a second party into the conversation
-  @when(away, available, talking)
+  ## Dial a phone from the desk
+  @when(away, available)
   @title("Dial {number}")
   command(self) Dial(number string)
     prepare
@@ -241,7 +230,7 @@ actor Agent
     dialParty(toPhone: number, who: who)
 
   ## Dial a driver
-  @when(away, available, talking)
+  @when(away, available)
   @title("Call the driver {driverId}")
   command(self) CallDriver(driverId Driver.Id)
     prepare
@@ -266,23 +255,7 @@ actor Agent
     )
     if desk == DeskStatus.available
       [CallCenter.Id("center")].busy(agentId: id)
-    if desk == DeskStatus.talking
-      addingParty(callId: c, at: now)
-    else
-      dialingParty(callId: c, at: now)
-
-  ## Leave the first party and the second talking to each other: a rider
-  ## and their driver
-  @when(conference)
-  @title("Leave them talking")
-  command(self) HandOff()
-    let first = parties.first
-    let second = parties.at(1)
-    if first == none || second == none
-      notInConversation()
-      return
-    [second].handTo(callId: first)
-    handingOff(at: now)
+    dialingParty(callId: c, at: now)
 
   ## Send the caller to another agent
   @when(talking)
@@ -291,8 +264,7 @@ actor Agent
     if toAgent == id
       notAnotherAgent()
       return
-    [parties.first]?.redirect(forAgent: toAgent, forQueue: none)
-    stopRecording()
+    [party]?.redirect(forAgent: toAgent, forQueue: none)
     passedOn(at: now)
     back()
 
@@ -300,8 +272,7 @@ actor Agent
   @when(talking)
   @title("Pass the call to a queue")
   command(self) ToQueue(toQueue CallQueue.Id?)
-    [parties.first]?.redirect(forAgent: none, forQueue: toQueue ?? queue)
-    stopRecording()
+    [party]?.redirect(forAgent: none, forQueue: toQueue ?? queue)
     passedOn(at: now)
     back()
 
@@ -324,7 +295,7 @@ actor Agent
       shiftStarted(at: now)
 
   ## The softphone hung up: the shift ends, a ringing call goes back to the
-  ## queue, the parties of a conversation are hung up
+  ## queue, the party of a conversation is hung up
   command deskHungUp(channelId Channel.Id)
     if channelId != channel
       return
@@ -338,7 +309,6 @@ actor Agent
     if desk == DeskStatus.ringing
       [offered]?.requeue()
     dropAll()
-    stopRecording()
     if channel != none
       Pbx.hangup(channelId: channel)
     wentOffline(why: why)
@@ -385,24 +355,15 @@ actor Agent
       Pbx.stopPlaying(channelId: channel)
     back()
 
-  ## A caller is in the conference: the conversation and its recording
-  ## start
-  command partyJoined(callId Call.Id, channelId Channel.Id, who string)
+  ## A caller is in the conference: the conversation starts
+  command partyJoined(callId Call.Id)
     if desk == DeskStatus.ringing && offered == callId
-      let r = Recording.Id(string(channelId) + "@" + extension)
-      [r].start(agentId: id, agentNamed: name, callId: callId, callNamed: who, room: room())
-      talkingTo(callId: callId, recordingId: r, at: now)
+      talkingTo(callId: callId, at: now)
 
   ## A dialed party answered
-  command partyAnswered(callId Call.Id, channelId Channel.Id, who string)
-    if callId != dialed
-      return
-    if desk == DeskStatus.dialing
-      let r = Recording.Id(string(channelId) + "@" + extension)
-      [r].start(agentId: id, agentNamed: name, callId: callId, callNamed: who, room: room())
-      dialedAnswered(callId: callId, recordingId: r, at: now)
-    if desk == DeskStatus.adding
-      inConference(callId: callId, at: now)
+  command partyAnswered(callId Call.Id)
+    if callId == dialed && desk == DeskStatus.dialing
+      dialedAnswered(callId: callId, at: now)
 
   ## A party hung up or was dropped
   command partyLeft(callId Call.Id, why string)
@@ -414,56 +375,19 @@ actor Agent
           dialedGone()
           back()
       talking
-        if callId in parties
+        if callId == party
           let abandoned = autoAnswered && confirmed && now - enteredAt > 5s
-          partyGone(callId: callId)
-          stopRecording()
+          partyGone()
           if abandoned
             becameAway(at: now)
           else
             back()
-      adding
-        if callId == dialed
-          dialedGone()
-          backToTalk(at: now)
-        else
-          if callId in parties
-            partyGone(callId: callId)
-            stillDialing(at: now)
-      conference
-        if callId in parties
-          partyGone(callId: callId)
-          backToTalk(at: now)
-      handingOff
-        if callId in parties
-          partyGone(callId: callId)
-          dropAll()
-          back()
       else
         return
-
-  ## The rider and the driver talk on their own: the agent is free
-  command handedOver(callId Call.Id)
-    if desk != DeskStatus.handingOff
-      return
-    stopRecording()
-    handOffDone()
-    back()
-
-  ## The hand-off did not happen in 20 seconds: both are hung up
-  command handOffFailed()
-    dropAll()
-    stopRecording()
-    handOffDone()
-    back()
 
   ## A dialed party did not answer in 15 seconds
   command noAnswer()
     [dialed]?.drop()
-    if desk == DeskStatus.adding
-      dialedGone()
-      backToTalk(at: now)
-      return
     dialedGone()
     back()
 
@@ -472,8 +396,7 @@ actor Agent
   command checkAutoAnswer()
     if !autoAnswered || confirmed
       return
-    [parties.first]?.redirect(forAgent: none, forQueue: queue)
-    stopRecording()
+    [party]?.redirect(forAgent: none, forQueue: queue)
     passedOn(at: now)
     becameAway(at: now)
 
@@ -497,15 +420,10 @@ actor Agent
       answers: autoAnswer,
     )
 
-  ## Hang up the parties of the conference: two at most, and one dialed
+  ## Hang up the party of the conversation and the one dialed
   command dropAll()
-    [parties.first]?.drop()
-    [parties.at(1)]?.drop()
+    [party]?.drop()
     [dialed]?.drop()
-
-  command stopRecording()
-    [recording]?.stop()
-    recordingOver()
 
   ## The agent's own conference
   rule room() string
@@ -573,7 +491,7 @@ actor Agent
     desk = DeskStatus.offline
     channel = none
     offered = none
-    parties = []
+    party = none
     dialed = none
     notice = why
 
@@ -589,7 +507,7 @@ actor Agent
     desk = DeskStatus.away
     returnTo = DeskStatus.away
     offered = none
-    parties = []
+    party = none
     dialed = none
     enteredAt = at
 
@@ -607,11 +525,10 @@ actor Agent
     notice = "You missed a call"
 
   @title("Talking")
-  event talkingTo(callId Call.Id, recordingId Recording.Id, at timestamp)
+  event talkingTo(callId Call.Id, at timestamp)
     desk = DeskStatus.talking
-    parties = [callId]
+    party = callId
     offered = none
-    recording = recordingId
     enteredAt = at
 
   @title("Dialing")
@@ -622,64 +539,27 @@ actor Agent
     notice = ""
     enteredAt = at
 
-  @title("Dialing a second party")
-  event addingParty(callId Call.Id, at timestamp)
-    desk = DeskStatus.adding
-    dialed = callId
-    dials = dials + 1
-    notice = ""
-    enteredAt = at
-
   @title("The party answered")
-  event dialedAnswered(callId Call.Id, recordingId Recording.Id, at timestamp)
+  event dialedAnswered(callId Call.Id, at timestamp)
     desk = DeskStatus.talking
-    parties = parties.with(callId)
+    party = callId
     dialed = none
     autoAnswered = false
-    recording = recordingId
-    enteredAt = at
-
-  @title("In a conference")
-  event inConference(callId Call.Id, at timestamp)
-    desk = DeskStatus.conference
-    parties = parties.with(callId)
-    dialed = none
     enteredAt = at
 
   event dialedGone()
     dialed = none
 
-  event partyGone(callId Call.Id)
-    parties = parties.without(callId)
-
-  @title("Back to the conversation")
-  event backToTalk(at timestamp)
-    desk = DeskStatus.talking
-    enteredAt = at
-
-  @title("Still dialing")
-  event stillDialing(at timestamp)
-    desk = DeskStatus.dialing
-    enteredAt = at
-
-  @title("Leaving the rider and the driver talking")
-  event handingOff(at timestamp)
-    desk = DeskStatus.handingOff
-    enteredAt = at
-
-  event handOffDone()
-    parties = []
+  event partyGone()
+    party = none
 
   @title("Passed the call on")
   event passedOn(at timestamp)
-    parties = []
+    party = none
 
   @title("Confirmed the automatic answer")
   event autoConfirmed()
     confirmed = true
-
-  event recordingOver()
-    recording = none
 
   @title("{text}")
   event noticed(text string)
@@ -699,11 +579,6 @@ actor Agent
   error badNumber
   @title("The driver has no phone")
   error noPhone
-  ## An agent in a conference has two parties: when one leaves, the agent
-  ## is back to talking with the other
-  @invariant
-  @title("This party is not in the conversation")
-  error notInConversation
   @title("Choose another agent")
   error notAnotherAgent
 
@@ -753,14 +628,14 @@ actor Agent
       notice: a.notice,
     )
 
-  ## The parties of my conversation, and the one I dial
+  ## The party of my conversation, and the one I dial
   query(Agent) MyParties() list<DeskParty>
     let a = [me]
     let out list<DeskParty> = []
     if a == none
       return out
-    for p in a.parties
-      out = out.with(Agent.partyOf(callId: p))
+    if a.party != none
+      out = out.with(Agent.partyOf(callId: a.party))
     if a.dialed != none
       out = out.with(Agent.partyOf(callId: a.dialed))
     return out
