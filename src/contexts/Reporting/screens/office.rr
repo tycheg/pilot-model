@@ -2,8 +2,8 @@
 
 ## The rides by day and class: booked, completed, cancelled and the
 ## revenue of the completed ones
-@title("Ride reports")
-screen RideReport
+@title("Rides by day")
+screen RideDayReport
   Chart(RideDay.Recent, label: title, amount: booked)
   Table(RideDay.Days)
     Filters
@@ -61,38 +61,33 @@ screen NewDrivers
     rides
     lastRideAt
 
-## A business account's rides: when, who, from where to where, the fare
-## and the driver
-@title("Business account rides")
-screen BusinessRides
-  Table(RideLine.BusinessRides)
+## The rides report: a row per ride with the city, the base, the class,
+## the driver, the fare, the payment and the times, searched by the day of
+## booking and what the office picks
+@title("Rides report")
+screen ReportedRides
+  Table(RideReport.Rides)
     Filters
-      accountId
       fromDay
       toDay
+      withOutcome
+      inClass
+      atBase
+      ofAccount
+      paidBy
     Columns
-      completedAt
+      bookedAt
       riderName
       pickup
       dropoff
       classCode
-      miles
-      minutes
-      fare
+      outcome(StateBadge)
       driver
-
-## The rides a base's drivers completed
-@title("Base rides")
-screen BaseRides
-  Table(RideLine.BaseRides)
-    Filters
-      atBase
-      fromDay
-      toDay
-    Columns
-      completedAt
-      driver
-      pickup
-      dropoff
-      classCode
+      baseName
+      city
+      accountName
+      pay
       fare
+      paid
+      refunded
+      closedAt

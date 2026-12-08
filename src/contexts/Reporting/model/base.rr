@@ -3,23 +3,34 @@
 value BaseName
   name string
 
+## A base's name and its city's code
+value BaseCity
+  name string
+  city string
+
 value BaseOption
   baseId Base.Id
   name string
 
-## A base of the company, as the reports name it
+## A base of the company, as the reports name it, and its city
 aggregate Base
   id uuid
   name string
+  city string
 
-  command record(baseName string)
-    recorded(baseName: baseName)
+  command record(baseName string, baseCity string)
+    recorded(baseName: baseName, baseCity: baseCity)
 
-  event recorded(baseName string)
+  event recorded(baseName string, baseCity string)
     name = baseName
+    city = baseCity
 
   query nameOf(baseId Base.Id?) BaseName
     return BaseName(name: [baseId]?.name ?? "")
+
+  query cityOf(baseId Base.Id?) BaseCity
+    let b = [baseId]
+    return BaseCity(name: b?.name ?? "", city: b?.city ?? "")
 
   ## The bases to pick for a report
   query(Staff, admin) Find(text string?) list<BaseOption>

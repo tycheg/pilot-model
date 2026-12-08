@@ -389,6 +389,11 @@ test "The office refunds part of a payment, then the rest"
   then
     Payment.Details(paymentId: sophiaPayment).as(admin).matches(status: refunded, refunded: 27.96)
     request(Stripe.refund(paymentId: sophiaPayment, intent: "pi_pm_card_visa", cents: 1796))
+    Reporting.RideReport.Rides(paidBy: "card").as(admin).contains(
+      rideId: Reporting.RideReport.Id(Reporting.RideLine.Id(sophiaRide)),
+      paid: 27.96,
+      refunded: 27.96,
+    )
 
 test "A refund is above zero, within what was charged, and says why"
   given

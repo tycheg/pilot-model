@@ -1,0 +1,10 @@
+# contexts/Reporting/acl/payments.acl.rr
+# What a card paid for a ride and what the office refunded, on the ride's
+# line of the report: a payment has the ride's uuid.
+
+acl Payments
+  on Payments.Payment.capturedAll
+    [RideLine.Id(id)]?.pay(amount: capturedAmount)
+
+  on Payments.Payment.refundedPart
+    [RideLine.Id(id)]?.refund(amount: refundedAmount)

@@ -1,6 +1,6 @@
 # contexts/Reporting/tests/days.test.rr
-# The reports from the counters: a driver's day, new drivers, the rides of
-# a business account and of a base; the driver's earnings in the app.
+# The reports from the counters: a driver's day, new drivers; the rides
+# report, a projection; the driver's earnings in the app.
 
 test "A driver's day: rides by payment, fares, the commission and the earnings"
   given
@@ -516,7 +516,7 @@ test "New drivers: their base, rides and the last ride"
   then
     Driver.NewDrivers().as(admin).contains(name: "Maria Lopez", callSign: "101", baseName: "North Lamar", rides: 1)
 
-test "A business account's rides: who rode, the route, the fare and the driver"
+test "The rides report: a business account's ride with the route, the fare, the driver, the base and the city"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
@@ -561,8 +561,9 @@ test "A business account's rides: who rode, the route, the fare and the driver"
   when
     [blJob].Complete().as(blMaria)
   then
-    RideLine.BusinessRides(accountId: BusinessAccount.Id(blAcme)).as(admin).contains(
-      rideId: RideLine.Id(blRide),
+    RideReport.Rides(ofAccount: BusinessAccount.Id(blAcme)).as(admin).contains(
+      rideId: RideReport.Id(RideLine.Id(blRide)),
+      outcome: completed,
       riderName: "Henry Ford",
       pickup: "Texas State Capitol, 1100 Congress Ave, Austin, TX",
       dropoff: "Austin-Bergstrom International Airport, Austin, TX",
@@ -570,10 +571,14 @@ test "A business account's rides: who rode, the route, the fare and the driver"
       miles: 10.4,
       fare: 25.16,
       driver: "101 Maria Lopez",
+      baseName: "North Lamar",
+      city: "austin",
+      accountName: "Acme Corp",
+      pay: "account",
     )
     DriverDay.Days().as(admin).contains(callSign: "101", account: 1, fares: 25.16, commission: 5.03, earned: 20.13)
 
-test "A ride not completed is not on the business account's list"
+test "A ride with a driver is assigned in the report"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
@@ -614,9 +619,14 @@ test "A ride not completed is not on the business account's list"
   when
     [blJob].Assign(unitId: blUnit).as(admin)
   then
-    RideLine.BusinessRides(accountId: BusinessAccount.Id(blAcme)).as(admin).excludes(rideId: RideLine.Id(blRide))
+    RideReport.Rides(withOutcome: assigned).as(admin).contains(
+      rideId: RideReport.Id(RideLine.Id(blRide)),
+      driver: "101 Maria Lopez",
+      baseName: "",
+    )
+    RideReport.Rides(withOutcome: completed).as(admin).excludes(rideId: RideReport.Id(RideLine.Id(blRide)))
 
-test "A base's rides: the rides its drivers completed"
+test "The rides report by base: the rides its drivers completed"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
@@ -658,10 +668,25 @@ test "A base's rides: the rides its drivers completed"
   when
     [blJob].Complete().as(blMaria)
   then
-    RideLine.BaseRides(atBase: Base.Id(b1)).as(admin).contains(
-      rideId: RideLine.Id(blRide),
+    RideReport.Rides(atBase: Base.Id(b1), inClass: "economy").as(admin).contains(
+      rideId: RideReport.Id(RideLine.Id(blRide)),
       riderName: "Emma Wilson",
-      classCode: "economy",
       fare: 27.96,
       driver: "101 Maria Lopez",
+      pay: "cash",
     )
+
+test "A cancelled ride is in the report as cancelled"
+  given
+    [blEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [blRide].Book(
+      riderName: "Emma Wilson",
+      riderPhone: "+15125550123",
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+    ).as(admin)
+  when
+    [blRide].Cancel(cancelReason: "Changed plans").as(admin)
+  then
+    RideReport.Rides(withOutcome: cancelled).as(admin).contains(rideId: RideReport.Id(RideLine.Id(blRide)), fare: 27.96)

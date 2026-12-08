@@ -1,8 +1,11 @@
 # contexts/Reporting/acl/dispatch.acl.rr
 # Offers a driver declined or let lapse, jobs not confirmed, time on duty:
-# the legacy robot's report.
+# the legacy robot's report; the driver of a ride's line.
 
 acl Dispatch
+  on Dispatch.Job.assigned
+    [RideLine.Id(id)]?.assign(driverName: unitCallSign + " " + unitName)
+
   on Dispatch.Job.offerDeclined
     [Driver.Id(by)].dispatch(day: today, declined: 1, lapsed: 0, unconfirmed: 0, minutes: 0)
 

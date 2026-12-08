@@ -1,17 +1,33 @@
 # contexts/Reporting/model/rides.rr
 
-value RideLineRow
-  rideId RideLine.Id
-  completedAt timestamp
+## Where a ride is: booked, with a driver, completed or cancelled
+enum RideOutcome
+  booked
+  assigned
+  completed
+  cancelled
+
+## A row of the rides report, with the names of its base and city
+value RideReportRow
+  rideId RideReport.Id
+  bookedAt timestamp
   pickupAt timestamp
+  closedAt timestamp?
+  outcome RideOutcome
   riderName string
   pickup string
   dropoff string
   classCode string
   miles decimal
   minutes int
-  fare decimal
   driver string
+  baseName string
+  city string
+  accountName string
+  pay string
+  fare decimal
+  paid decimal
+  refunded decimal
 
 value AccountName
   name string
@@ -33,6 +49,9 @@ aggregate BusinessAccount
   event recorded(named string)
     name = named
 
+  query nameOf(accountId BusinessAccount.Id?) AccountName
+    return AccountName(name: [accountId]?.name ?? "")
+
   ## The business accounts to pick for a report
   query(Staff, admin) Find(text string?) list<AccountOption>
     return [BusinessAccount]
@@ -40,12 +59,15 @@ aggregate BusinessAccount
       .limit(100)
       .select(AccountOption(accountId: id, name: name))
 
-## A ride as the reports list it once completed: who rode, from where to
-## where, when, the fare and the driver — the legacy contractor report (a
-## business account's rides) and the bases' report (the rides of a base's
-## drivers)
+## A ride as Reporting learns it from three contexts: Booking (the rider,
+## the route, the class, the fare, the business account, the payment
+## method, its end), Dispatch (the driver and the base, by the driver's
+## ride) and Payments (what the card paid and what was refunded). Each
+## fact writes the ride's row of the report whole (RideReport): the entity
+## that has all the data writes it.
 aggregate RideLine
   id uuid
+  outcome RideOutcome
   account BusinessAccount.Id?
   base Base.Id?
   riderName string
@@ -54,16 +76,17 @@ aggregate RideLine
   classCode string
   miles decimal
   minutes int
+  bookedAt timestamp
   pickupAt timestamp
-  completedAt timestamp
+  closedAt timestamp?
+  pay string
   fare decimal
   driver string
-  done bool
+  paid decimal
+  refunded decimal
 
-  index byAccountDone(account, done, desc(completedAt))
-  index byBaseDone(base, done, desc(completedAt))
-
-  ## Booked: the rider, the route, the class, the business account
+  ## Booked: the rider, the route, the class, the fare, the business
+  ## account, how it is paid
   command book(
     accountId BusinessAccount.Id?,
     named string,
@@ -72,7 +95,10 @@ aggregate RideLine
     inClass string,
     meters int,
     seconds int,
+    at timestamp,
     pickupWhen timestamp,
+    payBy string,
+    amount decimal,
   )
     booked(
       accountId: accountId,
@@ -82,12 +108,59 @@ aggregate RideLine
       inClass: inClass,
       length: round(decimal(meters) / 1609.344, 1),
       duration: int(round(decimal(seconds) / 60, 0)),
+      at: at,
       pickupWhen: pickupWhen,
+      payBy: payBy,
+      amount: amount,
     )
+    report()
+
+  ## A driver took it
+  command assign(driverName string)
+    assigned(driverName: driverName)
+    report()
 
   ## Completed by a driver of a base
   command complete(amount decimal, at timestamp, baseId Base.Id?, driverName string)
     completed(amount: amount, at: at, baseId: baseId, driverName: driverName)
+    report()
+
+  command cancel(at timestamp)
+    cancelled(at: at)
+    report()
+
+  ## The card paid the fare
+  command pay(amount decimal)
+    paidBy(amount: amount)
+    report()
+
+  ## The office refunded part of it
+  command refund(amount decimal)
+    refundedBy(amount: amount)
+    report()
+
+  ## The ride's row of the report, written whole
+  command report()
+    RideReport(
+      id: RideReport.Id(id),
+      bookedAt: bookedAt,
+      pickupAt: pickupAt,
+      closedAt: closedAt,
+      outcome: outcome,
+      riderName: riderName,
+      pickup: pickup,
+      dropoff: dropoff,
+      classCode: classCode,
+      miles: miles,
+      minutes: minutes,
+      driver: driver,
+      base: base,
+      account: account,
+      pay: pay,
+      fare: fare,
+      paid: paid,
+      refunded: refunded,
+    )
 
   event booked(
     accountId BusinessAccount.Id?,
@@ -97,8 +170,12 @@ aggregate RideLine
     inClass string,
     length decimal,
     duration int,
+    at timestamp,
     pickupWhen timestamp,
+    payBy string,
+    amount decimal,
   )
+    outcome = RideOutcome.booked
     account = accountId
     riderName = named
     pickup = from
@@ -106,60 +183,100 @@ aggregate RideLine
     classCode = inClass
     miles = length
     minutes = duration
+    bookedAt = at
     pickupAt = pickupWhen
+    pay = payBy
+    fare = amount
+
+  event assigned(driverName string)
+    outcome = RideOutcome.assigned
+    driver = driverName
 
   event completed(amount decimal, at timestamp, baseId Base.Id?, driverName string)
+    outcome = RideOutcome.completed
     fare = amount
-    completedAt = at
+    closedAt = at
     base = baseId
     driver = driverName
-    done = true
 
-  ## A business account's rides completed between two days, the last first
-  query(Staff, admin) BusinessRides(
-    accountId BusinessAccount.Id,
+  event cancelled(at timestamp)
+    outcome = RideOutcome.cancelled
+    closedAt = at
+
+  event paidBy(amount decimal)
+    paid = paid + amount
+
+  event refundedBy(amount decimal)
+    refunded = refunded + amount
+
+## The office's rides report (RFC §16): a row per ride with data of
+## Booking, Dispatch and Payments, searched by the day it was booked, the
+## outcome, the class, the base, the business account and the payment
+## method. Its rows are written by RideLine.
+projection RideReport
+  id RideLine.Id
+  bookedAt timestamp
+  pickupAt timestamp
+  closedAt timestamp?
+  outcome RideOutcome
+  riderName string
+  pickup string
+  dropoff string
+  classCode string
+  miles decimal
+  minutes int
+  driver string
+  base Base.Id?
+  account BusinessAccount.Id?
+  pay string
+  fare decimal
+  paid decimal
+  refunded decimal
+
+  index byBookedAt(desc(bookedAt))
+  index byOutcomeBookedAt(outcome, desc(bookedAt))
+  index byBaseBookedAt(base, desc(bookedAt))
+  index byAccountBookedAt(account, desc(bookedAt))
+  index byOutcomeClassBaseAccountPayBookedAt(outcome, classCode, base, account, pay, desc(bookedAt))
+
+  ## The rides booked between two days, the last first (the last 30 days by
+  ## default): of an outcome, a class, a base, a business account, a
+  ## payment method
+  query(Staff, admin) Rides(
     fromDay date?,
     toDay date?,
+    withOutcome RideOutcome?,
+    inClass string?,
+    atBase Base.Id?,
+    ofAccount BusinessAccount.Id?,
+    paidBy string?,
     pageReq PageRequest,
-  ) page<RideLineRow>
+  ) page<RideReportRow>
     let first = (fromDay ?? today.addDays(-30)).at(time"00:00", zone"UTC")
     let last = (toDay ?? today).at(time"23:59", zone"UTC")
-    return [RideLine]
-      .where(account == accountId && done == true && completedAt >= first && completedAt <= last)
-      .sort(desc(completedAt))
+    return [RideReport]
+      .where(bookedAt >= first && bookedAt <= last)
+      .filter(outcome: withOutcome, classCode: inClass, base: atBase, account: ofAccount, pay: paidBy)
+      .sort(desc(bookedAt))
       .page(pageReq)
-      .select(RideLineRow(
+      .select(RideReportRow(
         rideId: id,
-        completedAt: completedAt,
+        bookedAt: bookedAt,
         pickupAt: pickupAt,
+        closedAt: closedAt,
+        outcome: outcome,
         riderName: riderName,
         pickup: pickup,
         dropoff: dropoff,
         classCode: classCode,
         miles: miles,
         minutes: minutes,
-        fare: fare,
         driver: driver,
-      ))
-
-  ## The rides a base's drivers completed between two days, the last first
-  query(Staff, admin) BaseRides(atBase Base.Id, fromDay date?, toDay date?, pageReq PageRequest) page<RideLineRow>
-    let first = (fromDay ?? today.addDays(-6)).at(time"00:00", zone"UTC")
-    let last = (toDay ?? today).at(time"23:59", zone"UTC")
-    return [RideLine]
-      .where(base == atBase && done == true && completedAt >= first && completedAt <= last)
-      .sort(desc(completedAt))
-      .page(pageReq)
-      .select(RideLineRow(
-        rideId: id,
-        completedAt: completedAt,
-        pickupAt: pickupAt,
-        riderName: riderName,
-        pickup: pickup,
-        dropoff: dropoff,
-        classCode: classCode,
-        miles: miles,
-        minutes: minutes,
+        baseName: Base.cityOf(baseId: base).name,
+        city: Base.cityOf(baseId: base).city,
+        accountName: BusinessAccount.nameOf(accountId: account).name,
+        pay: pay,
         fare: fare,
-        driver: driver,
+        paid: paid,
+        refunded: refunded,
       ))

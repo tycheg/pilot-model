@@ -11,7 +11,7 @@ acl Organization
 
   ## The company's bases, as the reports name them
   on Organization.Base.opened
-    [Base.Id(id)].record(baseName: baseName)
+    [Base.Id(id)].record(baseName: baseName, baseCity: baseCity)
 
   on Organization.Base.changed
-    [Base.Id(id)].record(baseName: baseName)
+    [Base.Id(id)].record(baseName: baseName, baseCity: baseCity)

@@ -1,6 +1,6 @@
 # contexts/Reporting/acl/booking.acl.rr
 # The rides of Booking counted by day and class and by driver, in the unit
-# of work of each step.
+# of work of each step; the ride's line of the report.
 
 acl Booking
   on Booking.Ride.booked
@@ -16,7 +16,10 @@ acl Booking
       inClass: inClass,
       meters: length,
       seconds: duration,
+      at: at,
       pickupWhen: pickupWhen,
+      payBy: string(pay),
+      amount: amount,
     )
 
   on Booking.Ride.rideCompleted
@@ -33,6 +36,9 @@ acl Booking
         pay: string(pay),
         wasAhead: wasAhead,
       )
+    else
+      [RideLine.Id(id)]?.complete(amount: amount, at: at, baseId: none, driverName: "")
 
   on Booking.Ride.cancelled
     [RideDay.Id(DayClass(day: at.date, classCode: inClass))].countCancelled(onDay: at.date, inClass: inClass)
+    [RideLine.Id(id)]?.cancel(at: at)
