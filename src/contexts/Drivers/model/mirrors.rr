@@ -19,10 +19,6 @@ value VehicleState
   plate string
   vehicleClass string
 
-value TagOption
-  tagId Tag.Id
-  name string
-
 ## A base of the company, which drivers work with
 aggregate Base
   id uuid
@@ -63,45 +59,6 @@ aggregate Base
   query stateOf(baseId Base.Id) BaseState
     let b = [baseId]
     return BaseState(exists: b != none, archived: b?.archived ?? false)
-
-## A tag of the company the office puts on drivers
-aggregate Tag
-  id uuid
-  name string
-  hex string
-  archived bool
-
-  index byArchivedName(archived, name)
-
-  command record(tagName string, tagHex string)
-    recorded(tagName: tagName, tagHex: tagHex)
-
-  command archive(flag bool)
-    archivedSet(flag: flag)
-
-  event recorded(tagName string, tagHex string)
-    name = tagName
-    hex = tagHex
-
-  event archivedSet(flag bool)
-    archived = flag
-
-  ## Tags for a picker: the ones in use
-  query(Staff, admin) Find(text string?) list<TagOption>
-    return [Tag]
-      .filter(archived: false)
-      .sort(name)
-      .limit(100)
-      .select(TagOption(tagId: id, name: name))
-
-  ## The tags' names, for a card; a removed tag is left out
-  query namesOf(tagIds set<Tag.Id>) Labels
-    let names list<string> = []
-    for t in tagIds
-      let x = [t]
-      if x != none
-        names = names.with(x.name)
-    return Labels(names: names)
 
 value VehicleOption
   vehicleId Vehicle.Id

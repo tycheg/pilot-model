@@ -25,7 +25,6 @@ permissions(DriverDesk, [
   Note.Write,
   Note.Remove,
   Base.Find,
-  Tag.Find,
 ])
 
 ## Deciding on applications and documents
@@ -38,14 +37,13 @@ permissions(DriverReview, [
   Driver.RejectIdDocument,
 ])
 
-## A driver's standing: suspension, deactivation, the base, tags, the vehicle
+## A driver's standing: suspension, deactivation, the base, the vehicle
 permissions(DriverStanding, [
   Driver.Suspend,
   Driver.Reinstate,
   Driver.Deactivate,
   Driver.Reactivate,
   Driver.MoveToBase,
-  Driver.SetTags,
   Driver.AttachVehicle,
   Driver.DetachVehicle,
 ])

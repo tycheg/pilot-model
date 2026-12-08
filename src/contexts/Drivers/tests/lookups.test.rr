@@ -23,19 +23,6 @@ test "A driver's base picker offers the bases whose name matches"
     contains(baseId: congress, name: "South Congress")
     excludes(baseId: lamar)
 
-test "A driver's tag picker leaves out archived tags"
-  let lkNight = new Organization.Tag.Id
-  let lkTrainee = new Organization.Tag.Id
-  given
-    [lkNight].Add(tagName: "Night shift", tagHex: "#1e40af").as(admin)
-    [lkTrainee].Add(tagName: "Trainee", tagHex: "#16a34a").as(admin)
-    [lkTrainee].Archive().as(admin)
-  when
-    Tag.Find(text: none).as(admin)
-  then
-    contains(tagId: Tag.Id(lkNight), name: "Night shift")
-    excludes(tagId: Tag.Id(lkTrainee))
-
 test "A driver's vehicle picker offers the approved vehicles"
   given
     [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)

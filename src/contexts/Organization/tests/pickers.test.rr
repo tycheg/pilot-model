@@ -2,10 +2,6 @@
 # The searches of the office's pickers: what they offer and what they leave
 # out.
 
-let pkNight = new Tag.Id
-let pkTrainee = new Tag.Id
-let pkDay = new WorkSchedule.Id
-let pkWeekend = new WorkSchedule.Id
 let pkDesk = new Role.Id
 
 test "A base picker offers the bases in use whose name matches"
@@ -74,31 +70,3 @@ test "A role picker offers the roles by name"
   then
     contains(roleId: pkDesk, name: "Desk")
     contains(roleId: office, name: "Office")
-
-test "A tag picker leaves out archived tags"
-  given
-    [pkNight].Add(tagName: "Night shift", tagHex: "#1e40af").as(admin)
-    [pkTrainee].Add(tagName: "Trainee", tagHex: "#16a34a").as(admin)
-    [pkTrainee].Archive().as(admin)
-  when
-    Tag.Find(text: none).as(admin)
-  then
-    contains(tagId: pkNight, name: "Night shift")
-    excludes(tagId: pkTrainee)
-
-test "A schedule picker leaves out archived schedules"
-  given
-    [pkDay].Add(
-      scheduleName: "Day shift",
-      scheduleHours: [DayHours(day: 1, from: time"07:00", to: time"19:00")],
-    ).as(admin)
-    [pkWeekend].Add(
-      scheduleName: "Weekends",
-      scheduleHours: [DayHours(day: 6, from: time"08:00", to: time"20:00")],
-    ).as(admin)
-    [pkWeekend].Archive().as(admin)
-  when
-    WorkSchedule.Find(text: none).as(admin)
-  then
-    contains(scheduleId: pkDay, name: "Day shift")
-    excludes(scheduleId: pkWeekend)

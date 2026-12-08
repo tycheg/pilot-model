@@ -107,22 +107,6 @@ demo "Fareline in Austin"
     baseAddress: "100 E Main St, Round Rock, TX 78664",
     basePoint: GeoPoint(lat: 30.5083, lon: -97.6789),
   ).as(admin)
-  [new LegalEntity.Id].Register(
-    entityName: "Fareline Austin",
-    entityLegalName: "Fareline Austin LLC",
-    entityTaxId: "74-3012345",
-    entityPhone: "+15125550100",
-    entityAddress: "500 E 5th St, Austin, TX 78701",
-    entityMailingAddress: "PO Box 1001, Austin, TX 78767",
-  ).as(admin)
-  [new LegalEntity.Id].Register(
-    entityName: "Fareline Fleet",
-    entityLegalName: "Fareline Fleet Leasing LLC",
-    entityTaxId: "74-3054321",
-    entityPhone: "+15125550101",
-    entityAddress: "500 E 5th St, Austin, TX 78701",
-    entityMailingAddress: "PO Box 1001, Austin, TX 78767",
-  ).as(admin)
   [dispatcher].Define(
     roleName: "Dispatcher",
     rolePermissions: [
@@ -233,28 +217,6 @@ demo "Fareline in Austin"
     ).as(admin)
   [new Employee.Id].Enroll(employeeName: faker.name(), toBase: northBase, withRoles: [fleetManager]).as(admin)
   [new Employee.Id].Enroll(employeeName: "Ava Brooks", toBase: northBase, withRoles: [northDispatcher]).as(admin)
-  let nightTag = new Tag.Id
-  [nightTag].Add(tagName: "Night shift", tagHex: "#1E40AF").as(admin)
-  [new Tag.Id].Add(tagName: "Trainee", tagHex: "#B45309").as(admin)
-  [new Tag.Id].Add(tagName: "Airport", tagHex: "#166534").as(admin)
-  let dayShift = new WorkSchedule.Id
-  [dayShift].Add(
-    scheduleName: "Day shift",
-    scheduleHours: [
-      DayHours(day: 1, from: time"07:00", to: time"19:00"),
-      DayHours(day: 2, from: time"07:00", to: time"19:00"),
-      DayHours(day: 3, from: time"07:00", to: time"19:00"),
-      DayHours(day: 4, from: time"07:00", to: time"19:00"),
-      DayHours(day: 5, from: time"07:00", to: time"19:00"),
-    ],
-  ).as(admin)
-  [new WorkSchedule.Id].Add(
-    scheduleName: "Weekends",
-    scheduleHours: [
-      DayHours(day: 6, from: time"08:00", to: time"20:00"),
-      DayHours(day: 7, from: time"08:00", to: time"20:00"),
-    ],
-  ).as(admin)
   [new Employee.Id].Enroll(employeeName: faker.name(), withRoles: [hrRole]).as(admin)
   [new Invitation.Id].Invite(personName: faker.name(), toBase: southBase, withRoles: [agent]).as(admin)
   [carGroup].Add(groupName: "Cars").as(admin)
@@ -335,7 +297,6 @@ demo "Fareline in Austin"
       [Dispatch.Unit.Id(d)].Locate(atLat: float(lats.at(k) ?? 30.2672), atLon: float(lons.at(k) ?? -97.7431)).as(d)
     else if k == 5
       [d].Reject(reason: "The license has expired").as(admin)
-  [firstDriver].SetTags(tagged: [Drivers.Tag.Id(nightTag)]).as(admin)
   [new Drivers.Note.Id].Write(
     aboutDriver: firstDriver,
     noteText: "Riders praise her: on time, the car is clean",

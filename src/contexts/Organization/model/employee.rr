@@ -22,10 +22,6 @@ value EmployeeDetails
   joinedAt timestamp?
   assigned set<Role.Id>
   roleNames list<string>
-  tagged set<Tag.Id>
-  tagNames list<string>
-  onSchedule WorkSchedule.Id?
-  scheduleName string
 
 ## A member of the company's staff: an identity provider user with the
 ## same id, whose roles an administrator composes
@@ -39,8 +35,6 @@ actor Employee
   status EmployeeStatus
   joinedAt timestamp?
   roles set<Role.Id>
-  tags set<Tag.Id>
-  schedule WorkSchedule.Id?
 
   machine(status, [
     active: [dismissed],
@@ -96,29 +90,6 @@ actor Employee
     if hasErrors
       return
     movedToBase(toBase: toBase)
-
-  ## Tag the employee with these tags instead of the ones they have
-  @title("Tag the employee with {tagged}")
-  command(Employee, admin) SetTags(tagged set<Tag.Id>)
-    if ![id]
-      notFound()
-      return
-    for t in tagged
-      if ![t]
-        unknownTag()
-        return
-    tagsSet(tagged: tagged)
-
-  ## Put the employee on a work schedule, or on none
-  @title("Put the employee on {onSchedule}")
-  command(Employee, admin) PutOnSchedule(onSchedule WorkSchedule.Id?)
-    if ![id]
-      notFound()
-      return
-    if onSchedule != none && ![onSchedule]
-      unknownSchedule()
-      return
-    scheduled(onSchedule: onSchedule)
 
   ## Change the employee's name
   @title("Rename the employee to {employeeName}")
@@ -177,12 +148,6 @@ actor Employee
   event movedToBase(toBase Base.Id?)
     base = toBase
 
-  event tagsSet(tagged set<Tag.Id>)
-    tags = tagged
-
-  event scheduled(onSchedule WorkSchedule.Id?)
-    schedule = onSchedule
-
   event renamed(employeeName string)
     name = employeeName
 
@@ -206,10 +171,6 @@ actor Employee
   error unknownBase
   @title("A role is not found")
   error unknownRole
-  @title("A tag is not found")
-  error unknownTag
-  @title("The work schedule is not found")
-  error unknownSchedule
   @title("Write the phone in the international format: +15125550100")
   error badPhone
 
@@ -252,10 +213,6 @@ actor Employee
       joinedAt: e.joinedAt,
       assigned: e.roles,
       roleNames: Role.namesOf(roleIds: e.roles).names,
-      tagged: e.tags,
-      tagNames: Tag.namesOf(tagIds: e.tags).names,
-      onSchedule: e.schedule,
-      scheduleName: WorkSchedule.nameOf(scheduleId: e.schedule).name,
     )
 
   ## My record
@@ -275,10 +232,6 @@ actor Employee
       joinedAt: e.joinedAt,
       assigned: e.roles,
       roleNames: Role.namesOf(roleIds: e.roles).names,
-      tagged: e.tags,
-      tagNames: Tag.namesOf(tagIds: e.tags).names,
-      onSchedule: e.schedule,
-      scheduleName: WorkSchedule.nameOf(scheduleId: e.schedule).name,
     )
 
   ## Employees for a picker

@@ -18,6 +18,4 @@ let lamar = Drivers.Base.Id(b1)
 let congress = Drivers.Base.Id(b2)
 let lamarFleet = Fleet.Base.Id(b1)
 let congressFleet = Fleet.Base.Id(b2)
-let le1 = new LegalEntity.Id
-let le2 = new LegalEntity.Id
 let i1 = new Invitation.Id

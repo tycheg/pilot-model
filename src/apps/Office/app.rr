@@ -2,7 +2,7 @@
 # The office of the company: the staff's app. Stage T0 has the company,
 # its staff and the reference data; T1 the booking form, the dispatch
 # board, the rides, the drivers and the rates; T2 the review of drivers and
-# vehicles, the fleet, tags and work schedules; T4 riders, promo codes,
+# vehicles and the fleet; T4 riders, promo codes,
 # vouchers, card payments, business accounts and the full pricing. What
 # an employee sees follows the permissions and the scopes of their roles.
 
@@ -15,14 +15,10 @@ app(Auth.User, Organization.Employee, admin) Office
   default(set<Fleet.VehicleClass.Id>, EntityPicker(search: VehicleClass.Find(text: text), label: name))
   default(Dispatch.Unit.Id, EntityPicker(search: Unit.Available(text: text)))
   default(Drivers.Base.Id, EntityPicker(search: Drivers.Base.Find(text: text)))
-  default(set<Drivers.Tag.Id>, EntityPicker(search: Drivers.Tag.Find(text: text)))
   default(Drivers.Vehicle.Id, EntityPicker(search: Drivers.Driver.Vehicles(text: text)))
   default(Fleet.Base.Id, EntityPicker(search: Fleet.Base.Find(text: text)))
   default(Fleet.VehicleClass.Id, EntityPicker(search: VehicleClass.Find(text: text), label: name))
   default(set<Organization.Base.Id>, EntityPicker(search: Organization.Base.Find(text: text)))
-  default(set<Organization.Tag.Id>, EntityPicker(search: Organization.Tag.Find(text: text)))
-  default(Organization.WorkSchedule.Id, EntityPicker(search: WorkSchedule.Find(text: text)))
-  default(list<Organization.DayHours>, WeekScheduleInput)
   default(list<Pricing.DayHours>, WeekScheduleInput)
   default(list<Corporate.DayHours>, WeekScheduleInput)
   default(set<Pricing.RateCard.Id>, EntityPicker(search: RateCard.Find(text: text), label: classCode))
@@ -102,9 +98,6 @@ app(Auth.User, Organization.Employee, admin) Office
       Employees
       Invitations
       Roles
-      Tags
-      WorkSchedules
-      LegalEntities
     MenuGroup(collapsed: true, label: "Reference data")
       Regions
       Cities

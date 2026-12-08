@@ -41,7 +41,6 @@ screen DriverCard(driverId Driver.Id)
     callSign
     status(StateBadge)
     baseName
-    tagNames
     vehicle
     statusReason
     rejection
@@ -54,7 +53,6 @@ screen DriverCard(driverId Driver.Id)
         label: "Move to a base",
         visible: status == approved || status == suspended,
       )
-      Edit(Driver.SetTags(tagged: tagged), label: "Tags")
       Edit(Driver.AttachVehicle, label: "Attach a vehicle", visible: status != rejected && status != deactivated)
       Confirm(
         Driver.DetachVehicle,

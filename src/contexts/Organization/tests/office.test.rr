@@ -21,35 +21,6 @@ test "A base is archived"
   then
     Base.Details(baseId: b1).as(admin).matches(archived: true)
 
-test "The office lists the legal entities"
-  given
-    [le1].Register(
-      entityName: "Fareline Austin",
-      entityLegalName: "Fareline Austin LLC",
-      entityPhone: "",
-      entityAddress: "",
-      entityMailingAddress: "",
-    ).as(admin)
-  when
-    LegalEntity.LegalEntities().as(admin)
-  then
-    LegalEntity.Details(legalEntityId: le1).as(admin).matches(entityName: "Fareline Austin")
-
-test "A legal entity is restored"
-  given
-    [le1].Register(
-      entityName: "Fareline Austin",
-      entityLegalName: "Fareline Austin LLC",
-      entityPhone: "",
-      entityAddress: "",
-      entityMailingAddress: "",
-    ).as(admin)
-    [le1].Archive().as(admin)
-  when
-    [le1].Restore().as(admin)
-  then
-    LegalEntity.Details(legalEntityId: le1).as(admin).matches(archived: false)
-
 test "The office lists the staff"
   given
     [e1].Enroll(employeeName: "Maria Lopez", withRoles: []).as(admin)

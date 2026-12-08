@@ -1,10 +1,9 @@
 # contexts/Drivers/tests/standing.test.rr
 # A driver's standing with the company: suspension, deactivation, the base,
-# tags, the vehicle, notes and history; what a role's scope lets the staff
+# the vehicle, notes and history; what a role's scope lets the staff
 # see.
 
 let car1 = new Fleet.Vehicle.Id
-let night = new Organization.Tag.Id
 let northDesk = new Organization.Role.Id
 let allDesk = new Organization.Role.Id
 let n1 = new Note.Id
@@ -222,23 +221,6 @@ test "A driver moves to another base"
     [maria].MoveToBase(atBase: congress).as(admin)
   then
     Driver.Details(driverId: maria).as(admin).matches(atBase: congress, baseName: "South Congress")
-
-test "The office tags a driver with the company's tags"
-  given
-    [night].Add(tagName: "Night shift", tagHex: "#1e40af").as(admin)
-    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-  when
-    [maria].SetTags(tagged: [Tag.Id(night)]).as(admin)
-  then
-    Driver.Details(driverId: maria).as(admin).matches(tagged: [Tag.Id(night)], tagNames: ["Night shift"])
-
-test "A tag is one the company has"
-  given
-    [maria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(maria)
-  when
-    [maria].SetTags(tagged: [Tag.Id(night)]).as(admin)
-  then
-    error(unknownTag())
 
 test "A driver works in an approved vehicle of the fleet"
   given

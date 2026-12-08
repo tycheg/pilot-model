@@ -70,8 +70,6 @@ value DriverDetails
   rejection string
   atBase Base.Id?
   baseName string
-  tagged set<Tag.Id>
-  tagNames list<string>
   statusReason string
   permanently bool
   vehicleId Vehicle.Id?
@@ -97,7 +95,6 @@ actor Driver
   appliedAt timestamp
   rejection string
   base Base.Id?
-  tags set<Tag.Id>
   statusReason string                 # of a suspension or a deactivation
   permanently bool                    # deactivated for good
   vehicle Vehicle.Id?
@@ -277,18 +274,6 @@ actor Driver
     else if b.archived
       baseArchived()
 
-  ## Tag the driver with these tags instead of the ones they have
-  @title("Tag the driver with {tagged}")
-  command(Staff, admin) SetTags(tagged set<Tag.Id>)
-    if ![id]
-      notFound()
-      return
-    for t in tagged
-      if ![t]
-        unknownTag()
-        return
-    tagsSet(tagged: tagged)
-
   ## Attach a vehicle of the fleet the driver works in
   @when(applied, approved, suspended)
   @title("Attach the vehicle {vehicleId}")
@@ -413,10 +398,6 @@ actor Driver
   event movedToBase(atBase Base.Id)
     base = atBase
 
-  @title("The tags changed")
-  event tagsSet(tagged set<Tag.Id>)
-    tags = tagged
-
   @title("The vehicle {plate}, {vehicleClass}, is attached")
   event vehicleAttached(vehicleId Vehicle.Id, plate string, vehicleClass string)
     vehicle = vehicleId
@@ -478,8 +459,6 @@ actor Driver
   error unknownBase
   @title("The base is archived")
   error baseArchived
-  @title("A tag is not found")
-  error unknownTag
   @title("The vehicle is not found")
   error unknownVehicle
   @title("The vehicle is archived")
@@ -596,8 +575,6 @@ actor Driver
         rejection: "",
         atBase: none,
         baseName: "",
-        tagged: [],
-        tagNames: [],
         statusReason: "",
         permanently: false,
         vehicleId: none,
@@ -625,8 +602,6 @@ actor Driver
       rejection: d.rejection,
       atBase: d.base,
       baseName: Base.nameOf(baseId: d.base).name,
-      tagged: d.tags,
-      tagNames: Tag.namesOf(tagIds: d.tags).names,
       statusReason: d.statusReason,
       permanently: d.permanently,
       vehicleId: d.vehicle,
