@@ -106,9 +106,19 @@ test "A permission is granted to a role"
   then
     Role.Details(roleId: office).as(admin).matches(rolePermissions: [Base.Details])
 
-test "A user keeps their name in the account"
+test "A user's account has the profile from the identity provider"
   let u1 = new Auth.User.Id
+  given
+    [u1].SignedIn(
+      profile: Auth.Profile(
+        name: "Maria Lopez",
+        email: "maria@example.com",
+        emailVerified: true,
+        phone: none,
+        locale: "en",
+      ),
+    ).as(u1)
   when
-    [u1].Sync(userName: "Maria Lopez").as(u1)
+    User.Me().as(u1)
   then
-    User.Me().as(u1).matches(name: "Maria Lopez")
+    matches(name: "Maria Lopez", email: "maria@example.com")

@@ -3,11 +3,10 @@
 
 texts de
   Account "Konto"
+  Auth.Account.email "E-Mail"
   Auth.Account.name "Name"
+  Auth.Account.phone "Telefon"
   Auth.MyAccount "Konto"
-  Auth.MyAccount:User.Sync "Namen aktualisieren"
-  Auth.User.Sync "Synchronisieren"
-  Auth.User.Sync.userName "Benutzername"
   Office "Fareline Zentrale"
   Office:MenuGroup "Berichte"
   Office:MenuGroup#2 "Fahrer und Flotte"

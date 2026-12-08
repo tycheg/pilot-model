@@ -11,3 +11,5 @@ platform:
 requires:
   github.com/tycheg/reasonr-auth: v0.7.1
   github.com/tycheg/reasonr-h3: v0.7.1
+replace: # plan 0035 under development: the module from its checkout
+  github.com/tycheg/reasonr-auth: ../reasonr-auth
