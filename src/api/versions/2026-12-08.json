@@ -1,0 +1,627 @@
+{
+  "date": "2026-12-08",
+  "methods": [
+    {
+      "type": "Booking.Ride",
+      "name": "RequestForWork",
+      "kind": "command",
+      "create": true,
+      "params": [
+        {
+          "name": "pickupAddress",
+          "type": "string"
+        },
+        {
+          "name": "dropoffAddress",
+          "type": "string"
+        },
+        {
+          "name": "vehicleClass",
+          "type": "string"
+        },
+        {
+          "name": "rideExtras",
+          "type": "set\u003cBooking.Extra\u003e?"
+        },
+        {
+          "name": "pickupTime",
+          "type": "timestamp?"
+        },
+        {
+          "name": "note",
+          "type": "string?"
+        }
+      ]
+    },
+    {
+      "type": "Booking.Ride",
+      "name": "WorkQuote",
+      "kind": "query",
+      "params": [
+        {
+          "name": "pickupAddress",
+          "type": "string?"
+        },
+        {
+          "name": "dropoffAddress",
+          "type": "string?"
+        },
+        {
+          "name": "rideExtras",
+          "type": "set\u003cBooking.Extra\u003e?"
+        },
+        {
+          "name": "pickupTime",
+          "type": "timestamp?"
+        }
+      ],
+      "result": "list\u003cBooking.QuoteRow\u003e"
+    },
+    {
+      "type": "Booking.Ride",
+      "name": "WorkRide",
+      "kind": "query",
+      "params": [
+        {
+          "name": "rideId",
+          "type": "Booking.Ride.Id"
+        }
+      ],
+      "result": "Booking.RideDetails"
+    },
+    {
+      "type": "Booking.Ride",
+      "name": "WorkRides",
+      "kind": "query",
+      "params": [
+        {
+          "name": "pageReq",
+          "type": "pageRequest"
+        }
+      ],
+      "result": "page\u003cBooking.RideRow\u003e"
+    }
+  ],
+  "types": [
+    {
+      "name": "Booking.QuoteRow",
+      "fields": [
+        {
+          "name": "vehicleClass",
+          "type": "string",
+          "default": true
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": true
+        },
+        {
+          "name": "fare",
+          "type": "decimal",
+          "default": true
+        },
+        {
+          "name": "surge",
+          "type": "decimal",
+          "default": true
+        },
+        {
+          "name": "miles",
+          "type": "decimal",
+          "default": true
+        },
+        {
+          "name": "minutes",
+          "type": "int",
+          "default": true
+        },
+        {
+          "name": "pickupAddress",
+          "type": "string",
+          "default": true
+        },
+        {
+          "name": "dropoffAddress",
+          "type": "string",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "Booking.RideDetails",
+      "fields": [
+        {
+          "name": "rideId",
+          "type": "Booking.Ride.Id"
+        },
+        {
+          "name": "riderName",
+          "type": "string",
+          "default": true
+        },
+        {
+          "name": "riderPhone",
+          "type": "string",
+          "default": true
+        },
+        {
+          "name": "pickup",
+          "type": "string",
+          "default": true
+        },
+        {
+          "name": "dropoff",
+          "type": "string",
+          "default": true
+        },
+        {
+          "name": "classCode",
+          "type": "string",
+          "default": true
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": true
+        },
+        {
+          "name": "miles",
+          "type": "decimal",
+          "default": true
+        },
+        {
+          "name": "minutes",
+          "type": "int",
+          "default": true
+        },
+        {
+          "name": "quoted",
+          "type": "decimal",
+          "default": true
+        },
+        {
+          "name": "surge",
+          "type": "decimal",
+          "default": true
+        },
+        {
+          "name": "discount",
+          "type": "decimal",
+          "default": true
+        },
+        {
+          "name": "points",
+          "type": "decimal",
+          "default": true
+        },
+        {
+          "name": "promo",
+          "type": "string",
+          "default": true
+        },
+        {
+          "name": "fare",
+          "type": "decimal",
+          "default": true
+        },
+        {
+          "name": "extras",
+          "type": "set\u003cBooking.Extra\u003e",
+          "default": true
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "default": true
+        },
+        {
+          "name": "status",
+          "type": "Booking.RideStatus",
+          "default": true
+        },
+        {
+          "name": "payBy",
+          "type": "Booking.PayBy",
+          "default": true
+        },
+        {
+          "name": "payment",
+          "type": "Booking.RidePayment",
+          "default": true
+        },
+        {
+          "name": "paymentNote",
+          "type": "string",
+          "default": true
+        },
+        {
+          "name": "accountName",
+          "type": "string",
+          "default": true
+        },
+        {
+          "name": "driver",
+          "type": "string",
+          "default": true
+        },
+        {
+          "name": "bookedAt",
+          "type": "timestamp",
+          "default": true
+        },
+        {
+          "name": "pickupAt",
+          "type": "timestamp",
+          "default": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "Booking.RideRow",
+      "fields": [
+        {
+          "name": "rideId",
+          "type": "Booking.Ride.Id"
+        },
+        {
+          "name": "riderName",
+          "type": "string",
+          "default": true
+        },
+        {
+          "name": "pickup",
+          "type": "string",
+          "default": true
+        },
+        {
+          "name": "dropoff",
+          "type": "string",
+          "default": true
+        },
+        {
+          "name": "classCode",
+          "type": "string",
+          "default": true
+        },
+        {
+          "name": "fare",
+          "type": "decimal",
+          "default": true
+        },
+        {
+          "name": "status",
+          "type": "Booking.RideStatus",
+          "default": true
+        },
+        {
+          "name": "payBy",
+          "type": "Booking.PayBy",
+          "default": true
+        },
+        {
+          "name": "payment",
+          "type": "Booking.RidePayment",
+          "default": true
+        },
+        {
+          "name": "driver",
+          "type": "string",
+          "default": true
+        },
+        {
+          "name": "bookedAt",
+          "type": "timestamp",
+          "default": true
+        },
+        {
+          "name": "pickupAt",
+          "type": "timestamp",
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "Booking.Extra",
+      "values": [
+        "childSeat",
+        "booster",
+        "pet",
+        "luggage"
+      ]
+    },
+    {
+      "name": "Booking.PayBy",
+      "values": [
+        "cash",
+        "card",
+        "account"
+      ]
+    },
+    {
+      "name": "Booking.RidePayment",
+      "values": [
+        "cash",
+        "account",
+        "authorizing",
+        "authorized",
+        "declined",
+        "paid",
+        "failed",
+        "released"
+      ]
+    },
+    {
+      "name": "Booking.RideStatus",
+      "values": [
+        "booked",
+        "assigned",
+        "arrived",
+        "onBoard",
+        "completed",
+        "cancelled"
+      ]
+    }
+  ],
+  "permissions": [
+    "Billing.Account.Accounts",
+    "Billing.Account.Credit",
+    "Billing.Account.Debit",
+    "Billing.Account.Details",
+    "Billing.Account.Find",
+    "Billing.BillingSetup",
+    "Billing.CashDesk.Deposit",
+    "Billing.CashDesk.Desks",
+    "Billing.CashDesk.Details",
+    "Billing.CashDesk.Find",
+    "Billing.CashDesk.HandOver",
+    "Billing.CashDesk.Payout",
+    "Billing.CashDeskWork",
+    "Billing.DriverAccounts",
+    "Billing.Entry.DeskCash",
+    "Billing.Entry.Ledger",
+    "Billing.LedgerCategory.Add",
+    "Billing.LedgerCategory.Archive",
+    "Billing.LedgerCategory.Categories",
+    "Billing.LedgerCategory.Change",
+    "Billing.LedgerCategory.Details",
+    "Billing.LedgerCategory.Find",
+    "Billing.LedgerCategory.Restore",
+    "Billing.PassOffer.Add",
+    "Billing.PassOffer.Archive",
+    "Billing.PassOffer.Change",
+    "Billing.PassOffer.Details",
+    "Billing.PassOffer.Find",
+    "Billing.PassOffer.Offers",
+    "Billing.PassOffer.Restore",
+    "Billing.Terms.Commissions",
+    "Billing.Terms.Current",
+    "Billing.Terms.SetCommission",
+    "Billing.Terms.SetTerms",
+    "Booking.Ride.Book",
+    "Booking.Ride.Cancel",
+    "Booking.Ride.ClassFares",
+    "Booking.Ride.Classes",
+    "Booking.Ride.Details",
+    "Booking.Ride.History",
+    "Booking.Ride.Places",
+    "Booking.Ride.Quote",
+    "Booking.Ride.Rides",
+    "Corporate.BusinessAccount.Accounts",
+    "Corporate.BusinessAccount.Block",
+    "Corporate.BusinessAccount.Change",
+    "Corporate.BusinessAccount.Details",
+    "Corporate.BusinessAccount.Find",
+    "Corporate.BusinessAccount.History",
+    "Corporate.BusinessAccount.Open",
+    "Corporate.BusinessAccount.SetHours",
+    "Corporate.BusinessAccount.TopUp",
+    "Corporate.BusinessAccount.Unblock",
+    "Corporate.BusinessAccount.Withdraw",
+    "Corporate.Member.AccountMembers",
+    "Corporate.Member.Details",
+    "Corporate.MemberInvitation.Invitations",
+    "Corporate.MemberInvitation.Invite",
+    "Corporate.MemberInvitation.Revoke",
+    "Dispatch.Job.Assign",
+    "Dispatch.Job.Board",
+    "Dispatch.Job.Details",
+    "Dispatch.Job.History",
+    "Dispatch.Unit.Available",
+    "Dispatch.Unit.Near",
+    "Dispatch.Unit.Positions",
+    "Dispatch.Unit.Units",
+    "Drivers.Base.Find",
+    "Drivers.Driver.AcceptIdDocument",
+    "Drivers.Driver.AcceptLicense",
+    "Drivers.Driver.Approve",
+    "Drivers.Driver.AttachVehicle",
+    "Drivers.Driver.Deactivate",
+    "Drivers.Driver.DetachVehicle",
+    "Drivers.Driver.Details",
+    "Drivers.Driver.Drivers",
+    "Drivers.Driver.History",
+    "Drivers.Driver.MoveToBase",
+    "Drivers.Driver.Reactivate",
+    "Drivers.Driver.Reinstate",
+    "Drivers.Driver.Reject",
+    "Drivers.Driver.RejectIdDocument",
+    "Drivers.Driver.RejectLicense",
+    "Drivers.Driver.Review",
+    "Drivers.Driver.Suspend",
+    "Drivers.Driver.Vehicles",
+    "Drivers.DriverDesk",
+    "Drivers.DriverReview",
+    "Drivers.DriverStanding",
+    "Drivers.Note.Details",
+    "Drivers.Note.Notes",
+    "Drivers.Note.Remove",
+    "Drivers.Note.Write",
+    "Fleet.Base.Find",
+    "Fleet.ClassGroup.Add",
+    "Fleet.ClassGroup.Archive",
+    "Fleet.ClassGroup.Details",
+    "Fleet.ClassGroup.Find",
+    "Fleet.ClassGroup.Groups",
+    "Fleet.ClassGroup.Rename",
+    "Fleet.ClassGroup.Restore",
+    "Fleet.FleetDesk",
+    "Fleet.Vehicle.Add",
+    "Fleet.Vehicle.Approve",
+    "Fleet.Vehicle.Archive",
+    "Fleet.Vehicle.Change",
+    "Fleet.Vehicle.Details",
+    "Fleet.Vehicle.Reject",
+    "Fleet.Vehicle.Restore",
+    "Fleet.Vehicle.Vehicles",
+    "Fleet.VehicleClass.Accept",
+    "Fleet.VehicleClass.Add",
+    "Fleet.VehicleClass.Archive",
+    "Fleet.VehicleClass.Change",
+    "Fleet.VehicleClass.Classes",
+    "Fleet.VehicleClass.Details",
+    "Fleet.VehicleClass.Find",
+    "Fleet.VehicleClass.Restore",
+    "Geo.City.Add",
+    "Geo.City.Archive",
+    "Geo.City.Change",
+    "Geo.City.Cities",
+    "Geo.City.Details",
+    "Geo.City.Find",
+    "Geo.City.Restore",
+    "Geo.Region.Add",
+    "Geo.Region.Archive",
+    "Geo.Region.Change",
+    "Geo.Region.Details",
+    "Geo.Region.Find",
+    "Geo.Region.Regions",
+    "Geo.Region.Restore",
+    "Messaging.Announcement.Announcements",
+    "Messaging.Announcement.Details",
+    "Messaging.Announcement.Publish",
+    "Messaging.Announcement.Restore",
+    "Messaging.Announcement.Withdraw",
+    "Messaging.Announcements",
+    "Messaging.Base.Find",
+    "Messaging.ChatMessage.Messages",
+    "Messaging.Driver.ChatDetails",
+    "Messaging.Driver.Chats",
+    "Messaging.Driver.Reply",
+    "Messaging.Driver.Resolve",
+    "Messaging.DriverChats",
+    "Organization.Base.Archive",
+    "Organization.Base.Bases",
+    "Organization.Base.Change",
+    "Organization.Base.Cities",
+    "Organization.Base.Details",
+    "Organization.Base.Find",
+    "Organization.Base.Open",
+    "Organization.Base.Places",
+    "Organization.Base.Restore",
+    "Organization.Company.Configure",
+    "Organization.Company.SetDynamicSurge",
+    "Organization.Company.Settings",
+    "Organization.Employee.AssignRoles",
+    "Organization.Employee.Details",
+    "Organization.Employee.Dismiss",
+    "Organization.Employee.Find",
+    "Organization.Employee.Me",
+    "Organization.Employee.MoveToBase",
+    "Organization.Employee.Reinstate",
+    "Organization.Employee.Rename",
+    "Organization.Employee.Staff",
+    "Organization.Employee.UpdateContacts",
+    "Organization.Invitation.Invitations",
+    "Organization.Invitation.Invite",
+    "Organization.Invitation.Offer",
+    "Organization.Invitation.Revoke",
+    "Organization.Role.Details",
+    "Organization.Role.Find",
+    "Organization.Role.Roles",
+    "Payments.Payment.Details",
+    "Payments.Payment.History",
+    "Payments.Payment.Payments",
+    "Payments.Payment.Refund",
+    "Payments.Payment.RetryCapture",
+    "Pricing.OutOfAreaBand.Add",
+    "Pricing.OutOfAreaBand.Archive",
+    "Pricing.OutOfAreaBand.Areas",
+    "Pricing.OutOfAreaBand.Bands",
+    "Pricing.OutOfAreaBand.Cells",
+    "Pricing.OutOfAreaBand.Change",
+    "Pricing.OutOfAreaBand.Details",
+    "Pricing.OutOfAreaBand.Restore",
+    "Pricing.RateCard.Cards",
+    "Pricing.RateCard.Details",
+    "Pricing.RateCard.Find",
+    "Pricing.RateCard.Set",
+    "Pricing.RateCard.SetExtras",
+    "Pricing.ScheduledSurge.Add",
+    "Pricing.ScheduledSurge.Archive",
+    "Pricing.ScheduledSurge.Change",
+    "Pricing.ScheduledSurge.Details",
+    "Pricing.ScheduledSurge.Restore",
+    "Pricing.ScheduledSurge.Surges",
+    "Pricing.Surcharge.Add",
+    "Pricing.Surcharge.Archive",
+    "Pricing.Surcharge.Change",
+    "Pricing.Surcharge.Details",
+    "Pricing.Surcharge.Restore",
+    "Pricing.Surcharge.Surcharges",
+    "Pricing.SurgePolicy.Policy",
+    "Pricing.SurgePolicy.SetCap",
+    "Reporting.Base.Find",
+    "Reporting.BusinessAccount.Find",
+    "Reporting.Driver.NewDrivers",
+    "Reporting.DriverDay.Days",
+    "Reporting.RideDay.Days",
+    "Reporting.RideDay.Recent",
+    "Reporting.RideReport.Rides",
+    "Riders.PromoCode.Archive",
+    "Riders.PromoCode.Codes",
+    "Riders.PromoCode.Restore",
+    "Riders.Promotions.CreateCode",
+    "Riders.Promotions.IssueVoucher",
+    "Riders.Rider.Block",
+    "Riders.Rider.ByPhone",
+    "Riders.Rider.Details",
+    "Riders.Rider.GrantPoints",
+    "Riders.Rider.History",
+    "Riders.Rider.Riders",
+    "Riders.Rider.Unblock",
+    "Riders.Voucher.Archive",
+    "Riders.Voucher.Change",
+    "Riders.Voucher.Restore",
+    "Riders.Voucher.Vouchers",
+    "Telephony.Agent.Agents",
+    "Telephony.Agent.Details",
+    "Telephony.Agent.Enlist",
+    "Telephony.Agent.Find",
+    "Telephony.Call.Calls",
+    "Telephony.Call.Details",
+    "Telephony.Call.History",
+    "Telephony.CallCenter.Now",
+    "Telephony.CallCenterSetup",
+    "Telephony.CallMonitoring",
+    "Telephony.CallQueue.Add",
+    "Telephony.CallQueue.Archive",
+    "Telephony.CallQueue.Change",
+    "Telephony.CallQueue.Details",
+    "Telephony.CallQueue.Find",
+    "Telephony.CallQueue.Queues",
+    "Telephony.CallQueue.Restore",
+    "Telephony.Driver.Find",
+    "Telephony.PhoneLine.Add",
+    "Telephony.PhoneLine.Archive",
+    "Telephony.PhoneLine.Change",
+    "Telephony.PhoneLine.Details",
+    "Telephony.PhoneLine.Find",
+    "Telephony.PhoneLine.Lines",
+    "Telephony.PhoneLine.Restore"
+  ]
+}

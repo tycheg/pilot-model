@@ -50,7 +50,7 @@ texts de
   Booking.Ride.Request.vehicleClass "Fahrzeugklasse"
   Booking.Ride.RequestForWork "Dienstfahrt bestellen"
   Booking.Ride.RequestForWork.dropoffAddress "Zieladresse"
-  Booking.Ride.RequestForWork.note "Notiz"
+  Booking.Ride.RequestForWork.noteForDriver "Notiz für den Fahrer"
   Booking.Ride.RequestForWork.pickupAddress "Abholadresse"
   Booking.Ride.RequestForWork.pickupTime "Abholzeit"
   Booking.Ride.RequestForWork.rideExtras "Extras der Fahrt"

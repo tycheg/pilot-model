@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "publish": [
+    "Booking.Ride.RequestForWork",
+    "Booking.Ride.WorkQuote",
+    "Booking.Ride.WorkRide",
+    "Booking.Ride.WorkRideStatus",
+    "Booking.Ride.WorkRides"
+  ],
+  "deprecate": [
+    {
+      "method": "Booking.Ride.WorkRide",
+      "sunset": "2027-06-01"
+    }
+  ]
+}

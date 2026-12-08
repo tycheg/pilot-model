@@ -1,6 +1,14 @@
 # contexts/Booking/model/request.rr
 # Rides the riders and the business accounts' members book themselves.
 
+## A work ride's state for a travel system (the API contract)
+value WorkRideState
+  rideId Ride.Id
+  status RideStatus
+  driver string
+  pickupAt timestamp
+  fare decimal
+
 ## A ride as its rider sees it
 value MyRideRow
   rideId Ride.Id
@@ -119,7 +127,7 @@ aggregate Ride
     vehicleClass string,
     rideExtras set<Extra>?,
     pickupTime timestamp?,
-    note string?,
+    @was(note) noteForDriver string?,
   )
     prepare
       let from list<Place> = places(text: pickupAddress)
@@ -160,7 +168,7 @@ aggregate Ride
       duration: route.seconds,
       price: Price(quoted: quote.amount, discount: quote.amount - fareDue, points: 0, surge: quote.surge, promo: ""),
       amount: fareDue,
-      text: (note ?? "").trim(),
+      text: (noteForDriver ?? "").trim(),
       at: now,
       pickupWhen: pickupTime ?? now,
       customerId: none,
@@ -399,7 +407,8 @@ aggregate Ride
         pickupAt: pickupAt,
       ))
 
-  ## One of the member's rides, or of the account's for a manager
+  ## One of the member's rides, or of the account's for a manager. Deprecated
+  ## in the API contract: a travel system reads WorkRideStatus
   query(Member) WorkRide(rideId Ride.Id) RideDetails
     let r = [rideId]
     let p = Member.profileOf(memberId: me)
@@ -407,3 +416,13 @@ aggregate Ride
       notFound()
       return
     return Ride.detailsOf(rideId: rideId)
+
+  ## Where a work ride is, for the business account's travel system: the
+  ## status, the driver, the pickup time and the fare
+  query(Member) WorkRideStatus(rideId Ride.Id) WorkRideState
+    let r = [rideId]
+    let p = Member.profileOf(memberId: me)
+    if r == none || r.member != me && !(p.manager && r.account == p.account)
+      notFound()
+      return
+    return WorkRideState(rideId: rideId, status: r.status, driver: r.driver, pickupAt: r.pickupAt, fare: r.fare)

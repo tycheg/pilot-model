@@ -54,7 +54,7 @@ screen WorkBook
         label: label,
       ),
     )
-    note
+    noteForDriver
 
 ## The member's rides, or the account's for a manager
 @title("Work rides")

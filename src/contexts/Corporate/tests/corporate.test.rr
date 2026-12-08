@@ -737,3 +737,42 @@ test "Members ride in the account's hours in the company's time zone"
     ).as(henry)
   then
     error(outOfHours())
+
+test "The account's travel system books through the API contract and reads the ride's status"
+  given
+    [Pricing.RateCard.Id("economy")].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [acme].Open(
+      accountName: "Acme Corp",
+      contactEmail: "billing@acme.example",
+      creditLimit: 0,
+      accountDiscount: 10,
+    ).as(admin)
+    [acme].TopUp(amount: 100.00, note: "Invoice 17").as(admin)
+    [invite1].Invite(toAccount: acme, personName: "Henry Ford", monthlyLimit: 50.00, asManager: false).as(admin)
+    [invite1].Accept(memberPhone: "+15125550161").as(henry)
+    [workRide].RequestForWork(
+      pickupAddress: "Capitol",
+      dropoffAddress: "Airport",
+      vehicleClass: "economy",
+      noteForDriver: "Gate 4",
+    ).as(henry)
+  when
+    Booking.Ride.WorkRideStatus(rideId: workRide).as(henry)
+  then
+    matches(status: booked, driver: "", fare: 25.16)
+
+test "Only the member's own work rides have a status"
+  given
+    [Pricing.RateCard.Id("economy")].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
+    [acme].Open(
+      accountName: "Acme Corp",
+      contactEmail: "billing@acme.example",
+      creditLimit: 0,
+      accountDiscount: 10,
+    ).as(admin)
+    [invite1].Invite(toAccount: acme, personName: "Henry Ford", monthlyLimit: 50.00, asManager: false).as(admin)
+    [invite1].Accept(memberPhone: "+15125550161").as(henry)
+  when
+    Booking.Ride.WorkRideStatus(rideId: workRide).as(henry)
+  then
+    error(notFound())
