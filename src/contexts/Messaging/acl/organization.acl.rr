@@ -1,5 +1,5 @@
 # contexts/Messaging/acl/organization.acl.rr
-# An employee is staff here, and may answer tickets; a base of Organization
+# An employee is staff here, and may answer drivers' chats; a base of Organization
 # is one announcements are for: the same uuid.
 
 acl Organization

@@ -6,7 +6,6 @@
 @title("Fareline") @language(en) @platforms(web)
 app(Auth.User, Riders.Rider) Rider
   default(set<Booking.Extra>, MultiSelect)
-  default(Messaging.Topic.Id, EntityPicker(search: Messaging.Topic.Find(text: text), label: name))
   Menu
     RiderHome
     RiderActivity
@@ -15,5 +14,4 @@ app(Auth.User, Riders.Rider) Rider
       RiderCards
       RiderPlaces
       RiderNotifications
-      RiderHelp
       RiderCall

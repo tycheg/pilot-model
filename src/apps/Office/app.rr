@@ -35,11 +35,8 @@ app(Auth.User, Organization.Employee, admin) Office
   default(Reporting.Base.Id, EntityPicker(search: Reporting.Base.Find(text: text)))
   default(Reporting.BusinessAccount.Id, EntityPicker(search: Reporting.BusinessAccount.Find(text: text)))
   default(set<Messaging.Base.Id>, EntityPicker(search: Messaging.Base.Find(text: text), label: name))
-  default(Messaging.Topic.Id, EntityPicker(search: Messaging.Topic.Find(text: text), label: name))
-  default(Messaging.Staff.Id, EntityPicker(search: Messaging.Staff.Find(text: text), label: name))
   Menu
     AgentDesk
-    AgentBoard
     BookRide
     Fares
     Board
@@ -72,9 +69,6 @@ app(Auth.User, Organization.Employee, admin) Office
     MenuGroup(label: "Messages")
       Announcements
       DriverChats
-      Tickets
-      Topics
-      Bulletins
     MenuGroup(label: "Driver billing")
       CashDesks
       DriverAccounts

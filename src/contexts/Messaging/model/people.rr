@@ -132,13 +132,7 @@ actor Driver
       return
     push(title: heading, body: body, link: "news")
 
-  ## The office answered a ticket
-  command ticketAnswered(ticketId Ticket.Id, subject string, body string)
-    ticketNews(ticketId: ticketId, subject: subject, body: body, to: id)
-    push(title: subject, body: body, link: "ticket/" + string(ticketId))
-
   notification newsArrived(announcementId Announcement.Id, heading string)
-  notification ticketNews(ticketId Ticket.Id, subject string, body string)
 
   event recorded(named string, sign string, atBase Base.Id?)
     name = named
@@ -243,13 +237,6 @@ actor Rider
     if !pushable
       return
     Push.send(token: deviceToken, platform: platform, title: title, body: body, link: link)
-
-  ## The office answered a ticket
-  command ticketAnswered(ticketId Ticket.Id, subject string, body string)
-    ticketNews(ticketId: ticketId, subject: subject, body: body, to: id)
-    push(title: subject, body: body, link: "ticket/" + string(ticketId))
-
-  notification ticketNews(ticketId Ticket.Id, subject string, body string)
 
   event recorded(named string, phoneNumber string)
     name = named
