@@ -80,6 +80,7 @@ test "A card Stripe does not answer for is declined in two minutes"
 test "A removed card pays no more rides"
   given
     Stripe.Setup(failCapture: [])
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
@@ -106,6 +107,7 @@ test "Only the rider removes their card"
 test "A cancelled card ride releases the hold"
   given
     Stripe.Setup(failCapture: [])
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
@@ -124,6 +126,7 @@ test "A cancelled card ride releases the hold"
 
 test "A card ride cancelled before Stripe answers releases the hold when it does"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
@@ -149,6 +152,7 @@ test "A card ride cancelled before Stripe answers releases the hold when it does
 
 test "A hold Stripe does not answer for is declined in two minutes and the ride cancelled"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
@@ -173,6 +177,7 @@ test "A hold Stripe does not answer for is declined in two minutes and the ride 
 
 test "Only Stripe answers for a payment"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
@@ -219,6 +224,7 @@ test "A ride completed before Stripe holds its fare is charged when it does"
     ).as(oliver)
     [oliver].Approve(withCallSign: "150", atBase: lamar).as(admin)
     [oliverUnit].GoAvailable().as(oliver)
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
@@ -272,6 +278,7 @@ test "A capture that fails is retried by the office"
     ).as(oliver)
     [oliver].Approve(withCallSign: "150", atBase: lamar).as(admin)
     [oliverUnit].GoAvailable().as(oliver)
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
@@ -320,6 +327,7 @@ test "A failed capture shows on the ride"
     ).as(oliver)
     [oliver].Approve(withCallSign: "150", atBase: lamar).as(admin)
     [oliverUnit].GoAvailable().as(oliver)
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
@@ -369,6 +377,7 @@ test "The office refunds part of a payment, then the rest"
     ).as(oliver)
     [oliver].Approve(withCallSign: "150", atBase: lamar).as(admin)
     [oliverUnit].GoAvailable().as(oliver)
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
@@ -421,6 +430,7 @@ test "A refund is above zero, within what was charged, and says why"
     ).as(oliver)
     [oliver].Approve(withCallSign: "150", atBase: lamar).as(admin)
     [oliverUnit].GoAvailable().as(oliver)
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
@@ -444,6 +454,7 @@ test "A refund is above zero, within what was charged, and says why"
 test "A payment not charged is not refunded"
   given
     Stripe.Setup(failCapture: [])
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)

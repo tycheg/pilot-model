@@ -14,6 +14,7 @@ test "A driver's day: rides by payment, fares, the commission and the earnings"
     ).as(admin)
     [blTerms].SetCommission(classCode: "economy", percent: 20.00, minFare: 10.00).as(admin)
     [blTerms].SetTerms(cardFeePercent: 3.00, limit: -50.00).as(admin)
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [blEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [blMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(blMaria)
     [blMaria].SubmitLicense(
@@ -83,6 +84,7 @@ test "Earnings in the driver app: the last seven days and each day"
     ).as(admin)
     [blTerms].SetCommission(classCode: "economy", percent: 20.00, minFare: 10.00).as(admin)
     [blTerms].SetTerms(cardFeePercent: 3.00, limit: -50.00).as(admin)
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [blEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [blMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(blMaria)
     [blMaria].SubmitLicense(
@@ -142,6 +144,7 @@ test "A driver's days, newest first"
     ).as(admin)
     [blTerms].SetCommission(classCode: "economy", percent: 20.00, minFare: 10.00).as(admin)
     [blTerms].SetTerms(cardFeePercent: 3.00, limit: -50.00).as(admin)
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [blEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [blMaria].Apply(driverName: "Maria Lopez", driverPhone: "+15125550101").as(blMaria)
     [blMaria].SubmitLicense(

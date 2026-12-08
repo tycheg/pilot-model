@@ -130,6 +130,7 @@ test "A rider of the app hears of the driver by push"
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
     [msMariaUnit].GoAvailable().as(msMaria)
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [msEconomy].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [msSophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(msSophia)
     [Messaging.Rider.Id(msSophia)].RegisterDevice(token: "tok-sophia").as(msSophia)

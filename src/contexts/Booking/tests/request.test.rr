@@ -53,6 +53,7 @@ test "No fares for an address the map does not know"
 
 test "A rider books a ride paid in cash"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
   when
@@ -76,6 +77,7 @@ test "A rider books a ride paid in cash"
 
 test "A user signs up before booking"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
   when
     [sophiaRide].Request(
@@ -89,6 +91,7 @@ test "A user signs up before booking"
 
 test "A blocked rider does not book"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophia].Block(reason: "Did not pay").as(admin)
@@ -123,6 +126,7 @@ test "A rider's booking needs addresses the map knows, rates and a time ahead, a
 test "A rider pays by card: the fare is held on the card"
   given
     Stripe.Setup(failCapture: [])
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
@@ -160,6 +164,7 @@ test "A new rider's booking form starts from the first class, cash"
 test "The booking form starts from the class and the payment of the last booking"
   given
     Stripe.Setup(failCapture: [])
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophiaCard].Add(paymentMethod: "pm_card_visa").as(sophia)
@@ -177,6 +182,7 @@ test "The booking form starts from the class and the payment of the last booking
 
 test "A rider without a card does not book a card ride"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
   when
@@ -192,6 +198,7 @@ test "A rider without a card does not book a card ride"
 test "A card Stripe declines cancels the ride"
   given
     Stripe.Setup(failCapture: [])
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophiaCard].Add(paymentMethod: "pm_card_visa_chargeDeclined").as(sophia)
@@ -214,6 +221,7 @@ test "A card Stripe declines cancels the ride"
 
 test "A promo code takes its percent off, once per rider"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [promotions].CreateCode(
@@ -238,6 +246,7 @@ test "A promo code takes its percent off, once per rider"
 
 test "A promo code is not used twice by a rider"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [promotions].CreateCode(
@@ -268,6 +277,7 @@ test "A promo code is not used twice by a rider"
 
 test "A promo code used up, expired or unknown takes nothing off"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [promotions].CreateCode(
@@ -291,6 +301,7 @@ test "A promo code used up, expired or unknown takes nothing off"
 
 test "The last use of a promo code goes to the first rider"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [promotions].CreateCode(
@@ -315,6 +326,7 @@ test "The last use of a promo code goes to the first rider"
 
 test "Two riders book with the last use of a promo code at once: one gets it"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [mia].SignUp(riderName: "Mia Park", riderPhone: "+15125550141").as(mia)
@@ -347,6 +359,7 @@ test "Two riders book with the last use of a promo code at once: one gets it"
 
 test "A promo code archived while a rider books is not used"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [promotions].CreateCode(
@@ -372,6 +385,7 @@ test "A promo code archived while a rider books is not used"
 
 test "A rider books twice at once with one promo code: one booking uses it"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [promotions].CreateCode(
@@ -403,6 +417,7 @@ test "A rider books twice at once with one promo code: one booking uses it"
 
 test "A rider books twice at once with the same points: one booking spends them"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophia].GrantPoints(amount: 4.00, reason: "Welcome").as(admin)
@@ -427,6 +442,7 @@ test "A rider books twice at once with the same points: one booking spends them"
 
 test "A cancelled ride gives the promo code and the points back"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophia].GrantPoints(amount: 10.00, reason: "Welcome").as(admin)
@@ -456,6 +472,7 @@ test "A cancelled ride gives the promo code and the points back"
 
 test "A rider spends points on up to 15% of a ride"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophia].GrantPoints(amount: 10.00, reason: "Welcome").as(admin)
@@ -473,6 +490,7 @@ test "A rider spends points on up to 15% of a ride"
 
 test "Points pay up to 15% of a ride: the booking spends what it may of them"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophia].GrantPoints(amount: 10.00, reason: "Welcome").as(admin)
@@ -490,6 +508,7 @@ test "Points pay up to 15% of a ride: the booking spends what it may of them"
 
 test "Points come from the rider's balance"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophia].GrantPoints(amount: 4.50, reason: "Welcome").as(admin)
@@ -506,6 +525,7 @@ test "Points come from the rider's balance"
 
 test "Points pay for rides of $10 or more: a cheaper ride spends none"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophia].GrantPoints(amount: 5.00, reason: "Welcome").as(admin)
@@ -523,6 +543,7 @@ test "Points pay for rides of $10 or more: a cheaper ride spends none"
 
 test "A voucher takes its percent off every ride; a promo code worth more replaces it"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [promotions].IssueVoucher(voucherNumber: "GOLD10", discount: 10, maxRiders: 1).as(admin)
@@ -579,6 +600,7 @@ test "A rider cancels before the driver arrives, not after"
     ).as(oliver)
     [oliver].Approve(withCallSign: "150", atBase: lamar).as(admin)
     [oliverUnit].GoAvailable().as(oliver)
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophiaRide].Request(
@@ -597,6 +619,7 @@ test "A rider cancels before the driver arrives, not after"
 
 test "Only the rider cancels their ride"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophiaRide].Request(
@@ -612,6 +635,7 @@ test "Only the rider cancels their ride"
 
 test "A rider sees only their rides"
   given
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [sophia].SignUp(riderName: "Sophia Reed", riderPhone: "+15125550140").as(sophia)
     [sophiaRide].Request(
@@ -651,6 +675,7 @@ test "A rider books by card with a promo code; the card is charged on completion
     ).as(oliver)
     [oliver].Approve(withCallSign: "150", atBase: lamar).as(admin)
     [oliverUnit].GoAvailable().as(oliver)
+    [economyFleetClass].Add(classCode: "economy", className: "Economy", inGroup: none, atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
     [promotions].CreateCode(
       code: "SPRING25",
