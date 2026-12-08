@@ -1,6 +1,5 @@
 # contexts/Reporting/acl/billing.acl.rr
-# The drivers' ledger counted on their days, the cash desks' days and the
-# work passes sold.
+# The drivers' ledger counted on their days.
 
 acl Billing
   on Billing.Entry.recorded
@@ -25,7 +24,6 @@ acl Billing
           deposits: 0,
           payouts: 0,
         )
-        [PassDay.Id(PassDayKey(pass: entryNote, day: when.date))].count(named: entryNote, onDay: when.date, price: -sum)
       topUp
         [Driver.Id(accountId)].money(
           at: when,
@@ -46,15 +44,6 @@ acl Billing
           deposits: sum,
           payouts: 0,
         )
-        if deskId != none
-          [DeskDay.Id(DeskDayKey(desk: Base.Id(deskId), day: when.date, category: categoryName))].count(
-            deskId: Base.Id(deskId),
-            onDay: when.date,
-            inCategory: categoryName,
-            isTaken: sum,
-            isPaid: 0,
-            isHanded: 0,
-          )
       payout
         [Driver.Id(accountId)].money(
           at: when,
@@ -65,24 +54,5 @@ acl Billing
           deposits: 0,
           payouts: -sum,
         )
-        if deskId != none
-          [DeskDay.Id(DeskDayKey(desk: Base.Id(deskId), day: when.date, category: categoryName))].count(
-            deskId: Base.Id(deskId),
-            onDay: when.date,
-            inCategory: categoryName,
-            isTaken: 0,
-            isPaid: -sum,
-            isHanded: 0,
-          )
       adjustment
         return
-
-  on Billing.CashDesk.handedOver
-    [DeskDay.Id(DeskDayKey(desk: Base.Id(id), day: today, category: "Hand-over"))].count(
-      deskId: Base.Id(id),
-      onDay: today,
-      inCategory: "Hand-over",
-      isTaken: 0,
-      isPaid: 0,
-      isHanded: amount,
-    )

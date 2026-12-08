@@ -47,15 +47,9 @@ app(Auth.User, Organization.Employee, admin) Office
     MenuGroup(label: "Reports")
       RideReport
       DriverReport
-      DriverMonthReport
-      BaseReport
       BaseRides
       BusinessRides
-      CashReport
-      PassSales
       NewDrivers
-      AgentReport
-      LineReport
     MenuGroup(label: "Drivers and fleet")
       Drivers
       DriverReview

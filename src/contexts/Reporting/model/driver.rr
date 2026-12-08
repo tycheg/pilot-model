@@ -11,8 +11,7 @@ value NewDriverRow
 
 ## A driver as the reports name them: approved when, at which base, how
 ## many rides and the last one. Each fact about the driver comes here and
-## goes on to the driver's day and month and the base's day, with the
-## names the reports show.
+## goes on to the driver's day, with the names the reports show.
 actor Driver
   id uuid
   name string
@@ -196,16 +195,6 @@ actor Driver
       sign: callSign,
       t: t,
     )
-    [DriverMonth.Id(DriverPeriod(driver: id, day: day.month))].count(
-      driverId: id,
-      onDay: day.month,
-      named: name,
-      sign: callSign,
-      t: t,
-    )
-    let b = base
-    if b != none
-      [b].tally(day: day, t: t)
 
   event recorded(named string, sign string, atBase Base.Id?, at timestamp)
     name = named

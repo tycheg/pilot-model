@@ -1,28 +1,11 @@
 # contexts/Reporting/model/base.rr
 
-## A base's day: the key
-value BaseDayKey
-  base Base.Id
-  day date
-
 value BaseName
   name string
 
 value BaseOption
   baseId Base.Id
   name string
-
-value BaseDayRow
-  title string
-  day date
-  baseName string
-  rides int
-  fares decimal
-  commission decimal
-  earned decimal
-  deposits decimal
-  payouts decimal
-  minutes int
 
 ## A base of the company, as the reports name it
 aggregate Base
@@ -31,10 +14,6 @@ aggregate Base
 
   command record(baseName string)
     recorded(baseName: baseName)
-
-  ## A fact of a driver of the base: on the base's day, with its name
-  command tally(day date, t Tally)
-    [BaseDay.Id(BaseDayKey(base: id, day: day))].count(baseId: id, onDay: day, named: name, t: t)
 
   event recorded(baseName string)
     name = baseName
@@ -50,56 +29,3 @@ aggregate Base
       .select(BaseOption(baseId: id, name: name))
 
   index byName(name)
-
-## The day of a base's drivers: rides, fares, the commission, what the
-## drivers earned, cash in and out, minutes on duty
-aggregate BaseDay
-  id BaseDayKey
-  base Base.Id?
-  day date
-  baseName string
-  rides int
-  fares decimal
-  commission decimal
-  earned decimal
-  deposits decimal
-  payouts decimal
-  minutes int
-
-  index byDay(desc(day), baseName)
-
-  command count(baseId Base.Id, onDay date, named string, t Tally)
-    counted(baseId: baseId, onDay: onDay, named: named, t: t)
-
-  event counted(baseId Base.Id, onDay date, named string, t Tally)
-    base = baseId
-    day = onDay
-    baseName = named
-    rides = rides + t.rides
-    fares = fares + t.fares
-    commission = commission + t.commission
-    earned = earned + t.earned
-    deposits = deposits + t.deposits
-    payouts = payouts + t.payouts
-    minutes = minutes + t.minutes
-
-  ## The bases' days between two days, the last day first
-  query(Staff, admin) Days(fromDay date?, toDay date?, pageReq PageRequest) page<BaseDayRow>
-    let first = fromDay ?? today.addDays(-6)
-    let last = toDay ?? today
-    return [BaseDay]
-      .where(day >= first && day <= last)
-      .sort(desc(day), baseName)
-      .page(pageReq)
-      .select(BaseDayRow(
-        title: "{day}",
-        day: day,
-        baseName: baseName,
-        rides: rides,
-        fares: fares,
-        commission: commission,
-        earned: earned,
-        deposits: deposits,
-        payouts: payouts,
-        minutes: minutes,
-      ))

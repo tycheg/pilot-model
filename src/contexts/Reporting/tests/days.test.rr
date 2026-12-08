@@ -1,7 +1,6 @@
 # contexts/Reporting/tests/days.test.rr
-# The legacy reports from the counters: a driver's day and month, the
-# base's day, the cash desk's day, the work passes sold, new drivers,
-# the agents' and the lines' calls; the driver's earnings in the app.
+# The reports from the counters: a driver's day, new drivers, the rides of
+# a business account and of a base; the driver's earnings in the app.
 
 test "A driver's day: rides by payment, fares, the commission and the earnings"
   given
@@ -71,8 +70,6 @@ test "A driver's day: rides by payment, fares, the commission and the earnings"
       commission: 6.43,
       earned: 21.53,
     )
-    DriverMonth.Months().as(admin).contains(day: today.month, callSign: "101", rides: 2, fares: 35.96, earned: 21.53)
-    BaseDay.Days().as(admin).contains(day: today, baseName: "North Lamar", rides: 2, fares: 35.96, commission: 6.43)
 
 test "Earnings in the driver app: the last seven days and each day"
   given
@@ -192,7 +189,7 @@ test "A driver's days, newest first"
   then
     contains(day: today, rides: 2, cash: 1, card: 1, earned: 21.53)
 
-test "Work passes sold by day, and on the driver's day"
+test "A work pass counts on the driver's day"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
@@ -236,10 +233,9 @@ test "Work passes sold by day, and on the driver's day"
   when
     [blJob].Complete().as(blMaria)
   then
-    PassDay.Days().as(admin).contains(day: today, pass: "Day pass", sold: 1, revenue: 15.00)
     DriverDay.Days().as(admin).contains(callSign: "101", passes: 15.00, commission: 1.40, earned: -1.40)
 
-test "The cash desk's day by category: taken, paid and handed over"
+test "Cash deposited and paid out at a desk counts on the driver's day"
   given
     [texas].Add(regionName: "Central Texas", regionCountry: "US", regionZone: zone"America/Chicago").as(admin)
     [austin].Add(cityCode: "austin", cityName: "Austin", inRegion: texas, cityCenter: austinCenter).as(admin)
@@ -279,21 +275,10 @@ test "The cash desk's day by category: taken, paid and handed over"
     [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: [blCashier]).as(admin)
     [Billing.CashDesk.Id(b1)].Deposit(driverId: blAccount, amount: 50.00, categoryId: blCashIn).as(e1)
     [Billing.CashDesk.Id(b1)].Deposit(driverId: blAccount, amount: 10.00, categoryId: blCashIn).as(e1)
-    [Billing.CashDesk.Id(b1)].Payout(driverId: blAccount, amount: 20.00, categoryId: blCashOut).as(e1)
   when
-    [Billing.CashDesk.Id(b1)].HandOver(amount: 25.00).as(e1)
+    [Billing.CashDesk.Id(b1)].Payout(driverId: blAccount, amount: 20.00, categoryId: blCashOut).as(e1)
   then
-    DeskDay.Days(atBase: Base.Id(b1)).as(admin).contains(
-      day: today,
-      category: "Cash in",
-      taken: 60.00,
-      paid: 0,
-      entries: 2,
-    )
-    DeskDay.Days(atBase: Base.Id(b1)).as(admin).contains(day: today, category: "Cash out", taken: 0, paid: 20.00)
-    DeskDay.Days(atBase: Base.Id(b1)).as(admin).contains(day: today, category: "Hand-over", handedOver: 25.00)
     DriverDay.Days().as(admin).contains(callSign: "101", deposits: 60.00, payouts: 20.00)
-    BaseDay.Days().as(admin).contains(baseName: "North Lamar", deposits: 60.00, payouts: 20.00)
 
 test "Top-ups count on the driver's day"
   given
@@ -363,7 +348,6 @@ test "Minutes on duty count when the driver goes off duty"
     [blUnit].GoOffline().as(blMaria)
   then
     DriverDay.Days().as(admin).contains(callSign: "101", minutes: 90)
-    BaseDay.Days().as(admin).contains(baseName: "North Lamar", minutes: 90)
 
 test "An offer declined counts on the driver's day"
   given
@@ -531,87 +515,6 @@ test "New drivers: their base, rides and the last ride"
     [blJob].Complete().as(blMaria)
   then
     Driver.NewDrivers().as(admin).contains(name: "Maria Lopez", callSign: "101", baseName: "North Lamar", rides: 1)
-
-test "An agent's day: calls answered and the time talking"
-  given
-    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
-    [bookingsQueue].Add(
-      queueName: "Bookings",
-      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
-      takeDrivers: true,
-    ).as(admin)
-    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
-    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
-    Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(e1)
-    [ann].GoAvailable().as(e1)
-    [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
-    [ann].Answer().as(e1)
-    clock(+2m)
-  when
-    [inbound].HungUp().as(pbx)
-  then
-    AgentDay.Days().as(admin).contains(day: today, agentName: "Ann Baker", answered: 1, missed: 0, talkSeconds: 120)
-    LineDay.Days().as(admin).contains(day: today, lineName: "Austin", calls: 1, talked: 1, abandoned: 0)
-
-test "A call the agent lets ring out counts as missed"
-  given
-    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
-    [bookingsQueue].Add(
-      queueName: "Bookings",
-      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
-      takeDrivers: true,
-    ).as(admin)
-    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
-    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
-    Pbx.Setup(answering: [], busy: [], failing: [])
-    [ann].StartShift().as(e1)
-    [ann].GoAvailable().as(e1)
-    [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
-  when
-    clock(+6s)
-  then
-    AgentDay.Days().as(admin).contains(agentName: "Ann Baker", answered: 0, missed: 1)
-
-test "A caller who hangs up waiting counts as abandoned on the line"
-  given
-    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
-    [inbound].Parked(from: strangerPhone, to: lineNumber).as(pbx)
-    [inbound].Answered().as(pbx)
-  when
-    [inbound].HungUp().as(pbx)
-  then
-    LineDay.Days().as(admin).contains(lineName: "Austin", calls: 1, talked: 0, abandoned: 1)
-
-test "An agent's day: minutes on shift, taking calls and away"
-  given
-    [austinLine].Add(lineName: "Austin", lineNumber: lineNumber, lineGreeting: greeting).as(admin)
-    [bookingsQueue].Add(
-      queueName: "Bookings",
-      queueLines: [LineRule(line: austinLine, bookings: true, riders: true)],
-      takeDrivers: true,
-    ).as(admin)
-    [e1].Enroll(employeeName: "Ann Baker", toBase: none, withRoles: []).as(admin)
-    [ann].Enlist(agentExtension: "1001", agentQueues: [bookingsQueue]).as(admin)
-    [ann].StartShift().as(e1)
-    [annDesk].Originated(agentId: ann).as(pbx)
-    [annDesk].Answered().as(pbx)
-    [annDesk].Joined(room: "agent-1001", memberId: "7").as(pbx)
-    clock(+10m)
-    [ann].GoAvailable().as(e1)
-    clock(+30m)
-    [ann].GoAway().as(e1)
-    clock(+5m)
-  when
-    [ann].EndShift().as(e1)
-  then
-    AgentDay.Days().as(admin).contains(
-      agentName: "Ann Baker",
-      shiftMinutes: 45,
-      availableMinutes: 30,
-      awayMinutes: 15,
-      awayTimes: 1,
-    )
 
 test "A business account's rides: who rode, the route, the fare and the driver"
   given

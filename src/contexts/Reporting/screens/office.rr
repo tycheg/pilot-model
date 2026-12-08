@@ -47,78 +47,6 @@ screen DriverReport
       unconfirmed
       minutes
 
-## The drivers of a month
-@title("Drivers by month")
-screen DriverMonthReport
-  Table(DriverMonth.Months)
-    Filters
-      inMonth
-    Columns
-      callSign
-      driverName
-      rides
-      ahead
-      card
-      account
-      fares
-      commission
-      passes
-      topUps
-      deposits
-      payouts
-      earned
-      declined
-      lapsed
-      unconfirmed
-      minutes
-
-## The bases by day
-@title("Bases by day")
-screen BaseReport
-  Table(BaseDay.Days)
-    Filters
-      fromDay
-      toDay
-    Columns
-      day
-      baseName
-      rides
-      fares
-      commission
-      earned
-      deposits
-      payouts
-      minutes
-
-## A base's cash desk by day and category
-@title("Cash desk report")
-screen CashReport
-  Table(DeskDay.Days)
-    Filters
-      atBase
-      fromDay
-      toDay
-    Columns
-      day
-      category
-      taken
-      paid
-      handedOver
-      entries
-
-## The work passes sold by day
-@title("Work passes sold")
-screen PassSales
-  Table(PassDay.Days)
-    Filters
-      fromDay
-      toDay
-    Columns
-      day
-      pass
-      sold
-      revenue
-
 ## The drivers approved in a period: their base, rides and last ride
 @title("New drivers")
 screen NewDrivers
@@ -132,40 +60,6 @@ screen NewDrivers
     approvedAt
     rides
     lastRideAt
-
-## The agents by day: calls answered and missed, talk time, rides booked
-@title("Agents by day")
-screen AgentReport
-  Table(AgentDay.Days)
-    Filters
-      fromDay
-      toDay
-    Columns
-      day
-      agentName
-      answered
-      missed
-      talkSeconds
-      booked
-      shiftMinutes
-      availableMinutes
-      awayMinutes
-      awayTimes
-
-## The phone lines by day: calls, talked, hung up waiting, rides cancelled
-@title("Lines by day")
-screen LineReport
-  Table(LineDay.Days)
-    Filters
-      fromDay
-      toDay
-    Columns
-      day
-      lineName
-      calls
-      talked
-      abandoned
-      cancelledByPhone
 
 ## A business account's rides: when, who, from where to where, the fare
 ## and the driver
