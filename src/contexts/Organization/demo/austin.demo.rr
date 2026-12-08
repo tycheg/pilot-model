@@ -37,18 +37,6 @@ demo "Fareline in Austin"
   let firstDriver = new Drivers.Driver.Id
   let fourthDriver = new Drivers.Driver.Id
   let northDispatcher = new Role.Id
-  let camryModel = new Fleet.VehicleModel.Id
-  let priusModel = new Fleet.VehicleModel.Id
-  let siennaModel = new Fleet.VehicleModel.Id
-  let whiteColor = new Fleet.VehicleColor.Id
-  let blackColor = new Fleet.VehicleColor.Id
-  let silverColor = new Fleet.VehicleColor.Id
-  let companyCars = new Fleet.VehicleGroup.Id
-  let partners = new Fleet.VehicleGroup.Id
-  let ownedType = new Fleet.VehicleGroupType.Id
-  let partnerType = new Fleet.VehicleGroupType.Id
-  let companyCarPlan = new Fleet.PayPlan.Id
-  let ownCarPlan = new Fleet.PayPlan.Id
   let photo = file(name: "photo.jpg", media: "image/jpeg", size: 200000)
   [Company.Id("company")].Configure(
     companyName: "Fareline Cabs",
@@ -199,24 +187,8 @@ demo "Fareline in Austin"
     rolePermissions: [
       Employee.Me,
       Employee.UpdateContacts,
-      Fleet.VehicleMake.Makes,
-      Fleet.VehicleMake.Details,
-      Fleet.VehicleMake.Add,
-      Fleet.VehicleMake.Rename,
-      Fleet.VehicleModel.Models,
-      Fleet.VehicleModel.Details,
-      Fleet.VehicleModel.Add,
-      Fleet.VehicleModel.Rename,
-      Fleet.VehicleColor.Colors,
-      Fleet.VehicleColor.Details,
-      Fleet.VehicleColor.Add,
-      Fleet.VehicleColor.Change,
       Fleet.VehicleClass.Classes,
       Fleet.VehicleClass.Details,
-      Fleet.VehicleGroup.Groups,
-      Fleet.VehicleGroup.Details,
-      Fleet.PayPlan.Plans,
-      Fleet.PayPlan.Details,
       Fleet.FleetDesk,
       Drivers.DriverDesk,
       Drivers.DriverReview,
@@ -303,71 +275,10 @@ demo "Fareline in Austin"
   [terms].SetCommission(classCode: "xl", percent: 18.00, minFare: 15.00).as(admin)
   [terms].SetCommission(classCode: "van", percent: 15.00, minFare: 20.00).as(admin)
   [terms].SetTerms(cardFeePercent: 3.00, limit: -50.00).as(admin)
-  for make in ["Toyota", "Honda", "Ford", "Chevrolet", "Hyundai", "Nissan", "Kia", "Tesla", "Chrysler"]
-    let m = new Fleet.VehicleMake.Id
-    [m].Add(makeName: make).as(admin)
-    if make == "Toyota"
-      [camryModel].Add(ofMake: m, modelName: "Camry").as(admin)
-      [priusModel].Add(ofMake: m, modelName: "Prius").as(admin)
-      [siennaModel].Add(ofMake: m, modelName: "Sienna").as(admin)
-      for model in ["Corolla", "RAV4", "Highlander"]
-        [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
-    else if make == "Honda"
-      for model in ["Accord", "Civic", "CR-V", "Odyssey"]
-        [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
-    else if make == "Ford"
-      for model in ["Fusion", "Explorer", "Transit Connect", "Transit"]
-        [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
-    else if make == "Chevrolet"
-      for model in ["Malibu", "Equinox", "Suburban"]
-        [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
-    else if make == "Hyundai"
-      for model in ["Sonata", "Elantra", "Ioniq 5"]
-        [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
-    else if make == "Nissan"
-      for model in ["Altima", "Sentra", "Rogue"]
-        [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
-    else if make == "Kia"
-      for model in ["K5", "Sorento", "Carnival"]
-        [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
-    else if make == "Tesla"
-      for model in ["Model 3", "Model Y"]
-        [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: model).as(admin)
-    else
-      [new Fleet.VehicleModel.Id].Add(ofMake: m, modelName: "Pacifica").as(admin)
-  [blackColor].Add(colorName: "Black", colorHex: "#111111").as(admin)
-  [whiteColor].Add(colorName: "White", colorHex: "#F5F5F5").as(admin)
-  [silverColor].Add(colorName: "Silver", colorHex: "#C0C0C0").as(admin)
-  [new Fleet.VehicleColor.Id].Add(colorName: "Gray", colorHex: "#6B7280").as(admin)
-  [new Fleet.VehicleColor.Id].Add(colorName: "Blue", colorHex: "#1E40AF").as(admin)
-  [new Fleet.VehicleColor.Id].Add(colorName: "Red", colorHex: "#B91C1C").as(admin)
-  [new Fleet.VehicleColor.Id].Add(colorName: "Green", colorHex: "#166534").as(admin)
-  # The fleet: who owns the vehicles, what their drivers pay, the groups.
-  [ownedType].Add(typeName: "Company-ownedType").as(admin)
-  [new Fleet.VehicleGroupType.Id].Add(typeName: "Leased").as(admin)
-  [partnerType].Add(typeName: "Partner").as(admin)
-  [companyCarPlan].Add(planName: "Company car", planFee: 45.00).as(admin)
-  [ownCarPlan].Add(planName: "Own car", planFee: 0).as(admin)
-  [companyCars].Add(
-    groupName: "Company cars",
-    ofType: ownedType,
-    onPlan: companyCarPlan,
-    groupPriority: 50,
-    groupBalanceLimit: -50.00,
-    allowed: [economyClass, comfortClass],
-  ).as(admin)
-  [partners].Add(
-    groupName: "Partners",
-    ofType: partnerType,
-    onPlan: ownCarPlan,
-    groupPriority: 30,
-    groupBalanceLimit: 0,
-    allowed: [economyClass, comfortClass, xlClass, vanClass],
-  ).as(admin)
   # Six drivers with their documents and vehicles: four approved and on
   # duty, one waiting for the office's review, one rejected.
-  let models = [camryModel, priusModel, siennaModel, camryModel, priusModel, siennaModel]
-  let colors = [whiteColor, blackColor, silverColor, silverColor, whiteColor, blackColor]
+  let models = ["Toyota Camry", "Toyota Prius", "Toyota Sienna", "Toyota Camry", "Toyota Prius", "Toyota Sienna"]
+  let colors = ["white", "black", "silver", "silver", "white", "black"]
   # Where the units on duty are: the Capitol, Hyde Park, the Domain and
   # South Congress.
   let lats = [30.2747, 30.3050, 30.4021, 30.2450]
@@ -384,25 +295,21 @@ demo "Fareline in Austin"
     let d = drivers.at(k) ?? firstDriver
     let car = new Fleet.Vehicle.Id
     let carClass = economyClass
-    let group = partners
     let base = southBase
     let name = faker.name()
     if k == 2 || k == 5
       carClass = vanClass
-    if k < 3
-      group = companyCars
     if k % 2 == 0
       base = northBase
     if k == 0
       name = "Maria Lopez"
     [car].Add(
       vehiclePlate: "FRL" + string(1001 + k),
-      ofModel: models.at(k) ?? camryModel,
-      inColor: colors.at(k) ?? whiteColor,
+      vehicleModel: models.at(k) ?? "Toyota Camry",
+      vehicleColor: colors.at(k) ?? "white",
       inClass: carClass,
       madeIn: 2020 + k % 4,
       vehicleVin: "",
-      inGroup: group,
       atBase: Fleet.Base.Id(base),
       vehiclePhotos: [photo],
     ).as(admin)
@@ -755,18 +662,18 @@ demo "Fareline in Austin"
     vanClass,
   ]
   let fleetModels = [
-    camryModel,
-    priusModel,
-    camryModel,
-    priusModel,
-    camryModel,
-    priusModel,
-    camryModel,
-    priusModel,
-    siennaModel,
-    siennaModel,
+    "Toyota Camry",
+    "Toyota Prius",
+    "Honda Accord",
+    "Ford Explorer",
+    "Hyundai Sonata",
+    "Tesla Model 3",
+    "Kia K5",
+    "Nissan Altima",
+    "Toyota Sienna",
+    "Chrysler Pacifica",
   ]
-  let fleetColors = [whiteColor, blackColor, silverColor]
+  let fleetColors = ["white", "black", "silver"]
   let onDuty list<Drivers.Driver.Id> = []
   for k in range(194)
     let d = new Drivers.Driver.Id
@@ -774,12 +681,11 @@ demo "Fareline in Austin"
     let base = fleetBases.at(k % 3) ?? northBase
     [car].Add(
       vehiclePlate: "FRL" + string(2001 + k),
-      ofModel: fleetModels.at(k % 10) ?? camryModel,
-      inColor: fleetColors.at(k % 3) ?? whiteColor,
+      vehicleModel: fleetModels.at(k % 10) ?? "Toyota Camry",
+      vehicleColor: fleetColors.at(k % 3) ?? "white",
       inClass: fleetClasses.at(k % 10) ?? economyClass,
       madeIn: 2019 + k % 7,
       vehicleVin: "",
-      inGroup: partners,
       atBase: Fleet.Base.Id(base),
       vehiclePhotos: [photo],
     ).as(admin)

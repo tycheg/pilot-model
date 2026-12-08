@@ -10,9 +10,6 @@ demo "A day of rides"
   let dayRegion = new Geo.Region.Id
   let dayCity = new Geo.City.Id
   let dayBase = new Organization.Base.Id
-  let dayMake = new Fleet.VehicleMake.Id
-  let dayModel = new Fleet.VehicleModel.Id
-  let dayColor = new Fleet.VehicleColor.Id
   let dayClass = new Fleet.VehicleClass.Id
   let dayPhoto = file(name: "photo.jpg", media: "image/jpeg", size: 200000)
   let dayLats = [30.2672, 30.2747, 30.2621, 30.2698, 30.2590, 30.2760]
@@ -44,9 +41,6 @@ demo "A day of rides"
     baseAddress: "500 E 5th St, Austin, TX 78701",
     basePoint: Organization.GeoPoint(lat: 30.2669, lon: -97.7395),
   ).as(admin)
-  [dayMake].Add(makeName: "Toyota").as(admin)
-  [dayModel].Add(ofMake: dayMake, modelName: "Camry").as(admin)
-  [dayColor].Add(colorName: "White", colorHex: "#F5F5F5").as(admin)
   [dayClass].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
   [Pricing.RateCard.Id("economy")].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
   for k in range(6)
@@ -54,8 +48,8 @@ demo "A day of rides"
     let car = new Fleet.Vehicle.Id
     [car].Add(
       vehiclePlate: "DAY" + string(101 + k),
-      ofModel: dayModel,
-      inColor: dayColor,
+      vehicleModel: "Toyota Camry",
+      vehicleColor: "white",
       inClass: dayClass,
       madeIn: 2022,
       vehicleVin: "",

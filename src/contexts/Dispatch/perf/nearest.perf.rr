@@ -14,21 +14,15 @@ test "The robot looks for the nearest units"
       baseAddress: "8500 N Lamar Blvd",
       basePoint: downtown,
     ).as(admin)
-    let make = new Fleet.VehicleMake.Id
-    let model = new Fleet.VehicleModel.Id
-    let color = new Fleet.VehicleColor.Id
     let economyCars = new Fleet.VehicleClass.Id
-    [make].Add(makeName: "Toyota").as(admin)
-    [model].Add(ofMake: make, modelName: "Camry").as(admin)
-    [color].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [economyCars].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
     for k in range(1000)
       let d = new Drivers.Driver.Id
       let car = new Fleet.Vehicle.Id
       [car].Add(
         vehiclePlate: "LT" + string(100000 + k),
-        ofModel: model,
-        inColor: color,
+        vehicleModel: "Toyota Camry",
+        vehicleColor: "white",
         inClass: economyCars,
         madeIn: 2022,
         vehicleVin: "",

@@ -6,15 +6,11 @@ enum VehicleReview
   approved
   rejected
 
-## What a vehicle's model, color, class, group and base are, read before
+## Whether a vehicle's class and base are known and in use, read before
 ## it is added or changed
 value VehicleSpec
-  modelKnown bool
-  colorKnown bool
   classKnown bool
-  groupKnown bool
   baseKnown bool
-  name string                       # Toyota Camry, white
   classCode string
 
 value VehicleRow
@@ -30,17 +26,15 @@ value VehicleRow
 value VehicleDetails
   vehicleId Vehicle.Id
   vehiclePlate string
-  ofModel VehicleModel.Id?
-  inColor VehicleColor.Id?
+  vehicleModel string
+  vehicleColor string
   inClass VehicleClass.Id?
   madeIn int
   vehicleVin string
-  inGroup VehicleGroup.Id?
   atBase Base.Id?
   vehiclePhotos list<file>
   name string
   className string
-  groupName string
   baseName string
   review VehicleReview
   rejection string
@@ -50,18 +44,17 @@ value VehicleOption
   vehicleId Vehicle.Id
   label string
 
-## A vehicle of the fleet: its plate, model, color, class and year, the
-## group it works in and its base. The office reviews a new vehicle with
-## its photos before drivers work in it.
+## A vehicle of the fleet: its plate, make and model, color, class and
+## year, and its base. The office reviews a new vehicle with its photos
+## before drivers work in it.
 aggregate Vehicle(Archivable<Staff>)
   id uuid
   plate string                      # ABC1234
-  model VehicleModel.Id?
-  color VehicleColor.Id?
+  makeModel string                  # Toyota Camry
+  color string                      # white
   vehicleClass VehicleClass.Id?
   year int
   vin string
-  group VehicleGroup.Id?
   base Base.Id?
   photos list<file>
   name string
@@ -91,25 +84,20 @@ aggregate Vehicle(Archivable<Staff>)
   @title("Add the vehicle {vehiclePlate}, made in {madeIn}")
   command(Staff, admin) Add(
     vehiclePlate string,
-    ofModel VehicleModel.Id,
-    inColor VehicleColor.Id,
+    vehicleModel string,
+    vehicleColor string,
     inClass VehicleClass.Id,
     madeIn int,
     vehicleVin string,
-    inGroup VehicleGroup.Id?,
     atBase Base.Id?,
     vehiclePhotos list<file>,
   )
     prepare
-      let spec VehicleSpec = Vehicle.specOf(
-        ofModel: ofModel,
-        inColor: inColor,
-        inClass: inClass,
-        inGroup: inGroup,
-        atBase: atBase,
-      )
+      let spec VehicleSpec = Vehicle.specOf(inClass: inClass, atBase: atBase)
     validate(
       vehiclePlate: vehiclePlate,
+      vehicleModel: vehicleModel,
+      vehicleColor: vehicleColor,
       madeIn: madeIn,
       vehicleVin: vehicleVin,
       vehiclePhotos: vehiclePhotos,
@@ -119,15 +107,14 @@ aggregate Vehicle(Archivable<Staff>)
       return
     added(
       vehiclePlate: plateOf(text: vehiclePlate),
-      ofModel: ofModel,
-      inColor: inColor,
+      vehicleModel: vehicleModel.trim(),
+      vehicleColor: vehicleColor.trim().lower(),
       inClass: inClass,
       madeIn: madeIn,
       vehicleVin: vehicleVin.trim().upper(),
-      inGroup: inGroup,
       atBase: atBase,
       vehiclePhotos: vehiclePhotos,
-      vehicleName: spec.name,
+      vehicleName: vehicleModel.trim() + ", " + vehicleColor.trim().lower(),
       classCode: spec.classCode,
     )
 
@@ -135,28 +122,23 @@ aggregate Vehicle(Archivable<Staff>)
   @title("Change the vehicle to {vehiclePlate}, made in {madeIn}")
   command(Staff, admin) Change(
     vehiclePlate string,
-    ofModel VehicleModel.Id,
-    inColor VehicleColor.Id,
+    vehicleModel string,
+    vehicleColor string,
     inClass VehicleClass.Id,
     madeIn int,
     vehicleVin string,
-    inGroup VehicleGroup.Id?,
     atBase Base.Id?,
     vehiclePhotos list<file>,
   )
     prepare
-      let spec VehicleSpec = Vehicle.specOf(
-        ofModel: ofModel,
-        inColor: inColor,
-        inClass: inClass,
-        inGroup: inGroup,
-        atBase: atBase,
-      )
+      let spec VehicleSpec = Vehicle.specOf(inClass: inClass, atBase: atBase)
     if ![id]
       notFound()
       return
     validate(
       vehiclePlate: vehiclePlate,
+      vehicleModel: vehicleModel,
+      vehicleColor: vehicleColor,
       madeIn: madeIn,
       vehicleVin: vehicleVin,
       vehiclePhotos: vehiclePhotos,
@@ -166,35 +148,40 @@ aggregate Vehicle(Archivable<Staff>)
       return
     changed(
       vehiclePlate: plateOf(text: vehiclePlate),
-      ofModel: ofModel,
-      inColor: inColor,
+      vehicleModel: vehicleModel.trim(),
+      vehicleColor: vehicleColor.trim().lower(),
       inClass: inClass,
       madeIn: madeIn,
       vehicleVin: vehicleVin.trim().upper(),
-      inGroup: inGroup,
       atBase: atBase,
       vehiclePhotos: vehiclePhotos,
-      vehicleName: spec.name,
+      vehicleName: vehicleModel.trim() + ", " + vehicleColor.trim().lower(),
       classCode: spec.classCode,
     )
     if review == rejected
       resubmitted()
 
-  command validate(vehiclePlate string, madeIn int, vehicleVin string, vehiclePhotos list<file>, spec VehicleSpec)
+  command validate(
+    vehiclePlate string,
+    vehicleModel string,
+    vehicleColor string,
+    madeIn int,
+    vehicleVin string,
+    vehiclePhotos list<file>,
+    spec VehicleSpec,
+  )
     if !plateOf(text: vehiclePlate).matches("[A-Z0-9]{{2,8}}")
       badPlate(plate: vehiclePlate)
+    if vehicleModel.trim() == ""
+      modelRequired()
+    if vehicleColor.trim() == ""
+      colorRequired()
     if madeIn < 1990 || madeIn > 2100
       badYear(year: madeIn)
     if vehicleVin.trim() != "" && !vehicleVin.trim().upper().matches("[A-HJ-NPR-Z0-9]{{17}}")
       badVin(vin: vehicleVin)
-    if !spec.modelKnown
-      unknownModel()
-    if !spec.colorKnown
-      unknownColor()
     if !spec.classKnown
       unknownClass()
-    if !spec.groupKnown
-      unknownGroup()
     if !spec.baseKnown
       unknownBase()
     for p in vehiclePhotos
@@ -223,24 +210,22 @@ aggregate Vehicle(Archivable<Staff>)
 
   event added(
     vehiclePlate string,
-    ofModel VehicleModel.Id,
-    inColor VehicleColor.Id,
+    vehicleModel string,
+    vehicleColor string,
     inClass VehicleClass.Id,
     madeIn int,
     vehicleVin string,
-    inGroup VehicleGroup.Id?,
     atBase Base.Id?,
     vehiclePhotos list<file>,
     vehicleName string,
     classCode string,
   )
     plate = vehiclePlate
-    model = ofModel
-    color = inColor
+    makeModel = vehicleModel
+    color = vehicleColor
     vehicleClass = inClass
     year = madeIn
     vin = vehicleVin
-    group = inGroup
     base = atBase
     photos = vehiclePhotos
     name = vehicleName
@@ -248,24 +233,22 @@ aggregate Vehicle(Archivable<Staff>)
 
   event changed(
     vehiclePlate string,
-    ofModel VehicleModel.Id,
-    inColor VehicleColor.Id,
+    vehicleModel string,
+    vehicleColor string,
     inClass VehicleClass.Id,
     madeIn int,
     vehicleVin string,
-    inGroup VehicleGroup.Id?,
     atBase Base.Id?,
     vehiclePhotos list<file>,
     vehicleName string,
     classCode string,
   )
     plate = vehiclePlate
-    model = ofModel
-    color = inColor
+    makeModel = vehicleModel
+    color = vehicleColor
     vehicleClass = inClass
     year = madeIn
     vin = vehicleVin
-    group = inGroup
     base = atBase
     photos = vehiclePhotos
     name = vehicleName
@@ -290,14 +273,12 @@ aggregate Vehicle(Archivable<Staff>)
   error badYear(year int)
   @title("{vin} is not a VIN: 17 letters and digits")
   error badVin(vin string)
-  @title("The model is not found or archived")
-  error unknownModel
-  @title("The color is not found or archived")
-  error unknownColor
+  @title("Give the make and model")
+  error modelRequired
+  @title("Give the color")
+  error colorRequired
   @title("The class is not found or archived")
   error unknownClass
-  @title("The vehicle group is not found or archived")
-  error unknownGroup
   @title("The base is not found or archived")
   error unknownBase
   @title("Attach photos: image files")
@@ -342,41 +323,27 @@ aggregate Vehicle(Archivable<Staff>)
     return VehicleDetails(
       vehicleId: vehicleId,
       vehiclePlate: v.plate,
-      ofModel: v.model,
-      inColor: v.color,
+      vehicleModel: v.makeModel,
+      vehicleColor: v.color,
       inClass: v.vehicleClass,
       madeIn: v.year,
       vehicleVin: v.vin,
-      inGroup: v.group,
       atBase: v.base,
       vehiclePhotos: v.photos,
       name: v.name,
       className: VehicleClass.nameOf(classId: v.vehicleClass).name,
-      groupName: VehicleGroup.nameOf(groupId: v.group).name,
       baseName: Base.nameOf(baseId: v.base).name,
       review: v.review,
       rejection: v.rejection,
       archived: v.archived,
     )
 
-  ## What a vehicle is: its name and its class's code; whether its parts are
-  ## known and in use
-  query specOf(
-    ofModel VehicleModel.Id,
-    inColor VehicleColor.Id,
-    inClass VehicleClass.Id,
-    inGroup VehicleGroup.Id?,
-    atBase Base.Id?,
-  ) VehicleSpec
-    let m = VehicleModel.partOf(modelId: ofModel)
-    let c = VehicleColor.partOf(colorId: inColor)
+  ## Whether a vehicle's class and base are known and in use, and the
+  ## class's code
+  query specOf(inClass VehicleClass.Id, atBase Base.Id?) VehicleSpec
     let k = VehicleClass.partOf(classId: inClass)
     return VehicleSpec(
-      modelKnown: m.usable,
-      colorKnown: c.usable,
       classKnown: k.usable,
-      groupKnown: inGroup == none || VehicleGroup.partOf(groupId: inGroup).usable,
       baseKnown: atBase == none || Base.partOf(baseId: atBase).usable,
-      name: m.name + ", " + c.name.lower(),
       classCode: k.code,
     )

@@ -33,14 +33,11 @@ test "The robot sees the units on duty of the class around a pickup"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [msToyota].Add(makeName: "Toyota").as(admin)
-    [msCamry].Add(ofMake: msToyota, modelName: "Camry").as(admin)
-    [msWhite].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [msEconomyClass].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
     [msCar].Add(
       vehiclePlate: "FRL1001",
-      ofModel: msCamry,
-      inColor: msWhite,
+      vehicleModel: "Toyota Camry",
+      vehicleColor: "white",
       inClass: msEconomyClass,
       madeIn: 2022,
       vehicleVin: "",
@@ -85,14 +82,11 @@ test "The robot does not see a unit of another class"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [msToyota].Add(makeName: "Toyota").as(admin)
-    [msCamry].Add(ofMake: msToyota, modelName: "Camry").as(admin)
-    [msWhite].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [msEconomyClass].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
     [msCar].Add(
       vehiclePlate: "FRL1001",
-      ofModel: msCamry,
-      inColor: msWhite,
+      vehicleModel: "Toyota Camry",
+      vehicleColor: "white",
       inClass: msEconomyClass,
       madeIn: 2022,
       vehicleVin: "",
@@ -137,14 +131,11 @@ test "The robot does not see a unit whose position is old"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [msToyota].Add(makeName: "Toyota").as(admin)
-    [msCamry].Add(ofMake: msToyota, modelName: "Camry").as(admin)
-    [msWhite].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [msEconomyClass].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
     [msCar].Add(
       vehiclePlate: "FRL1001",
-      ofModel: msCamry,
-      inColor: msWhite,
+      vehicleModel: "Toyota Camry",
+      vehicleColor: "white",
       inClass: msEconomyClass,
       madeIn: 2022,
       vehicleVin: "",
@@ -247,14 +238,11 @@ test "A unit that goes on duty asks the robot for a job"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [msToyota].Add(makeName: "Toyota").as(admin)
-    [msCamry].Add(ofMake: msToyota, modelName: "Camry").as(admin)
-    [msWhite].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [msEconomyClass].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
     [msCar].Add(
       vehiclePlate: "FRL1001",
-      ofModel: msCamry,
-      inColor: msWhite,
+      vehicleModel: "Toyota Camry",
+      vehicleColor: "white",
       inClass: msEconomyClass,
       madeIn: 2022,
       vehicleVin: "",
@@ -298,14 +286,11 @@ test "A unit free again asks the robot for a job"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [msToyota].Add(makeName: "Toyota").as(admin)
-    [msCamry].Add(ofMake: msToyota, modelName: "Camry").as(admin)
-    [msWhite].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [msEconomyClass].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
     [msCar].Add(
       vehiclePlate: "FRL1001",
-      ofModel: msCamry,
-      inColor: msWhite,
+      vehicleModel: "Toyota Camry",
+      vehicleColor: "white",
       inClass: msEconomyClass,
       madeIn: 2022,
       vehicleVin: "",
@@ -367,14 +352,11 @@ test "The robot offers a waiting job to a unit gone free"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [msToyota].Add(makeName: "Toyota").as(admin)
-    [msCamry].Add(ofMake: msToyota, modelName: "Camry").as(admin)
-    [msWhite].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [msEconomyClass].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
     [msCar].Add(
       vehiclePlate: "FRL1001",
-      ofModel: msCamry,
-      inColor: msWhite,
+      vehicleModel: "Toyota Camry",
+      vehicleColor: "white",
       inClass: msEconomyClass,
       madeIn: 2022,
       vehicleVin: "",
@@ -427,14 +409,11 @@ test "A unit with an offer gets no other"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [msToyota].Add(makeName: "Toyota").as(admin)
-    [msCamry].Add(ofMake: msToyota, modelName: "Camry").as(admin)
-    [msWhite].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [msEconomyClass].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
     [msCar].Add(
       vehiclePlate: "FRL1001",
-      ofModel: msCamry,
-      inColor: msWhite,
+      vehicleModel: "Toyota Camry",
+      vehicleColor: "white",
       inClass: msEconomyClass,
       madeIn: 2022,
       vehicleVin: "",
@@ -495,14 +474,11 @@ test "A driver who took another job meanwhile does not take the offer"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [msToyota].Add(makeName: "Toyota").as(admin)
-    [msCamry].Add(ofMake: msToyota, modelName: "Camry").as(admin)
-    [msWhite].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [msEconomyClass].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
     [msCar].Add(
       vehiclePlate: "FRL1001",
-      ofModel: msCamry,
-      inColor: msWhite,
+      vehicleModel: "Toyota Camry",
+      vehicleColor: "white",
       inClass: msEconomyClass,
       madeIn: 2022,
       vehicleVin: "",
@@ -568,14 +544,11 @@ test "A detached vehicle takes the unit out of its class"
       idPhoto: idPhoto,
     ).as(msMaria)
     [msMaria].Approve(withCallSign: "101", atBase: lamar).as(admin)
-    [msToyota].Add(makeName: "Toyota").as(admin)
-    [msCamry].Add(ofMake: msToyota, modelName: "Camry").as(admin)
-    [msWhite].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [msEconomyClass].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
     [msCar].Add(
       vehiclePlate: "FRL1001",
-      ofModel: msCamry,
-      inColor: msWhite,
+      vehicleModel: "Toyota Camry",
+      vehicleColor: "white",
       inClass: msEconomyClass,
       madeIn: 2022,
       vehicleVin: "",

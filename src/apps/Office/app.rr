@@ -11,7 +11,6 @@ app(Auth.User, Organization.Employee, admin) Office
   default(Organization.Base.Id, EntityPicker(search: Organization.Base.Find(text: text)))
   default(set<Organization.Role.Id>, EntityPicker(search: Role.Find(text: text)))
   default(Geo.Region.Id, EntityPicker(search: Region.Find(text: text)))
-  default(Fleet.VehicleMake.Id, EntityPicker(search: VehicleMake.Find(text: text)))
   default(Fleet.ClassGroup.Id, EntityPicker(search: ClassGroup.Find(text: text)))
   default(set<Fleet.VehicleClass.Id>, EntityPicker(search: VehicleClass.Find(text: text), label: name))
   default(Dispatch.Unit.Id, EntityPicker(search: Unit.Available(text: text)))
@@ -19,12 +18,7 @@ app(Auth.User, Organization.Employee, admin) Office
   default(set<Drivers.Tag.Id>, EntityPicker(search: Drivers.Tag.Find(text: text)))
   default(Drivers.Vehicle.Id, EntityPicker(search: Drivers.Driver.Vehicles(text: text)))
   default(Fleet.Base.Id, EntityPicker(search: Fleet.Base.Find(text: text)))
-  default(Fleet.VehicleModel.Id, EntityPicker(search: VehicleModel.Find(text: text)))
-  default(Fleet.VehicleColor.Id, EntityPicker(search: VehicleColor.Find(text: text)))
   default(Fleet.VehicleClass.Id, EntityPicker(search: VehicleClass.Find(text: text), label: name))
-  default(Fleet.VehicleGroup.Id, EntityPicker(search: VehicleGroup.Find(text: text)))
-  default(Fleet.VehicleGroupType.Id, EntityPicker(search: VehicleGroupType.Find(text: text)))
-  default(Fleet.PayPlan.Id, EntityPicker(search: PayPlan.Find(text: text)))
   default(set<Organization.Base.Id>, EntityPicker(search: Organization.Base.Find(text: text)))
   default(set<Organization.Tag.Id>, EntityPicker(search: Organization.Tag.Find(text: text)))
   default(Organization.WorkSchedule.Id, EntityPicker(search: WorkSchedule.Find(text: text)))
@@ -116,10 +110,4 @@ app(Auth.User, Organization.Employee, admin) Office
       Cities
       VehicleClasses
       ClassGroups
-      VehicleGroups
-      VehicleGroupTypes
-      PayPlans
-      VehicleMakes
-      VehicleModels
-      VehicleColors
     MyProfile

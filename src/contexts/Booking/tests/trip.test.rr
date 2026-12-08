@@ -15,13 +15,10 @@ test "A rider sees each class with its fare and how soon a car comes"
   given
     [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
-    [toyota].Add(makeName: "Toyota").as(admin)
-    [camry].Add(ofMake: toyota, modelName: "Camry").as(admin)
-    [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [trCar].Add(
       vehiclePlate: "ABC1234",
-      ofModel: camry,
-      inColor: white,
+      vehicleModel: "Toyota Camry",
+      vehicleColor: "white",
       inClass: economy,
       madeIn: 2022,
       vehicleVin: "",
@@ -71,13 +68,10 @@ test "A rider follows the car coming to the pickup"
   given
     [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
-    [toyota].Add(makeName: "Toyota").as(admin)
-    [camry].Add(ofMake: toyota, modelName: "Camry").as(admin)
-    [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [trCar].Add(
       vehiclePlate: "ABC1234",
-      ofModel: camry,
-      inColor: white,
+      vehicleModel: "Toyota Camry",
+      vehicleColor: "white",
       inClass: economy,
       madeIn: 2022,
       vehicleVin: "",
@@ -138,13 +132,10 @@ test "On board the minutes are to the dropoff"
   given
     [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
     [economyRates].Set(baseFare: 3.00, perMile: 1.50, perMinute: 0.30, minimumFare: 8.00).as(admin)
-    [toyota].Add(makeName: "Toyota").as(admin)
-    [camry].Add(ofMake: toyota, modelName: "Camry").as(admin)
-    [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [trCar].Add(
       vehiclePlate: "ABC1234",
-      ofModel: camry,
-      inColor: white,
+      vehicleModel: "Toyota Camry",
+      vehicleColor: "white",
       inClass: economy,
       madeIn: 2022,
       vehicleVin: "",

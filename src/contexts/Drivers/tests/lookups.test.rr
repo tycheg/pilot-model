@@ -38,14 +38,11 @@ test "A driver's tag picker leaves out archived tags"
 
 test "A driver's vehicle picker offers the approved vehicles"
   given
-    [toyota].Add(makeName: "Toyota").as(admin)
-    [camry].Add(ofMake: toyota, modelName: "Camry").as(admin)
-    [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
     [car1].Add(
       vehiclePlate: "ABC1234",
-      ofModel: camry,
-      inColor: white,
+      vehicleModel: "Toyota Camry",
+      vehicleColor: "white",
       inClass: economy,
       madeIn: 2022,
       vehicleVin: "",
@@ -54,8 +51,8 @@ test "A driver's vehicle picker offers the approved vehicles"
     [car1].Approve().as(admin)
     [car2].Add(
       vehiclePlate: "XYZ9876",
-      ofModel: camry,
-      inColor: white,
+      vehicleModel: "Toyota Camry",
+      vehicleColor: "white",
       inClass: economy,
       madeIn: 2021,
       vehicleVin: "",

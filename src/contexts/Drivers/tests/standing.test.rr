@@ -242,14 +242,11 @@ test "A tag is one the company has"
 
 test "A driver works in an approved vehicle of the fleet"
   given
-    [toyota].Add(makeName: "Toyota").as(admin)
-    [camry].Add(ofMake: toyota, modelName: "Camry").as(admin)
-    [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
     [car1].Add(
       vehiclePlate: "ABC1234",
-      ofModel: camry,
-      inColor: white,
+      vehicleModel: "Toyota Camry",
+      vehicleColor: "white",
       inClass: economy,
       madeIn: 2022,
       vehicleVin: "",
@@ -267,14 +264,11 @@ test "A driver works in an approved vehicle of the fleet"
 
 test "A vehicle the office has not approved is not attached"
   given
-    [toyota].Add(makeName: "Toyota").as(admin)
-    [camry].Add(ofMake: toyota, modelName: "Camry").as(admin)
-    [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
     [car1].Add(
       vehiclePlate: "ABC1234",
-      ofModel: camry,
-      inColor: white,
+      vehicleModel: "Toyota Camry",
+      vehicleColor: "white",
       inClass: economy,
       madeIn: 2022,
       vehicleVin: "",
@@ -288,14 +282,11 @@ test "A vehicle the office has not approved is not attached"
 
 test "An archived vehicle is not attached"
   given
-    [toyota].Add(makeName: "Toyota").as(admin)
-    [camry].Add(ofMake: toyota, modelName: "Camry").as(admin)
-    [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
     [car1].Add(
       vehiclePlate: "ABC1234",
-      ofModel: camry,
-      inColor: white,
+      vehicleModel: "Toyota Camry",
+      vehicleColor: "white",
       inClass: economy,
       madeIn: 2022,
       vehicleVin: "",
@@ -319,14 +310,11 @@ test "An unknown vehicle is not attached"
 
 test "A driver's vehicle is detached"
   given
-    [toyota].Add(makeName: "Toyota").as(admin)
-    [camry].Add(ofMake: toyota, modelName: "Camry").as(admin)
-    [white].Add(colorName: "White", colorHex: "#FFFFFF").as(admin)
     [economy].Add(classCode: "economy", className: "Economy", atPosition: 1).as(admin)
     [car1].Add(
       vehiclePlate: "ABC1234",
-      ofModel: camry,
-      inColor: white,
+      vehicleModel: "Toyota Camry",
+      vehicleColor: "white",
       inClass: economy,
       madeIn: 2022,
       vehicleVin: "",
