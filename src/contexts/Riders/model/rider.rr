@@ -104,7 +104,7 @@ actor Rider
 
   ## Sign up to ride with the company
   @title("Sign up as {riderName}, {riderPhone}")
-  command(self) SignUp(riderName string, riderPhone string)
+  command(self) SignUp(riderName string, @personal riderPhone string)
     if [id]
       alreadySignedUp()
       return
@@ -115,7 +115,7 @@ actor Rider
 
   ## Change the name or the phone
   @title("Change my profile to {riderName}, {riderPhone}")
-  command(self) ChangeProfile(riderName string, riderPhone string)
+  command(self) ChangeProfile(riderName string, @personal riderPhone string)
     if ![id]
       notSignedUp()
       return
@@ -124,7 +124,13 @@ actor Rider
       return
     profileChanged(riderName: riderName.trim(), riderPhone: riderPhone)
 
-  command validate(riderName string, riderPhone string)
+  ## The person deleted the account (Auth): the phone is forgotten here,
+  ## in the rider's record and its history; the rides keep their facts
+  command forgetRider()
+    forget(id)
+    forgotten()
+
+  command validate(riderName string, @personal riderPhone string)
     if riderName.trim() == ""
       nameRequired()
     if !riderPhone.matches("\\+[0-9]{{8,15}}")
@@ -252,15 +258,18 @@ actor Rider
     lastClass = classCode
     lastPayment = payment
 
+  @title("The account is deleted: the phone is forgotten")
+  event forgotten()
+
   @title("Signed up as {riderName}")
-  event signedUp(riderName string, riderPhone string, at timestamp)
+  event signedUp(riderName string, @personal riderPhone string?, at timestamp)
     name = riderName
     phone = riderPhone
     joinedAt = at
     status = active
 
   @title("The profile is {riderName}, {riderPhone}")
-  event profileChanged(riderName string, riderPhone string)
+  event profileChanged(riderName string, @personal riderPhone string?)
     name = riderName
     phone = riderPhone
 

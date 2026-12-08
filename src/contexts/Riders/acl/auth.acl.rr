@@ -1,7 +1,12 @@
 # contexts/Riders/acl/auth.acl.rr
 # A signed-in user acts as a rider, who may sign up in the rider app, and
-# as staff, whose roles say what they may do here.
+# as staff, whose roles say what they may do here; a deleted account
+# forgets the rider.
 
 acl Auth
   actor Rider = Auth.User
   actor Staff = Auth.User
+
+  ## The person deleted the account: the rider is forgotten
+  on Auth.User.forgotten
+    [Rider.Id(id)]?.forgetRider()

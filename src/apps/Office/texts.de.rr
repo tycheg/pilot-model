@@ -3,6 +3,15 @@
 
 texts de
   Account "Konto"
+  Accounts "Konten"
+  Auth.MyAccount:User.Leave "Mein Konto löschen"
+  Auth.People "Personen"
+  Auth.People:User.Invite "Einladen"
+  Auth.Person "Person"
+  Auth.Person:User.Delete "Löschen"
+  Auth.Person:User.Disable "Sperren"
+  Auth.Person:User.Enable "Entsperren"
+  Auth.Person:User.SignOutEverywhere "Überall abmelden"
   Auth.Account.email "E-Mail"
   Auth.Account.name "Name"
   Auth.Account.phone "Telefon"

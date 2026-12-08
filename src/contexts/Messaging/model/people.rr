@@ -197,15 +197,20 @@ value Alerts
 actor Rider
   id uuid
   name string
-  phone string
+  @personal phone string?
   deviceToken string
   platform Platform
   pushable bool
   deviceSince timestamp?
 
   ## Riders signed the rider up
-  command record(named string, phoneNumber string)
+  command record(named string, @personal phoneNumber string?)
     recorded(named: named, phoneNumber: phoneNumber)
+
+  ## Riders forgot the rider: the phone and the device go
+  command forgetRider()
+    forget(id)
+    deviceForgotten()
 
   ## Get notifications on this device
   @title("Get notifications on this device")
@@ -238,7 +243,7 @@ actor Rider
       return
     Push.send(token: deviceToken, platform: platform, title: title, body: body, link: link)
 
-  event recorded(named string, phoneNumber string)
+  event recorded(named string, @personal phoneNumber string?)
     name = named
     phone = phoneNumber
 

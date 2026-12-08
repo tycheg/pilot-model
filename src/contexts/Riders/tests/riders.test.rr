@@ -359,3 +359,24 @@ test "A voucher's discount stays between 1 and 50 percent"
     [gold].Change(discount: 60, maxRiders: 2).as(admin)
   then
     error(badDiscount())
+
+test "A rider deletes the account: it goes at the identity provider, the phone is forgotten here and in messages"
+  let u1 = new Auth.User.Id
+  given
+    [u1].SignedIn(
+      profile: Auth.Profile(
+        name: "Emma Wilson",
+        email: none,
+        emailVerified: false,
+        phone: "+15125550123",
+        locale: "en",
+      ),
+    ).as(u1)
+    [Rider.Id(u1)].SignUp(riderName: "Emma Wilson", riderPhone: "+15125550123").as(u1)
+    [Messaging.Rider.Id(u1)].RegisterDevice(token: "tok-emma", devicePlatform: Messaging.Platform.ios).as(u1)
+  when
+    [u1].Leave().as(u1)
+  then
+    request(Identity.remove(userId: u1))
+    Rider.Me().as(u1).matches(riderName: "Emma Wilson", riderPhone: "")
+    Messaging.Rider.MyDevice().as(u1).matches(registered: false)

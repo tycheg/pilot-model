@@ -9,3 +9,6 @@ acl Riders
 
   on Riders.Rider.profileChanged
     [Rider.Id(id)].record(named: riderName, phoneNumber: riderPhone)
+
+  on Riders.Rider.forgotten
+    [Rider.Id(id)]?.forgetRider()

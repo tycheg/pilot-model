@@ -2,6 +2,8 @@
 # The German translation (RFC §22.11): the texts the apps show.
 
 texts de
+  Reporting.RideDayReport "Fahrten nach Tag"
+  Reporting.ReportedRides "Fahrtenbericht"
   Reporting.Driver.NewDrivers.fromDay "Vom Tag"
   Reporting.Driver.NewDrivers.toDay "Bis Tag"
   Reporting.DriverDay.Days.fromDay "Vom Tag"
