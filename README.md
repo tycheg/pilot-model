@@ -35,8 +35,8 @@ The demo data are the Austin metro area ("Fareline in Austin": 200 drivers with 
 The model runs on the Fareline platform image: the engine with its own adapters and the UI build with own primitives. `reasonr.yaml` sets the sources (`src`) and the image (`fareline-engine` of the needed version); `reasonr` takes it locally or from the platform registry, otherwise it says where to get it; [pilot-platform](https://github.com/tycheg/pilot-platform) builds it (`make images` there). A product engineer needs `reasonr` (the compiler) and Docker; `--driver web` also needs `reasonrd` with a browser (`make tools` installs both, the browser — `reasonrd web install`):
 
 ```sh
-make tools                              # reasonr and reasonrd of the released framework into $(go env GOPATH)/bin
-reasonr mod download                    # the auth module into the module cache (reasonr.lock)
+make tools                              # reasonr, and reasonrd with the pilot's native modules (reasonrd.yaml), into $(go env GOPATH)/bin
+reasonr mod download                    # the modules auth and pilot-geo into the module cache (reasonr.lock)
 reasonr fmt -w                          # project sources: src from reasonr.yaml
 reasonr check                           # the base model and all extensions
 reasonr test                            # acceptance tests in memory, in the platform image
@@ -48,11 +48,11 @@ reasonr dev                             # http://localhost:8080/ui/ — a real d
 
 `reasonr dev` starts the debug environment the platform puts into the image (`docker compose`: PostgreSQL and the engine in test mode) and watches `src`: `*.rr` changes are picked up, model errors go to the log while the previous program keeps working. Data lives in the debug database and survives restarts. Fakes work only in test mode; signing into the UI is choosing the caller.
 
-Without the image — `platform: { command: reasonrd }` in `reasonr.yaml` or the standard engine directly: everything in memory, fakes instead of integrations, the standard catalog draws own primitives:
+Without the image — `platform: { command: reasonrd }` in `reasonr.yaml` or the engine directly: everything in memory, fakes instead of integrations, the standard catalog draws own primitives. The standard `reasonrd` does not link the native modules Earth and H3 of [pilot-geo](https://github.com/tycheg/pilot-geo): `make tools` builds a `reasonrd` with them from `reasonrd.yaml`, or an official `reasonrd` loads them as a binary plugin (`--plugin pilot-geo.so`, see pilot-geo):
 
 ```sh
 reasonrd test src
 reasonrd dev src
 ```
 
-The other pilot parts read the model by version: a release of this repository is a tag `vX.Y.Z`, and `make deps` of [pilot-integrations](https://github.com/tycheg/pilot-integrations), [pilot-ui](https://github.com/tycheg/pilot-ui) and [pilot-platform](https://github.com/tycheg/pilot-platform) checks it out. `make check` runs what CI does: formatting, `reasonr check` and the acceptance tests on the standard engine.
+The other pilot parts read the model by version: a release of this repository is a tag `vX.Y.Z`, and `make deps` of [pilot-integrations](https://github.com/tycheg/pilot-integrations), [pilot-ui](https://github.com/tycheg/pilot-ui) and [pilot-platform](https://github.com/tycheg/pilot-platform) checks it out. `make check` runs what CI does: formatting, `reasonr check` and the acceptance tests on the engine of `reasonrd.yaml`.

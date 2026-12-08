@@ -17,5 +17,5 @@ jobs:
           cache: false
       - name: reasonr and reasonrd
         run: make tools && echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-      - name: format, check, acceptance tests on the standard engine
+      - name: format, check, acceptance tests on the pilot's reasonrd
         run: make check

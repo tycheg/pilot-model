@@ -5,11 +5,14 @@
 src: src
 platform:
   image: fareline-engine:0.7.2
-# Modules (RFC §23): authentication through Keycloak, system Auth; the H3
-# grid for positions and nearby search (its native code is in reasonrd).
-# reasonr mod download puts them into the module cache (reasonr.lock).
+# Modules (RFC §23): authentication through Keycloak, system Auth; the
+# pilot's geometry, pilot-geo: the native modules Earth (distances and
+# bearings) and H3 (the grid for positions and nearby search), whose Go code
+# the platform image links. reasonr mod download puts them into the module
+# cache (reasonr.lock).
 requires:
   github.com/tycheg/reasonr-auth: v0.7.1
-  github.com/tycheg/reasonr-h3: v0.7.1
-replace: # plan 0035 under development: the module from its checkout
+  github.com/tycheg/pilot-geo: v0.7.3
+replace: # under development: the modules from their checkouts
   github.com/tycheg/reasonr-auth: ../reasonr-auth
+  github.com/tycheg/pilot-geo: ../pilot-geo
