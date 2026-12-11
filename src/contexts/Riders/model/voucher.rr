@@ -33,6 +33,7 @@ aggregate Voucher(Archivable<Staff>)
 
   ## Change the discount or the number of riders
   @title("Change the voucher: {discount}% off for up to {maxRiders} riders")
+  @mcp("Change the discount or the number of riders")
   command(Staff, admin) Change(discount int, maxRiders int)
     if ![id]
       notFound()
@@ -86,6 +87,7 @@ aggregate Voucher(Archivable<Staff>)
   error voucherFull
 
   ## The vouchers, newest first
+  @mcp("The vouchers, newest first")
   query(Staff, admin) Vouchers(showArchived bool?, pageReq PageRequest) page<VoucherRow>
     return [Voucher]
       .filter(archived: showArchived)

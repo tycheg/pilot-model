@@ -11,6 +11,7 @@ aggregate CallRequest
   ## Ring me, then an agent
   @create
   @title("Call the office")
+  @mcp("Ring me, then an agent")
   command(Rider) RiderCallsOffice()
     prepare
       let mine Peer = riderPhone(rider: me)
@@ -25,6 +26,7 @@ aggregate CallRequest
   ## Ring me, then an agent
   @create
   @title("Call the office")
+  @mcp("Ring me, then an agent")
   command(Driver) DriverCallsOffice()
     prepare
       let mine Peer = driverPhone(driver: me)

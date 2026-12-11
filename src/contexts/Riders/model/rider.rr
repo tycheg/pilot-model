@@ -72,7 +72,7 @@ value PointsEvent
 actor Rider
   id uuid
   name string
-  @personal phone string?
+  @sensitive phone string?
   status RiderStatus
   points decimal
   rides int
@@ -104,7 +104,8 @@ actor Rider
 
   ## Sign up to ride with the company
   @title("Sign up as {riderName}, {riderPhone}")
-  command(self) SignUp(riderName string, @personal riderPhone string)
+  @mcp("Sign up to ride with the company")
+  command(self) SignUp(riderName string, @sensitive riderPhone string)
     if [id]
       alreadySignedUp()
       return
@@ -115,7 +116,8 @@ actor Rider
 
   ## Change the name or the phone
   @title("Change my profile to {riderName}, {riderPhone}")
-  command(self) ChangeProfile(riderName string, @personal riderPhone string)
+  @mcp("Change the name or the phone")
+  command(self) ChangeProfile(riderName string, @sensitive riderPhone string)
     if ![id]
       notSignedUp()
       return
@@ -130,7 +132,7 @@ actor Rider
     forget(id)
     forgotten()
 
-  command validate(riderName string, @personal riderPhone string)
+  command validate(riderName string, @sensitive riderPhone string)
     if riderName.trim() == ""
       nameRequired()
     if !riderPhone.matches("\\+[0-9]{{8,15}}")
@@ -138,6 +140,7 @@ actor Rider
 
   ## Save a place under a name; a place of the same name is replaced
   @title("Save {address} as {placeName}")
+  @mcp("Save a place under a name; a place of the same name is replaced")
   command(self) SavePlace(placeName string, address string)
     prepare
       let found list<SavedPlace> = places(text: address)
@@ -159,6 +162,7 @@ actor Rider
 
   ## Forget a saved place
   @title("Forget the place {placeName}")
+  @mcp("Forget a saved place")
   command(self) RemovePlace(placeName string)
     let kept list<SavedPlace> = []
     for s in places
@@ -171,6 +175,7 @@ actor Rider
 
   ## Use a voucher: its discount applies to every ride
   @title("Use the voucher {voucherNumber}")
+  @mcp("Use a voucher: its discount applies to every ride")
   command(self) UseVoucher(voucherNumber string)
     if ![id]
       notSignedUp()
@@ -188,6 +193,7 @@ actor Rider
   ## Block the rider: they may not book until unblocked
   @when(active)
   @title("Block the rider: {reason}")
+  @mcp("Block the rider: they may not book until unblocked")
   command(Staff, admin) Block(reason string)
     if reason.trim() == ""
       reasonRequired()
@@ -197,11 +203,13 @@ actor Rider
   ## Let a blocked rider book again
   @when(blocked)
   @title("Unblock the rider")
+  @mcp("Let a blocked rider book again")
   command(Staff, admin) Unblock()
     unblocked()
 
   ## Give the rider points, saying why
   @title("Grant {amount} in points: {reason}")
+  @mcp("Give the rider points, saying why")
   command(Staff, admin) GrantPoints(amount decimal, reason string)
     if ![id]
       notSignedUp()
@@ -262,14 +270,14 @@ actor Rider
   event forgotten()
 
   @title("Signed up as {riderName}")
-  event signedUp(riderName string, @personal riderPhone string?, at timestamp)
+  event signedUp(riderName string, @sensitive riderPhone string?, at timestamp)
     name = riderName
     phone = riderPhone
     joinedAt = at
     status = active
 
   @title("The profile is {riderName}, {riderPhone}")
-  event profileChanged(riderName string, @personal riderPhone string?)
+  event profileChanged(riderName string, @sensitive riderPhone string?)
     name = riderName
     phone = riderPhone
 
@@ -336,10 +344,12 @@ actor Rider
   error notFound
 
   ## The signed-in user as a rider
+  @mcp("The signed-in user as a rider")
   query(Rider) Me() RiderDetails
     return Rider.details(riderId: me)
 
   ## The rider's saved places
+  @mcp("The rider's saved places")
   query(Rider) MyPlaces() list<PlaceRow>
     let out list<PlaceRow> = []
     for p in [me]?.places ?? []
@@ -348,6 +358,7 @@ actor Rider
 
   ## The riders, newest first, or by name or points
   @sorts(joinedAtDesc: [desc(joinedAt)], name: [name], nameDesc: [desc(name)], points: [points], pointsDesc: [desc(points)])
+  @mcp("The riders, newest first, or by name or points")
   query(Staff, admin) Riders(
     term string?,
     withStatus RiderStatus?,
@@ -370,6 +381,7 @@ actor Rider
       ))
 
   ## The rider with a phone
+  @mcp("The rider with a phone")
   query(Staff, admin) ByPhone(riderPhone string) list<RiderRow>
     return [Rider]
       .where(phone == riderPhone)
@@ -393,6 +405,7 @@ actor Rider
     return found.first ?? PhoneRider(name: "")
 
   ## A rider
+  @mcp("A rider")
   query(Staff, admin) Details(riderId Rider.Id) RiderDetails
     if ![riderId]
       notFound()
@@ -400,6 +413,7 @@ actor Rider
     return Rider.details(riderId: riderId)
 
   ## How the rider's points and standing changed, newest first
+  @mcp("How the rider's points and standing changed, newest first")
   query(Staff, admin) History(riderId Rider.Id, pageReq PageRequest) page<PointsEvent>
     return history(riderId, pageReq)
 

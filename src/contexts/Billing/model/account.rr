@@ -206,6 +206,7 @@ actor Account
 
   ## Add to the balance: a bonus, a correction
   @title("Credit {amount}")
+  @mcp("Add to the balance: a bonus, a correction")
   command(Staff, admin) Credit(amount decimal, categoryId LedgerCategory.Id, note string?)
     prepare
       let c CategoryOf = LedgerCategory.categoryOf(categoryId: categoryId)
@@ -214,6 +215,7 @@ actor Account
 
   ## Take off the balance: a fine, a correction
   @title("Debit {amount}")
+  @mcp("Take off the balance: a fine, a correction")
   command(Staff, admin) Debit(amount decimal, categoryId LedgerCategory.Id, note string?)
     prepare
       let c CategoryOf = LedgerCategory.categoryOf(categoryId: categoryId)
@@ -255,6 +257,7 @@ actor Account
   ## its hours from then
   @when(pass: noPass)
   @title("Take the work pass")
+  @mcp("Take a work pass: paid with the next ride, the pass's commission for its hours from then")
   command(self) TakePass(offerId PassOffer.Id)
     prepare
       let o OfferOf = PassOffer.offerOf(offerId: offerId)
@@ -269,6 +272,7 @@ actor Account
   ## Give the pass up before a ride paid it
   @when(pass: taken)
   @title("Give the work pass up")
+  @mcp("Give the pass up before a ride paid it")
   command(self) DropPass()
     passDropped()
 
@@ -348,6 +352,7 @@ actor Account
   error noOffer
 
   ## The accounts, by name: of a desk, those below the limit
+  @mcp("The accounts, by name: of a desk, those below the limit")
   query(Staff, admin) Accounts(atDesk CashDesk.Id?, belowLimit bool?, pageReq PageRequest) page<AccountRow>
     let funds bool? = none
     if belowLimit != none
@@ -368,6 +373,7 @@ actor Account
       ))
 
   ## An account
+  @mcp("An account")
   query(Staff, admin) Details(accountId Account.Id) AccountDetails
     if ![accountId]
       notFound()
@@ -375,6 +381,7 @@ actor Account
     return Account.detailsOf(accountId: accountId)
 
   ## My account
+  @mcp("My account")
   query(Account) Mine() AccountDetails
     return Account.detailsOf(accountId: me)
 
@@ -415,6 +422,7 @@ actor Account
     )
 
   ## The accounts a cashier may pick, by name
+  @mcp("The accounts a cashier may pick, by name")
   query(Staff, admin) Find(text string?) list<AccountOption>
     return [Account]
       .where(enrolled == true)

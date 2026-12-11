@@ -135,6 +135,7 @@ actor Agent
   ## Give an employee a softphone's extension and the queues they may work
   ## in; the first is theirs until they choose another
   @title("Enlist with the extension {agentExtension}")
+  @mcp("Give an employee a softphone's extension and the queues they may work in; the first is theirs until they choose another")
   command(Staff, admin) Enlist(agentExtension string, agentQueues set<CallQueue.Id>)
     prepare
       let first LineOfNumber = CallQueue.firstLine(queueId: agentQueues.first)
@@ -151,6 +152,7 @@ actor Agent
 
   ## Choose the queue and the calls to take
   @title("Take calls in a queue")
+  @mcp("Choose the queue and the calls to take")
   command(self) Settings(
     inQueue CallQueue.Id,
     takeBookings bool,
@@ -177,6 +179,7 @@ actor Agent
   ## Start the shift: the PBX rings the softphone
   @when(offline)
   @title("Start the shift")
+  @mcp("Start the shift: the PBX rings the softphone")
   command(self) StartShift()
     if !enlisted || !employed
       notEnlisted()
@@ -187,12 +190,14 @@ actor Agent
   ## End the shift: the softphone hangs up
   @when(starting, away, available)
   @title("End the shift")
+  @mcp("End the shift: the softphone hangs up")
   command(self) EndShift()
     shiftOver(why: "Ended the shift")
 
   ## Take calls
   @when(away)
   @title("Take calls")
+  @mcp("Take calls")
   command(self) GoAvailable()
     becameAvailable(at: now)
     becomeFree()
@@ -200,6 +205,7 @@ actor Agent
   ## Take no calls for a while
   @when(available)
   @title("Step away")
+  @mcp("Take no calls for a while")
   command(self) GoAway()
     [CallCenter.Id("center")].busy(agentId: id)
     becameAway(at: now)
@@ -207,6 +213,7 @@ actor Agent
   ## Take the call that rings
   @when(ringing)
   @title("Answer")
+  @mcp("Take the call that rings")
   command(self) Answer()
     if channel != none
       Pbx.stopPlaying(channelId: channel)
@@ -215,12 +222,14 @@ actor Agent
   ## Let another agent take it
   @when(ringing)
   @title("Decline")
+  @mcp("Let another agent take it")
   command(self) Decline()
     missed()
 
   ## Dial a phone from the desk
   @when(away, available)
   @title("Dial {number}")
+  @mcp("Dial a phone from the desk")
   command(self) Dial(number string)
     prepare
       let who Caller = Call.callerOf(number: number)
@@ -232,6 +241,7 @@ actor Agent
   ## Dial a driver
   @when(away, available)
   @title("Call the driver {driverId}")
+  @mcp("Dial a driver")
   command(self) CallDriver(driverId Driver.Id)
     prepare
       let other Peer = driverPhone(driver: driverId)
@@ -243,7 +253,7 @@ actor Agent
       who: Caller(party: Party.driver, driver: driverId, name: other.name, menu: Menu.plain),
     )
 
-  command dialParty(@personal toPhone string?, who Caller)
+  command dialParty(@sensitive toPhone string?, who Caller)
     let c = Call.Id("out-" + extension + "-" + string(dials + 1))
     [c].dialOut(
       agentId: id,
@@ -260,6 +270,7 @@ actor Agent
   ## Send the caller to another agent
   @when(talking)
   @title("Pass the call to {toAgent}")
+  @mcp("Send the caller to another agent")
   command(self) Transfer(toAgent Agent.Id)
     if toAgent == id
       notAnotherAgent()
@@ -271,6 +282,7 @@ actor Agent
   ## Send the caller back to a queue: the agent's own when none is chosen
   @when(talking)
   @title("Pass the call to a queue")
+  @mcp("Send the caller back to a queue: the agent's own when none is chosen")
   command(self) ToQueue(toQueue CallQueue.Id?)
     [party]?.redirect(forAgent: none, forQueue: toQueue ?? queue)
     passedOn(at: now)
@@ -279,6 +291,7 @@ actor Agent
   ## The agent is at the desk for an automatically answered call
   @when(talking)
   @title("I am here")
+  @mcp("The agent is at the desk for an automatically answered call")
   command(self) ConfirmAutoAnswer()
     if channel != none
       Pbx.stopPlaying(channelId: channel)
@@ -583,6 +596,7 @@ actor Agent
   error notAnotherAgent
 
   ## My desk
+  @mcp("My desk")
   query(Agent) MyDesk() Desk
     let a = [me]
     let q = CallCenter.waitingNow()
@@ -629,6 +643,7 @@ actor Agent
     )
 
   ## The party of my conversation, and the one I dial
+  @mcp("The party of my conversation, and the one I dial")
   query(Agent) MyParties() list<DeskParty>
     let a = [me]
     let out list<DeskParty> = []
@@ -651,6 +666,7 @@ actor Agent
     )
 
   ## The agents, by name
+  @mcp("The agents, by name")
   query(Staff, admin) Agents(withDesk DeskStatus?, pageReq PageRequest) page<AgentRow>
     return [Agent]
       .where(employed == true)
@@ -660,6 +676,7 @@ actor Agent
       .select(AgentRow(agentId: id, name: name, extension: extension, queueName: "", desk: desk, enlisted: enlisted))
 
   ## An agent
+  @mcp("An agent")
   query(Staff, admin) Details(agentId Agent.Id) AgentDetails
     let a = [agentId]
     if a == none
@@ -677,6 +694,7 @@ actor Agent
     )
 
   ## The agents a call may be passed to
+  @mcp("The agents a call may be passed to")
   query(Agent, Staff, admin) Find(text string?) list<AgentOption>
     return [Agent]
       .where(enlisted == true)

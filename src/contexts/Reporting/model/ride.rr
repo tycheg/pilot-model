@@ -55,6 +55,7 @@ aggregate RideDay
 
   ## The rides by day and class between two days, the last day first
   ## (the last 30 days by default)
+  @mcp("The rides by day and class between two days, the last day first (the last 30 days by default)")
   query(Staff, admin) Days(fromDay date?, toDay date?, pageReq PageRequest) page<RideDayRow>
     let first = fromDay ?? today.addDays(-30)
     let last = toDay ?? today
@@ -73,6 +74,7 @@ aggregate RideDay
       ))
 
   ## The rides booked a day in a class over the last two weeks, for a chart
+  @mcp("The rides booked a day in a class over the last two weeks, for a chart")
   query(Staff, admin) Recent() list<RideDayRow>
     return [RideDay]
       .where(day >= today.addDays(-13))

@@ -38,6 +38,7 @@ aggregate Surcharge(Archivable<Staff>)
   ## Add a surcharge
   @create
   @title("Add the surcharge {surchargeName} of {surchargeAmount}")
+  @mcp("Add a surcharge")
   command(Staff, admin) Add(
     surchargeName string,
     surchargeAmount decimal,
@@ -56,6 +57,7 @@ aggregate Surcharge(Archivable<Staff>)
 
   ## Change the surcharge
   @title("Change the surcharge {surchargeName} to {surchargeAmount}")
+  @mcp("Change the surcharge")
   command(Staff, admin) Change(
     surchargeName string,
     surchargeAmount decimal,
@@ -101,6 +103,7 @@ aggregate Surcharge(Archivable<Staff>)
 
   ## The surcharges, by name
   @sorts(name: [name], nameDesc: [desc(name)])
+  @mcp("The surcharges, by name")
   query(Staff, admin) Surcharges(
     showArchived bool?,
     order SurchargeSurchargesSort?,
@@ -113,6 +116,7 @@ aggregate Surcharge(Archivable<Staff>)
       .select(SurchargeRow(surchargeId: id, name: name, amount: amount, archived: archived))
 
   ## A surcharge
+  @mcp("A surcharge")
   query(Staff, admin) Details(surchargeId Surcharge.Id) SurchargeDetails
     let s = [surchargeId]
     if s == none

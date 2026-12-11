@@ -45,6 +45,7 @@ value Trip
 aggregate Ride
   ## The classes for the rider's ride, each with the fare of the route and
   ## how soon the nearest free car of the class can be at the pickup
+  @mcp("The classes for the rider's ride, each with the fare of the route and how soon the nearest free car of the class can be at the pickup")
   query(Rider) RideOptions(
     pickupAddress string?,
     dropoffAddress string?,
@@ -80,11 +81,13 @@ aggregate Ride
 
   ## The address at a point, for the rider who moves the map under the
   ## pickup pin or starts from where they are; none off the map
+  @mcp("The address at a point, for the rider who moves the map under the pickup pin or starts from where they are; none off the map")
   query(Rider) PlaceAt(atLat float, atLon float) list<Place>
     return placeAt(lat: atLat, lon: atLon)
 
   ## The rider's ride now: the latest one under way or due within half an
   ## hour, or the latest that ended and the rider has not closed
+  @mcp("The rider's ride now: the latest one under way or due within half an hour, or the latest that ended and the rider has not closed")
   query(Rider) MyTrip() Trip
     let recent = [Ride]
       .where(customer == me)
@@ -165,6 +168,7 @@ aggregate Ride
   ## Hear of the driver on this device: Messaging sends the ride's pushes to it
   @when(booked, assigned, arrived, onBoard)
   @title("Tell me when the driver arrives")
+  @mcp("Hear of the driver on this device: Messaging sends the ride's pushes to it")
   command(customer) AlertMe(token string)
     if token.trim() == ""
       tokenRequired()
@@ -180,6 +184,7 @@ aggregate Ride
   ## Close the ride's summary: the ride sheet goes back to "Where to?"
   @when(completed, cancelled)
   @title("Done")
+  @mcp("Close the ride's summary: the ride sheet goes back to \"Where to?\"")
   command(customer) Done()
     closedByRider()
 

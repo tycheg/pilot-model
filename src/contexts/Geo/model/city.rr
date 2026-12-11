@@ -49,6 +49,7 @@ aggregate City(Archivable<Staff>)
   ## Add a city of a region
   @create
   @title("Add the city {cityName} ({cityCode}) in {inRegion}")
+  @mcp("Add a city of a region")
   command(Staff, admin) Add(cityCode string, cityName string, inRegion Region.Id, cityCenter GeoPoint)
     prepare
       let r RegionState = Region.stateOf(regionId: inRegion)
@@ -66,6 +67,7 @@ aggregate City(Archivable<Staff>)
 
   ## Change the city's name, region or center
   @title("Change the city to {cityName} in {inRegion}")
+  @mcp("Change the city's name, region or center")
   command(Staff, admin) Change(cityName string, inRegion Region.Id, cityCenter GeoPoint)
     prepare
       let r RegionState = Region.stateOf(regionId: inRegion)
@@ -108,6 +110,7 @@ aggregate City(Archivable<Staff>)
 
   ## The cities, by name
   @sorts(name: [name], nameDesc: [desc(name)], code: [code], codeDesc: [desc(code)])
+  @mcp("The cities, by name")
   query(Staff, admin) Cities(
     search string?,
     inRegion Region.Id?,
@@ -130,6 +133,7 @@ aggregate City(Archivable<Staff>)
       ))
 
   ## A city
+  @mcp("A city")
   query(Staff, admin) Details(cityId City.Id) CityDetails
     let c = [cityId]
     if c == none
@@ -146,6 +150,7 @@ aggregate City(Archivable<Staff>)
     )
 
   ## Cities for a picker: the ones in use
+  @mcp("Cities for a picker: the ones in use")
   query(Staff, admin) Find(text string?) list<CityRow>
     return City.findOf(text: text)
 

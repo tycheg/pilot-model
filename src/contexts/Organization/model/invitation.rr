@@ -41,6 +41,7 @@ aggregate Invitation
   ## Invite a person to join the staff
   @create
   @title("Invite {personName} to the staff")
+  @mcp("Invite a person to join the staff")
   command(Employee, admin) Invite(personName string, toBase Base.Id?, withRoles set<Role.Id>)
     if personName.trim() == ""
       nameRequired()
@@ -57,12 +58,14 @@ aggregate Invitation
   ## Withdraw the invitation
   @when(open)
   @title("Revoke the invitation")
+  @mcp("Withdraw the invitation")
   command(Employee, admin) Revoke()
     revoked()
 
   ## Accept the invitation and join the staff
   @when(open)
   @title("Accept the invitation")
+  @mcp("Accept the invitation and join the staff")
   command(Newcomer) Accept()
     let employee = Employee.Id(me)
     [employee].join(employeeName: name, toBase: base, withRoles: roles)
@@ -93,6 +96,7 @@ aggregate Invitation
 
   ## The invitations, newest first
   @sorts(invitedAtDesc: [desc(invitedAt)], invitedAt: [invitedAt], name: [name], nameDesc: [desc(name)], status: [status, name], statusDesc: [desc(status), desc(name)])
+  @mcp("The invitations, newest first")
   query(Employee, admin) Invitations(
     withStatus InvitationStatus?,
     order InvitationInvitationsSort?,
@@ -105,6 +109,7 @@ aggregate Invitation
       .select(InvitationRow(invitationId: id, name: name, status: status, invitedAt: invitedAt))
 
   ## The invitation its code opens
+  @mcp("The invitation its code opens")
   query(Newcomer, Employee, admin) Offer(invitationId Invitation.Id) InvitationOffer
     let i = [invitationId]
     if i == none

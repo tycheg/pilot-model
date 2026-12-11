@@ -52,6 +52,7 @@ aggregate ScheduledSurge(Archivable<Staff>)
   ## Plan a surge
   @create
   @title("Plan the surge {surgeName} of {surgeMultiplier}×")
+  @mcp("Plan a surge")
   command(Staff, admin) Add(
     surgeName string,
     surgeMultiplier decimal,
@@ -72,6 +73,7 @@ aggregate ScheduledSurge(Archivable<Staff>)
 
   ## Change the surge
   @title("Change the surge {surgeName} to {surgeMultiplier}×")
+  @mcp("Change the surge")
   command(Staff, admin) Change(
     surgeName string,
     surgeMultiplier decimal,
@@ -126,6 +128,7 @@ aggregate ScheduledSurge(Archivable<Staff>)
 
   ## The scheduled surges, by name
   @sorts(name: [name], nameDesc: [desc(name)])
+  @mcp("The scheduled surges, by name")
   query(Staff, admin) Surges(showArchived bool?, order ScheduledSurgeSurgesSort?, pageReq PageRequest) page<SurgeRow>
     return [ScheduledSurge]
       .filter(archived: showArchived)
@@ -134,6 +137,7 @@ aggregate ScheduledSurge(Archivable<Staff>)
       .select(SurgeRow(surgeId: id, name: name, multiplier: multiplier, forBusiness: business, archived: archived))
 
   ## A scheduled surge
+  @mcp("A scheduled surge")
   query(Staff, admin) Details(surgeId ScheduledSurge.Id) SurgeDetails
     let s = [surgeId]
     if s == none
@@ -188,6 +192,7 @@ aggregate SurgePolicy
 
   ## Cap the surge: no ride is multiplied by more; 0 — no cap
   @title("Cap the surge at {surgeCap}×")
+  @mcp("Cap the surge: no ride is multiplied by more; 0 — no cap")
   command(Staff, admin) SetCap(surgeCap decimal)
     if id != SurgePolicy.Id("policy")
       notThePolicy()
@@ -213,6 +218,7 @@ aggregate SurgePolicy
   error badCap
 
   ## The policy; the company's zone is UTC until the company says
+  @mcp("The policy; the company's zone is UTC until the company says")
   query(Staff, admin) Policy() PolicyDetails
     return SurgePolicy.current()
 

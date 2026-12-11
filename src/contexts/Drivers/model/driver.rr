@@ -89,7 +89,7 @@ value DriverDetails
 actor Driver
   id uuid
   name string
-  @personal phone string?
+  @sensitive phone string?
   callSign string?
   status DriverStatus
   appliedAt timestamp
@@ -98,10 +98,10 @@ actor Driver
   statusReason string                 # of a suspension or a deactivation
   permanently bool                    # deactivated for good
   vehicle Vehicle.Id?
-  @personal license License?
+  @sensitive license License?
   licenseReview DocumentReview
   licenseRejection string
-  @personal idDocument IdDocument?
+  @sensitive idDocument IdDocument?
   idReview DocumentReview
   idRejection string
   awaiting bool                       # the office has to decide on something
@@ -131,6 +131,7 @@ actor Driver
 
   ## Apply to drive for the company; a rejected driver may apply again
   @title("Apply to drive as {driverName}, {driverPhone}")
+  @mcp("Apply to drive for the company; a rejected driver may apply again")
   command(self) Apply(driverName string, driverPhone string)
     if status != applied && status != rejected && [id]
       alreadyDriving()
@@ -145,6 +146,7 @@ actor Driver
 
   ## Send my driver's license with its photo for the office to review
   @title("Send the license {licenseNumber} of {licenseState}, valid to {licenseExpires}")
+  @mcp("Send my driver's license with its photo for the office to review")
   command(self) SubmitLicense(licenseNumber string, licenseState string, licenseExpires date, licensePhoto file)
     if ![id]
       notApplied()
@@ -169,6 +171,7 @@ actor Driver
 
   ## Send my passport or state ID with its photo for the office to review
   @title("Send the {idKind} {idNumber}, valid to {idExpires}")
+  @mcp("Send my passport or state ID with its photo for the office to review")
   command(self) SubmitIdDocument(idKind IdKind, idNumber string, idExpires date, idPhoto file)
     if ![id]
       notApplied()
@@ -193,6 +196,7 @@ actor Driver
   ## The license is the driver's and valid
   @when(applied, approved, suspended)
   @title("Accept the license")
+  @mcp("The license is the driver's and valid")
   command(Staff, admin) AcceptLicense()
     if licenseReview != pending
       nothingToReview()
@@ -202,6 +206,7 @@ actor Driver
   ## The license is not acceptable: the driver sends another, saying why
   @when(applied, approved, suspended)
   @title("Reject the license: {reason}")
+  @mcp("The license is not acceptable: the driver sends another, saying why")
   command(Staff, admin) RejectLicense(reason string)
     if licenseReview != pending
       nothingToReview()
@@ -214,6 +219,7 @@ actor Driver
   ## The identity document is the driver's and valid
   @when(applied, approved, suspended)
   @title("Accept the ID")
+  @mcp("The identity document is the driver's and valid")
   command(Staff, admin) AcceptIdDocument()
     if idReview != pending
       nothingToReview()
@@ -223,6 +229,7 @@ actor Driver
   ## The identity document is not acceptable: the driver sends another
   @when(applied, approved, suspended)
   @title("Reject the ID: {reason}")
+  @mcp("The identity document is not acceptable: the driver sends another")
   command(Staff, admin) RejectIdDocument(reason string)
     if idReview != pending
       nothingToReview()
@@ -236,6 +243,7 @@ actor Driver
   ## sign and works with a base
   @when(applied)
   @title("Approve the driver as {withCallSign} at {atBase}")
+  @mcp("Approve the application with its documents: the driver gets a call sign and works with a base")
   command(Staff, admin) Approve(withCallSign string, atBase Base.Id)
     prepare
       let b BaseState = Base.stateOf(baseId: atBase)
@@ -251,6 +259,7 @@ actor Driver
   ## Reject the application, saying why
   @when(applied)
   @title("Reject the application: {reason}")
+  @mcp("Reject the application, saying why")
   command(Staff, admin) Reject(reason string)
     if reason.trim() == ""
       reasonRequired()
@@ -260,6 +269,7 @@ actor Driver
   ## Move the driver to another base
   @when(approved, suspended)
   @title("Move the driver to {atBase}")
+  @mcp("Move the driver to another base")
   command(Staff, admin) MoveToBase(atBase Base.Id)
     prepare
       let b BaseState = Base.stateOf(baseId: atBase)
@@ -277,6 +287,7 @@ actor Driver
   ## Attach a vehicle of the fleet the driver works in
   @when(applied, approved, suspended)
   @title("Attach the vehicle {vehicleId}")
+  @mcp("Attach a vehicle of the fleet the driver works in")
   command(Staff, admin) AttachVehicle(vehicleId Vehicle.Id)
     prepare
       let v VehicleState = Vehicle.stateOf(vehicleId: vehicleId)
@@ -294,6 +305,7 @@ actor Driver
   ## Detach the driver's vehicle
   @when(applied, approved, suspended)
   @title("Detach the vehicle")
+  @mcp("Detach the driver's vehicle")
   command(Staff, admin) DetachVehicle()
     if vehicle == none
       noVehicle()
@@ -304,6 +316,7 @@ actor Driver
   ## reinstated
   @when(approved)
   @title("Suspend the driver: {reason}")
+  @mcp("Suspend the driver, saying why: they may not go on duty until reinstated")
   command(Staff, admin) Suspend(reason string)
     if reason.trim() == ""
       reasonRequired()
@@ -313,12 +326,14 @@ actor Driver
   ## Let a suspended driver work again
   @when(suspended)
   @title("Reinstate the driver")
+  @mcp("Let a suspended driver work again")
   command(Staff, admin) Reinstate()
     reinstated()
 
   ## Part with the driver, saying why; for good, they are never taken back
   @when(approved, suspended)
   @title("Deactivate the driver: {reason}")
+  @mcp("Part with the driver, saying why; for good, they are never taken back")
   command(Staff, admin) Deactivate(reason string, forGood bool)
     if reason.trim() == ""
       reasonRequired()
@@ -328,6 +343,7 @@ actor Driver
   ## Take a deactivated driver back
   @when(deactivated)
   @title("Reactivate the driver")
+  @mcp("Take a deactivated driver back")
   command(Staff, admin) Reactivate()
     if permanently
       deactivatedForGood()
@@ -474,6 +490,7 @@ actor Driver
 
   ## The drivers and the applications, newest first
   @sorts(appliedAtDesc: [desc(appliedAt)], appliedAt: [appliedAt], callSign: [callSign], callSignDesc: [desc(callSign)], name: [name], nameDesc: [desc(name)], status: [status, desc(appliedAt)], statusDesc: [desc(status), appliedAt])
+  @mcp("The drivers and the applications, newest first")
   query(Staff, admin) Drivers(
     search string?,
     withStatus DriverStatus?,
@@ -500,6 +517,7 @@ actor Driver
 
   ## What the office has to decide on: applications and documents, oldest
   ## first
+  @mcp("What the office has to decide on: applications and documents, oldest first")
   query(Staff, admin) Review(pageReq PageRequest) page<ReviewRow>
     return [Driver]
       .filter(awaiting: true)
@@ -515,6 +533,7 @@ actor Driver
       ))
 
   ## A driver
+  @mcp("A driver")
   query(Staff, admin) Details(driverId Driver.Id) DriverDetails
     if ![driverId]
       notFound()
@@ -522,6 +541,7 @@ actor Driver
     return Driver.detailsOf(driverId: driverId)
 
   ## The driver's own record; empty before they apply
+  @mcp("The driver's own record; empty before they apply")
   query(Driver) Me() DriverDetails
     return Driver.detailsOf(driverId: me)
 
@@ -616,10 +636,12 @@ actor Driver
     )
 
   ## What happened to the driver, newest first
+  @mcp("What happened to the driver, newest first")
   query(Staff, admin) History(driverId Driver.Id, pageReq PageRequest) page<DriverEvent>
     return history(driverId, pageReq)
 
   ## Vehicles for a picker: the approved ones in use
+  @mcp("Vehicles for a picker: the approved ones in use")
   query(Staff, admin) Vehicles(text string?) list<VehicleOption>
     return Vehicle.find(text: text)
 

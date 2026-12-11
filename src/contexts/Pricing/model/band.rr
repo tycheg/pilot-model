@@ -47,6 +47,7 @@ aggregate OutOfAreaBand(Archivable<Staff>)
   ## Draw a band and set its fares
   @create
   @title("Add the out-of-area band {bandName}: {pickupFare} at the pickup, {dropoffFare} at the dropoff")
+  @mcp("Draw a band and set its fares")
   command(Staff, admin) Add(bandName string, bandArea Area, pickupFare decimal, dropoffFare decimal)
     validate(bandName: bandName, bandArea: bandArea, pickupFare: pickupFare, dropoffFare: dropoffFare)
     if hasErrors
@@ -61,6 +62,7 @@ aggregate OutOfAreaBand(Archivable<Staff>)
 
   ## Change the band's name, area or fares
   @title("Change the out-of-area band {bandName}: {pickupFare} at the pickup, {dropoffFare} at the dropoff")
+  @mcp("Change the band's name, area or fares")
   command(Staff, admin) Change(bandName string, bandArea Area, pickupFare decimal, dropoffFare decimal)
     if ![id]
       notFound()
@@ -103,6 +105,7 @@ aggregate OutOfAreaBand(Archivable<Staff>)
 
   ## The bands, by name
   @sorts(name: [name], nameDesc: [desc(name)])
+  @mcp("The bands, by name")
   query(Staff, admin) Bands(showArchived bool?, order OutOfAreaBandBandsSort?, pageReq PageRequest) page<BandRow>
     return [OutOfAreaBand]
       .filter(archived: showArchived)
@@ -118,6 +121,7 @@ aggregate OutOfAreaBand(Archivable<Staff>)
       ))
 
   ## A band with its cells
+  @mcp("A band with its cells")
   query(Staff, admin) Details(bandId OutOfAreaBand.Id) BandDetails
     let b = [bandId]
     if b == none
@@ -137,6 +141,7 @@ aggregate OutOfAreaBand(Archivable<Staff>)
     )
 
   ## A band's cells on the map
+  @mcp("A band's cells on the map")
   query(Staff, admin) Cells(bandId OutOfAreaBand.Id) list<CellRow>
     let out list<CellRow> = []
     for c in [bandId]?.cells ?? []
@@ -144,6 +149,7 @@ aggregate OutOfAreaBand(Archivable<Staff>)
     return out
 
   ## The bands' areas on the map
+  @mcp("The bands' areas on the map")
   query(Staff, admin) Areas() list<AreaRow>
     return [OutOfAreaBand]
       .filter(archived: false)

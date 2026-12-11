@@ -33,6 +33,7 @@ aggregate Base
     return BaseCity(name: b?.name ?? "", city: b?.city ?? "")
 
   ## The bases to pick for a report
+  @mcp("The bases to pick for a report")
   query(Staff, admin) Find(text string?) list<BaseOption>
     return [Base]
       .sort(name)

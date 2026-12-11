@@ -14,8 +14,8 @@ value EmployeeRow
 value EmployeeDetails
   employeeId Employee.Id
   employeeName string
-  @personal email string?
-  @personal phone string?
+  @sensitive email string?
+  @sensitive phone string?
   toBase Base.Id?
   baseName string
   status EmployeeStatus
@@ -29,8 +29,8 @@ value EmployeeDetails
 actor Employee
   id uuid
   name string
-  @personal email string?
-  @personal phone string?
+  @sensitive email string?
+  @sensitive phone string?
   base Base.Id?
   status EmployeeStatus
   joinedAt timestamp?
@@ -51,6 +51,7 @@ actor Employee
   ## Enroll a user whose id the administrator has as an employee: the API
   ## of an identity integration and of the demo data; the office invites
   @title("Enroll {employeeName} on the staff")
+  @mcp("Enroll a user whose id the administrator has as an employee: the API of an identity integration and of the demo data; the office invites")
   command(admin) Enroll(employeeName string, toBase Base.Id?, withRoles set<Role.Id>)
     join(employeeName: employeeName, toBase: toBase, withRoles: withRoles)
 
@@ -70,6 +71,7 @@ actor Employee
   ## Give the employee these roles instead of the ones they have
   @when(active)
   @title("Give the employee the roles {assigned}")
+  @mcp("Give the employee these roles instead of the ones they have")
   command(Employee, admin) AssignRoles(assigned set<Role.Id>)
     if ![id]
       notFound()
@@ -82,6 +84,7 @@ actor Employee
   ## Move the employee to a base, or to none
   @when(active)
   @title("Move the employee to {toBase}")
+  @mcp("Move the employee to a base, or to none")
   command(Employee, admin) MoveToBase(toBase Base.Id?)
     if ![id]
       notFound()
@@ -93,6 +96,7 @@ actor Employee
 
   ## Change the employee's name
   @title("Rename the employee to {employeeName}")
+  @mcp("Change the employee's name")
   command(Employee, admin) Rename(employeeName string)
     if ![id]
       notFound()
@@ -105,6 +109,7 @@ actor Employee
   ## Dismiss the employee: they keep their record and lose every permission
   @when(active)
   @title("Dismiss the employee")
+  @mcp("Dismiss the employee: they keep their record and lose every permission")
   command(Employee, admin) Dismiss()
     if ![id]
       notFound()
@@ -114,12 +119,14 @@ actor Employee
   ## Take a dismissed employee back
   @when(dismissed)
   @title("Reinstate the employee")
+  @mcp("Take a dismissed employee back")
   command(Employee, admin) Reinstate()
     reinstated(at: now)
 
   ## Change my email and phone
   @title("Update the employee's contacts")
-  command(self) UpdateContacts(@personal newEmail string?, @personal newPhone string?)
+  @mcp("Change my email and phone")
+  command(self) UpdateContacts(@sensitive newEmail string?, @sensitive newPhone string?)
     if newPhone != none && !newPhone.matches("\\+[0-9]{{8,15}}")
       badPhone()
       return
@@ -157,7 +164,7 @@ actor Employee
   event reinstated(at timestamp)
     status = active
 
-  event contactsUpdated(@personal newEmail string?, @personal newPhone string?)
+  event contactsUpdated(@sensitive newEmail string?, @sensitive newPhone string?)
     email = newEmail
     phone = newPhone
 
@@ -176,6 +183,7 @@ actor Employee
 
   ## The staff, by name
   @sorts(name: [name], nameDesc: [desc(name)], status: [status, name], statusDesc: [desc(status), desc(name)])
+  @mcp("The staff, by name")
   query(Employee, admin) Staff(
     search string?,
     atBase Base.Id?,
@@ -197,6 +205,7 @@ actor Employee
       ))
 
   ## An employee
+  @mcp("An employee")
   query(Employee, admin) Details(employeeId Employee.Id) EmployeeDetails
     let e = [employeeId]
     if e == none
@@ -216,6 +225,7 @@ actor Employee
     )
 
   ## My record
+  @mcp("My record")
   query(Employee) Me() EmployeeDetails
     let e = [me]
     if e == none
@@ -235,6 +245,7 @@ actor Employee
     )
 
   ## Employees for a picker
+  @mcp("Employees for a picker")
   query(Employee, admin) Find(text string?) list<EmployeeRow>
     return [Employee]
       .where(byWords.matches(text))

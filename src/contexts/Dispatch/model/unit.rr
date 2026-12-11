@@ -168,6 +168,7 @@ actor Unit
   ## Go on duty: a dispatcher may assign the unit a job
   @when(offline)
   @title("Go on duty")
+  @mcp("Go on duty: a dispatcher may assign the unit a job")
   command(self) GoAvailable()
     if !enlisted
       notEnlisted()
@@ -181,11 +182,13 @@ actor Unit
   ## Go off duty
   @when(available)
   @title("Go off duty")
+  @mcp("Go off duty")
   command(self) GoOffline()
     wentOffline(minutes: int((now - dutySince).seconds / 60))
 
   ## The driver's position, which the app reports as it moves
   @title("Report the position {atLat}, {atLon}")
+  @mcp("The driver's position, which the app reports as it moves")
   command(self) Locate(atLat float, atLon float)
     if atLat < -90.0 || atLat > 90.0 || atLon < -180.0 || atLon > 180.0
       badPosition()
@@ -343,6 +346,7 @@ actor Unit
 
   ## The available units by call sign, for a dispatcher to assign; with a
   ## job, the ones within 5 grid steps of its pickup
+  @mcp("The available units by call sign, for a dispatcher to assign; with a job, the ones within 5 grid steps of its pickup")
   query(Staff, admin) Available(text string?, nearJob Job.Id?) list<UnitOption>
     let near = Job.cellOf(jobId: nearJob)
     let cells set<H3.Cell>? = none
@@ -356,6 +360,7 @@ actor Unit
 
   ## The available units near a job's pickup, within 3 grid steps (about a
   ## mile), with how far each is
+  @mcp("The available units near a job's pickup, within 3 grid steps (about a mile), with how far each is")
   query(Staff, admin) Near(jobId Job.Id) list<NearbyUnit>
     let here = Job.cellOf(jobId: jobId).cell
     if here == none
@@ -367,6 +372,7 @@ actor Unit
 
   ## The units on duty, for the dispatch map: a hundred a page, those of a
   ## state
+  @mcp("The units on duty, for the dispatch map: a hundred a page, those of a state")
   query(Staff, admin) Positions(withState UnitState?, pageReq PageRequest) page<UnitSpot>
     let states = [UnitState.available, UnitState.onJob]
     if withState != none
@@ -380,6 +386,7 @@ actor Unit
 
   ## The units, by call sign, with their counts by state
   @sorts(callSign: [callSign], callSignDesc: [desc(callSign)], name: [name], nameDesc: [desc(name)], state: [state, callSign], stateDesc: [desc(state), desc(callSign)])
+  @mcp("The units, by call sign, with their counts by state")
   query(Staff, admin) Units(withState UnitState?, order UnitUnitsSort?, pageReq PageRequest) page<UnitRow>
     return [Unit]
       .where(enlisted == true)
@@ -439,6 +446,7 @@ actor Unit
     return UnitJob(jobId: u?.job ?? u?.upcoming)
 
   ## The driver's shift
+  @mcp("The driver's shift")
   query(Unit) MyShift() Shift
     let u = [me]
     if u == none

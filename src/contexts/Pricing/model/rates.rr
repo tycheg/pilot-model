@@ -47,6 +47,7 @@ aggregate RateCard
 
   ## Set the rates of a vehicle class
   @title("Set the rates: {baseFare} to start, {perMile} a mile, {perMinute} a minute, at least {minimumFare}")
+  @mcp("Set the rates of a vehicle class")
   command(Staff, admin) Set(baseFare decimal, perMile decimal, perMinute decimal, minimumFare decimal)
     if baseFare < 0 || perMile < 0 || perMinute < 0 || minimumFare < 0
       negativeRate()
@@ -55,6 +56,7 @@ aggregate RateCard
 
   ## Set the prices of the extras a rider may ask for
   @title("Set the extras: a child seat {childSeat}, a booster {booster}, a pet {pet}, luggage {luggage}")
+  @mcp("Set the prices of the extras a rider may ask for")
   command(Staff, admin) SetExtras(childSeat decimal, booster decimal, pet decimal, luggage decimal)
     if ![id]
       notFound()
@@ -82,6 +84,7 @@ aggregate RateCard
   error notFound
 
   ## The rate cards, by class
+  @mcp("The rate cards, by class")
   query(Staff, admin) Cards(pageReq PageRequest) page<RateRow>
     return [RateCard]
       .sort(id)
@@ -100,6 +103,7 @@ aggregate RateCard
       ))
 
   ## A rate card
+  @mcp("A rate card")
   query(Staff, admin) Details(classCode string) RateDetails
     let c = [RateCard.Id(classCode)]
     if c == none
@@ -114,6 +118,7 @@ aggregate RateCard
     )
 
   ## The classes' cards for a picker
+  @mcp("The classes' cards for a picker")
   query(Staff, admin) Find(text string?) list<CardOption>
     return [RateCard]
       .sort(id)

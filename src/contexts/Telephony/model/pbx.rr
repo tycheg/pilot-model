@@ -24,9 +24,9 @@ external(pbx) Pbx
   ## Agent.SoftphoneFailed
   request ringAgent(agentId Agent.Id, extension string, conference string)
   ## Dial a phone into a conference for a call
-  request dial(callId Call.Id, @personal phone string?, callerId string, conference string)
+  request dial(callId Call.Id, @sensitive phone string?, callerId string, conference string)
   ## Dial a phone and park it when it answers, for a call from the apps
-  request ring(callId Call.Id, @personal phone string?, callerId string)
+  request ring(callId Call.Id, @sensitive phone string?, callerId string)
   ## Move a parked or playing channel into a conference
   request transfer(channelId Channel.Id, conference string)
   ## A channel in a conference hears nothing and is not heard: on hold

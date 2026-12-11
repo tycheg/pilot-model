@@ -18,7 +18,7 @@ aggregate Channel
   ## The PBX parked a call to one of the lines: a new incoming call. A call
   ## the PBX dialed and parked is already known: nothing to do
   @title("A call from {from} to {to}")
-  command(pbx) Parked(@personal from string?, to string)
+  command(pbx) Parked(@sensitive from string?, to string)
     prepare
       let dialed LineOfNumber = PhoneLine.ofNumber(dialed: to)
       let who Caller = Call.callerOf(number: from ?? "")
@@ -50,7 +50,7 @@ aggregate Channel
 
   ## The party pressed a key; from is the phone on the channel
   @title("Pressed {digit}")
-  command(pbx) Dtmf(digit string, @personal from string?)
+  command(pbx) Dtmf(digit string, @sensitive from string?)
     prepare
       let who Caller = Call.callerOf(number: from ?? "")
     if ended
@@ -78,6 +78,7 @@ aggregate Channel
   ## The agent puts the channel's party on hold: they hear nothing and are
   ## not heard. The call checks the agent has it
   @title("Hold")
+  @mcp("The agent puts the channel's party on hold: they hear nothing and are not heard. The call checks the agent has it")
   command(Agent) Hold()
     if call == none
       notInConversation()
@@ -86,6 +87,7 @@ aggregate Channel
 
   ## The party is back in the agent's conversation
   @title("Resume")
+  @mcp("The party is back in the agent's conversation")
   command(Agent) Resume()
     if call == none
       notInConversation()
@@ -94,6 +96,7 @@ aggregate Channel
 
   ## The agent hangs the party up
   @title("Hang up the party")
+  @mcp("The agent hangs the party up")
   command(Agent) Drop()
     if call == none
       notInConversation()

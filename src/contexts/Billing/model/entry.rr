@@ -96,10 +96,12 @@ aggregate Entry
     at = when
 
   ## A driver's ledger, newest first, by kind
+  @mcp("A driver's ledger, newest first, by kind")
   query(Staff, admin) Ledger(accountId Account.Id, ofKind EntryKind?, pageReq PageRequest) page<EntryRow>
     return Entry.ledgerOf(accountId: accountId, ofKind: ofKind, pageReq: pageReq)
 
   ## My ledger
+  @mcp("My ledger")
   query(Account) MyLedger(ofKind EntryKind?, pageReq PageRequest) page<EntryRow>
     return Entry.ledgerOf(accountId: me, ofKind: ofKind, pageReq: pageReq)
 
@@ -124,6 +126,7 @@ aggregate Entry
       ))
 
   ## A desk's cash: the deposits and payouts made there, newest first
+  @mcp("A desk's cash: the deposits and payouts made there, newest first")
   query(Staff, admin) DeskCash(deskId CashDesk.Id, pageReq PageRequest) page<EntryRow>
     return [Entry]
       .where(desk == deskId && cash == true)

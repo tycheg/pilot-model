@@ -26,6 +26,7 @@ aggregate Ride
   ## with a promo code or points off
   @create
   @title("Book a {vehicleClass} ride from {pickupAddress} to {dropoffAddress}, paid by {paidBy}")
+  @mcp("Book a ride in the rider app: paid in cash or by the rider's card, with a promo code or points off")
   command(Rider) Request(
     pickupAddress string,
     dropoffAddress string,
@@ -121,6 +122,7 @@ aggregate Ride
   ## within the member's monthly limit and the account's hours
   @create
   @title("Book a {vehicleClass} work ride from {pickupAddress} to {dropoffAddress}")
+  @mcp("Book a ride in the business portal: the account pays, at its discount, within the member's monthly limit and the account's hours")
   command(Member) RequestForWork(
     pickupAddress string,
     dropoffAddress string,
@@ -194,6 +196,7 @@ aggregate Ride
 
   ## The fare of every class for a route, in the classes' order; nothing
   ## until both addresses are given
+  @mcp("The fare of every class for a route, in the classes' order; nothing until both addresses are given")
   query(Rider, Staff, admin) Quote(
     pickupAddress string?,
     dropoffAddress string?,
@@ -210,6 +213,7 @@ aggregate Ride
     )
 
   ## The fare of every class for a member's route, at the account's discount
+  @mcp("The fare of every class for a member's route, at the account's discount")
   query(Member) WorkQuote(
     pickupAddress string?,
     dropoffAddress string?,
@@ -227,6 +231,7 @@ aggregate Ride
 
   ## The classes for a rider's booking, each with the fare of the route
   ## once both addresses are given
+  @mcp("The classes for a rider's booking, each with the fare of the route once both addresses are given")
   query(Rider, Staff, admin) ClassFares(
     pickupAddress string?,
     dropoffAddress string?,
@@ -248,6 +253,7 @@ aggregate Ride
 
   ## The classes for a member's booking, each with the fare of the route at
   ## the account's discount
+  @mcp("The classes for a member's booking, each with the fare of the route at the account's discount")
   query(Member) WorkClassFares(
     pickupAddress string?,
     dropoffAddress string?,
@@ -283,6 +289,7 @@ aggregate Ride
     return out
 
   ## Where the rider's booking form starts
+  @mcp("Where the rider's booking form starts")
   query(Rider) MyDefaults() BookingDefaults
     let t = riderTerms(riderId: me)
     let cls = t.lastClass
@@ -341,6 +348,7 @@ aggregate Ride
     return out
 
   ## The rider's rides, newest first
+  @mcp("The rider's rides, newest first")
   query(Rider) MyRides(pageReq PageRequest) page<MyRideRow>
     return [Ride]
       .where(customer == me)
@@ -359,6 +367,7 @@ aggregate Ride
       ))
 
   ## One of the rider's rides
+  @mcp("One of the rider's rides")
   query(Rider) MyRide(rideId Ride.Id) RideDetails
     let r = [rideId]
     if r == none || r.customer != me
@@ -367,6 +376,7 @@ aggregate Ride
     return Ride.detailsOf(rideId: rideId)
 
   ## The member's rides, or the account's for a manager, newest first
+  @mcp("The member's rides, or the account's for a manager, newest first")
   query(Member) WorkRides(pageReq PageRequest) page<RideRow>
     let p = Member.profileOf(memberId: me)
     if p.manager
@@ -409,6 +419,7 @@ aggregate Ride
 
   ## One of the member's rides, or of the account's for a manager. Deprecated
   ## in the API contract: a travel system reads WorkRideStatus
+  @mcp("One of the member's rides, or of the account's for a manager. Deprecated in the API contract: a travel system reads WorkRideStatus")
   query(Member) WorkRide(rideId Ride.Id) RideDetails
     let r = [rideId]
     let p = Member.profileOf(memberId: me)
@@ -419,6 +430,7 @@ aggregate Ride
 
   ## Where a work ride is, for the business account's travel system: the
   ## status, the driver, the pickup time and the fare
+  @mcp("Where a work ride is, for the business account's travel system: the status, the driver, the pickup time and the fare")
   query(Member) WorkRideStatus(rideId Ride.Id) WorkRideState
     let r = [rideId]
     let p = Member.profileOf(memberId: me)

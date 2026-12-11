@@ -44,6 +44,7 @@ actor Driver
 
   ## Write to the office
   @title("Write to the office")
+  @mcp("Write to the office")
   command(self) Write(text string)
     if text.trim() == ""
       textRequired()
@@ -52,11 +53,13 @@ actor Driver
 
   ## Ask the office for help at once
   @title("SOS")
+  @mcp("Ask the office for help at once")
   command(self) Sos(note string?)
     post(isDriver: true, by: callSign + " " + name, body: ("SOS " + (note ?? "")).trim(), isSos: true)
 
   ## Answer the driver
   @title("Answer")
+  @mcp("Answer the driver")
   command(Staff, admin) Reply(text string)
     prepare
       let by Name = staffName(staff: me)
@@ -73,6 +76,7 @@ actor Driver
   ## The SOS is taken care of
   @when(sos: true)
   @title("Resolve the SOS")
+  @mcp("The SOS is taken care of")
   command(Staff, admin) Resolve()
     resolved()
 
@@ -104,6 +108,7 @@ actor Driver
   error textRequired
 
   ## The drivers' chats: an SOS first, then the latest
+  @mcp("The drivers' chats: an SOS first, then the latest")
   query(Staff, admin) Chats(pageReq PageRequest) page<ChatRow>
     return [Driver]
       .where(chatted == true)
@@ -119,6 +124,7 @@ actor Driver
       ))
 
   ## A driver's chat
+  @mcp("A driver's chat")
   query(Staff, admin) ChatDetails(driverId Driver.Id) ChatDetails
     let d = [driverId]
     if d == none
@@ -133,6 +139,7 @@ actor Driver
     )
 
   ## My chat with the office
+  @mcp("My chat with the office")
   query(Driver) MyChatState() MyChatState
     let d = [me]
     return MyChatState(driverId: me, messages: d?.messages ?? 0, sos: d?.sos ?? false)
@@ -161,6 +168,7 @@ aggregate ChatMessage
     at = when
 
   ## A driver's chat, newest first
+  @mcp("A driver's chat, newest first")
   query(Staff, admin) Messages(driverId Driver.Id, pageReq PageRequest) page<MessageRow>
     return [ChatMessage]
       .where(driver == driverId)
@@ -169,6 +177,7 @@ aggregate ChatMessage
       .select(MessageRow(messageId: id, at: at, author: author, text: text, fromDriver: fromDriver, sos: sos))
 
   ## My chat with the office, newest first
+  @mcp("My chat with the office, newest first")
   query(Driver) MyChat(pageReq PageRequest) page<MessageRow>
     return [ChatMessage]
       .where(driver == me)

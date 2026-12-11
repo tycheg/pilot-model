@@ -30,6 +30,7 @@ aggregate CashDesk
 
   ## Take cash from a driver into their balance
   @title("Take {amount} from a driver")
+  @mcp("Take cash from a driver into their balance")
   command(Staff, admin) Deposit(driverId Account.Id, amount decimal, categoryId LedgerCategory.Id, note string?)
     prepare
       let c CategoryOf = LedgerCategory.categoryOf(categoryId: categoryId)
@@ -45,6 +46,7 @@ aggregate CashDesk
 
   ## Pay a driver cash out of their balance
   @title("Pay {amount} to a driver")
+  @mcp("Pay a driver cash out of their balance")
   command(Staff, admin) Payout(driverId Account.Id, amount decimal, categoryId LedgerCategory.Id, note string?)
     prepare
       let c CategoryOf = LedgerCategory.categoryOf(categoryId: categoryId)
@@ -62,6 +64,7 @@ aggregate CashDesk
 
   ## Hand the cash over to the bank
   @title("Hand {amount} over to the bank")
+  @mcp("Hand the cash over to the bank")
   command(Staff, admin) HandOver(amount decimal, note string?)
     if amount <= 0 || amount > cash
       notEnoughCash(onHand: cash)
@@ -92,6 +95,7 @@ aggregate CashDesk
   error notFound
 
   ## The desks
+  @mcp("The desks")
   query(Staff, admin) Desks() list<DeskRow>
     return [CashDesk]
       .where(archived == false)
@@ -100,6 +104,7 @@ aggregate CashDesk
       .select(DeskRow(deskId: id, name: name, cash: cash))
 
   ## A desk
+  @mcp("A desk")
   query(Staff, admin) Details(deskId CashDesk.Id) DeskDetails
     let d = [deskId]
     if d == none
@@ -108,6 +113,7 @@ aggregate CashDesk
     return DeskDetails(deskId: deskId, name: d.name, cash: d.cash)
 
   ## The desks to pick
+  @mcp("The desks to pick")
   query(Staff, admin) Find(text string?) list<DeskRow>
     return CashDesk.Desks()
 

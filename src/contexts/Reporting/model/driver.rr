@@ -211,6 +211,7 @@ actor Driver
 
   ## The drivers approved between two days, newest first: their base, rides
   ## and last ride
+  @mcp("The drivers approved between two days, newest first: their base, rides and last ride")
   query(Staff, admin) NewDrivers(fromDay date?, toDay date?) list<NewDriverRow>
     let first = fromDay ?? today.addDays(-30)
     let last = toDay ?? today

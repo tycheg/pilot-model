@@ -60,6 +60,7 @@ aggregate Announcement
   ## Publish an announcement to the drivers
   @create
   @title("Publish {heading}")
+  @mcp("Publish an announcement to the drivers")
   command(Staff, admin) Publish(heading string, body string, forBases set<Base.Id>?, onlyPush bool?)
     prepare
       let names BaseNames = Base.namesOf(baseIds: forBases ?? [])
@@ -93,6 +94,7 @@ aggregate Announcement
   ## Take it out of the drivers' feeds
   @when(withdrawn: false)
   @title("Withdraw")
+  @mcp("Take it out of the drivers' feeds")
   command(Staff, admin) Withdraw()
     fanout(over: NewsItem.ofAnnouncement(announcementId: id), run: hide(flag: true))
     withdrawnSet(flag: true)
@@ -100,6 +102,7 @@ aggregate Announcement
   ## Put it back into the feeds
   @when(withdrawn: true)
   @title("Put back")
+  @mcp("Put it back into the feeds")
   command(Staff, admin) Restore()
     fanout(over: NewsItem.ofAnnouncement(announcementId: id), run: hide(flag: false))
     withdrawnSet(flag: false)
@@ -143,6 +146,7 @@ aggregate Announcement
   error textRequired
 
   ## The announcements, newest first
+  @mcp("The announcements, newest first")
   query(Staff, admin) Announcements(showWithdrawn bool?, pageReq PageRequest) page<AnnouncementRow>
     return [Announcement]
       .filter(withdrawn: showWithdrawn)
@@ -159,6 +163,7 @@ aggregate Announcement
       ))
 
   ## An announcement
+  @mcp("An announcement")
   query(Staff, admin) Details(announcementId Announcement.Id) AnnouncementDetails
     let a = [announcementId]
     if a == none
@@ -216,6 +221,7 @@ aggregate NewsItem
       .select(NewsRef(newsId: id))
 
   ## My announcements, newest first
+  @mcp("My announcements, newest first")
   query(Driver) MyNews(pageReq PageRequest) page<NewsRow>
     return [NewsItem]
       .where(driver == me && hidden == false)

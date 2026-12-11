@@ -140,6 +140,7 @@ aggregate Payment
   ## Try the failed capture again
   @when(failed)
   @title("Retry the capture")
+  @mcp("Try the failed capture again")
   command(Staff, admin) RetryCapture()
     startCapture(fare: amount)
 
@@ -155,6 +156,7 @@ aggregate Payment
   ## Give an amount of a captured payment back
   @when(captured, refunded)
   @title("Refund {refundAmount}: {refundReason}")
+  @mcp("Give an amount of a captured payment back")
   command(Staff, admin) Refund(refundAmount decimal, refundReason string)
     if refundAmount <= 0 || refundAmount > capturedSum - refundedSum
       badRefund(available: capturedSum - refundedSum)
@@ -241,6 +243,7 @@ aggregate Payment
   error notFound
 
   ## The card payments, newest first
+  @mcp("The card payments, newest first")
   query(Staff, admin) Payments(withStatus PaymentStatus?, pageReq PageRequest) page<PaymentRow>
     return [Payment]
       .filter(status: withStatus)
@@ -259,6 +262,7 @@ aggregate Payment
       ))
 
   ## A payment
+  @mcp("A payment")
   query(Staff, admin) Details(paymentId Payment.Id) PaymentDetails
     let p = [paymentId]
     if p == none
@@ -277,5 +281,6 @@ aggregate Payment
     )
 
   ## What happened to the payment, newest first
+  @mcp("What happened to the payment, newest first")
   query(Staff, admin) History(paymentId Payment.Id, pageReq PageRequest) page<PaymentEvent>
     return history(paymentId, pageReq)

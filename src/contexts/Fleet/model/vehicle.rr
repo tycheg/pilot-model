@@ -82,6 +82,7 @@ aggregate Vehicle(Archivable<Staff>)
   ## Add a vehicle: the office reviews it
   @create
   @title("Add the vehicle {vehiclePlate}, made in {madeIn}")
+  @mcp("Add a vehicle: the office reviews it")
   command(Staff, admin) Add(
     vehiclePlate string,
     vehicleModel string,
@@ -120,6 +121,7 @@ aggregate Vehicle(Archivable<Staff>)
 
   ## Change the vehicle; a rejected one goes to the office again
   @title("Change the vehicle to {vehiclePlate}, made in {madeIn}")
+  @mcp("Change the vehicle; a rejected one goes to the office again")
   command(Staff, admin) Change(
     vehiclePlate string,
     vehicleModel string,
@@ -192,12 +194,14 @@ aggregate Vehicle(Archivable<Staff>)
   ## The vehicle may take rides
   @when(pending)
   @title("Approve the vehicle")
+  @mcp("The vehicle may take rides")
   command(Staff, admin) Approve()
     approved()
 
   ## The vehicle may not take rides: the office says why
   @when(pending)
   @title("Reject the vehicle: {reason}")
+  @mcp("The vehicle may not take rides: the office says why")
   command(Staff, admin) Reject(reason string)
     if reason.trim() == ""
       reasonRequired()
@@ -288,6 +292,7 @@ aggregate Vehicle(Archivable<Staff>)
 
   ## The vehicles, by plate, with their counts by review
   @sorts(plate: [plate], plateDesc: [desc(plate)], year: [year, plate], yearDesc: [desc(year), desc(plate)], review: [review, plate], reviewDesc: [desc(review), desc(plate)])
+  @mcp("The vehicles, by plate, with their counts by review")
   query(Staff, admin) Vehicles(
     search string?,
     inClass VehicleClass.Id?,
@@ -315,6 +320,7 @@ aggregate Vehicle(Archivable<Staff>)
       ))
 
   ## A vehicle
+  @mcp("A vehicle")
   query(Staff, admin) Details(vehicleId Vehicle.Id) VehicleDetails
     let v = [vehicleId]
     if v == none

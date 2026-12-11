@@ -72,6 +72,7 @@ aggregate BusinessAccount
   ## Open a business account
   @create
   @title("Open the business account {accountName}")
+  @mcp("Open a business account")
   command(Staff, admin) Open(accountName string, contactEmail string, creditLimit decimal, accountDiscount int)
     validate(
       accountName: accountName,
@@ -91,6 +92,7 @@ aggregate BusinessAccount
 
   ## Change the account's name, contact, credit limit or discount
   @title("Change the account to {accountName}: credit {creditLimit}, {accountDiscount}% off")
+  @mcp("Change the account's name, contact, credit limit or discount")
   command(Staff, admin) Change(accountName string, contactEmail string, creditLimit decimal, accountDiscount int)
     if ![id]
       notFound()
@@ -122,6 +124,7 @@ aggregate BusinessAccount
 
   ## Set the hours the members may ride; none — any time
   @title("Set the account's hours")
+  @mcp("Set the hours the members may ride; none — any time")
   command(Staff, admin) SetHours(accountHours list<DayHours>)
     if ![id]
       notFound()
@@ -130,6 +133,7 @@ aggregate BusinessAccount
 
   ## Put money on the account
   @title("Top up {amount}: {note}")
+  @mcp("Put money on the account")
   command(Staff, admin) TopUp(amount decimal, note string)
     if ![id]
       notFound()
@@ -141,6 +145,7 @@ aggregate BusinessAccount
 
   ## Take money off the account, within its credit
   @title("Withdraw {amount}: {note}")
+  @mcp("Take money off the account, within its credit")
   command(Staff, admin) Withdraw(amount decimal, note string)
     if ![id]
       notFound()
@@ -156,6 +161,7 @@ aggregate BusinessAccount
   ## Stop the members' bookings, saying why
   @when(active)
   @title("Block the account: {reason}")
+  @mcp("Stop the members' bookings, saying why")
   command(Staff, admin) Block(reason string)
     if reason.trim() == ""
       reasonRequired()
@@ -165,6 +171,7 @@ aggregate BusinessAccount
   ## Let the members book again
   @when(blocked)
   @title("Unblock the account")
+  @mcp("Let the members book again")
   command(Staff, admin) Unblock()
     unblocked()
 
@@ -271,6 +278,7 @@ aggregate BusinessAccount
 
   ## The business accounts, by name
   @sorts(name: [name], nameDesc: [desc(name)], openedAtDesc: [desc(openedAt)], balance: [balance], balanceDesc: [desc(balance)])
+  @mcp("The business accounts, by name")
   query(Staff, admin) Accounts(order BusinessAccountAccountsSort?, pageReq PageRequest) page<AccountRow>
     return [BusinessAccount]
       .sort(order)
@@ -287,6 +295,7 @@ aggregate BusinessAccount
       ))
 
   ## An account
+  @mcp("An account")
   query(Staff, admin) Details(accountId BusinessAccount.Id) AccountDetails
     if ![accountId]
       notFound()
@@ -294,6 +303,7 @@ aggregate BusinessAccount
     return BusinessAccount.detailsOf(accountId: accountId)
 
   ## The accounts for a picker
+  @mcp("The accounts for a picker")
   query(Staff, admin) Find(text string?) list<AccountRow>
     return [BusinessAccount]
       .filter(status: AccountStatus.active)
@@ -311,6 +321,7 @@ aggregate BusinessAccount
       ))
 
   ## What happened to the account's money, newest first
+  @mcp("What happened to the account's money, newest first")
   query(Staff, admin) History(accountId BusinessAccount.Id, pageReq PageRequest) page<AccountEvent>
     return history(accountId, pageReq)
 

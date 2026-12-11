@@ -65,7 +65,7 @@ aggregate Call
   status CallStatus
   direction Direction
   party Party
-  @personal phone string?
+  @sensitive phone string?
   name string
   rider Rider.Id?
   driver Driver.Id?
@@ -128,7 +128,7 @@ aggregate Call
 
   ## A call came to a line: answered, then the menu its caller's ride gives,
   ## or the queue
-  command arrive(channelId Channel.Id, @personal from string?, dialed LineOfNumber, who Caller)
+  command arrive(channelId Channel.Id, @sensitive from string?, dialed LineOfNumber, who Caller)
     let first = CallStatus.incoming
     if who.menu == Menu.cancelRide
       first = CallStatus.riderMenu
@@ -340,7 +340,7 @@ aggregate Call
     agentId Agent.Id,
     agentNamed string,
     room string,
-    @personal toPhone string?,
+    @sensitive toPhone string?,
     who Caller,
     onLine LineOfNumber,
   )
@@ -355,7 +355,7 @@ aggregate Call
   ## A caller without a ride hung up at once: the line calls them back
   command ringBack(
     kind Party,
-    @personal toPhone string?,
+    @sensitive toPhone string?,
     who string,
     onLine PhoneLine.Id?,
     lineNumber string,
@@ -375,7 +375,7 @@ aggregate Call
 
   ## A rider or a driver asked from the app to be called: then connected to
   ## an agent
-  command ringFromApp(who Caller, @personal toPhone string?, dialed LineOfNumber)
+  command ringFromApp(who Caller, @sensitive toPhone string?, dialed LineOfNumber)
     rang(
       kind: who.party,
       toPhone: toPhone,
@@ -422,7 +422,7 @@ aggregate Call
 
   event arrived(
     channelId Channel.Id,
-    @personal from string?,
+    @sensitive from string?,
     dialed LineOfNumber,
     who Caller,
     first CallStatus,
@@ -451,7 +451,7 @@ aggregate Call
   @title("Rang {toPhone} for the line")
   event rang(
     kind Party,
-    @personal toPhone string?,
+    @sensitive toPhone string?,
     who string,
     onLine PhoneLine.Id?,
     lineNumber string,
@@ -483,7 +483,7 @@ aggregate Call
   event dialed(
     agentId Agent.Id,
     agentNamed string,
-    @personal toPhone string?,
+    @sensitive toPhone string?,
     who Caller,
     onLine LineOfNumber,
     at timestamp,
@@ -611,6 +611,7 @@ aggregate Call
 
   ## The calls, newest first
   @sorts(startedAtDesc: [desc(startedAt)], startedAt: [startedAt])
+  @mcp("The calls, newest first")
   query(Staff, admin) Calls(withStatus CallStatus?, order CallCallsSort?, pageReq PageRequest) page<CallRow>
     return [Call]
       .filter(status: withStatus)
@@ -631,6 +632,7 @@ aggregate Call
       ))
 
   ## A call
+  @mcp("A call")
   query(Staff, admin) Details(callId Call.Id) CallDetails
     let c = [callId]
     if c == none
@@ -654,5 +656,6 @@ aggregate Call
     )
 
   ## What happened in the call
+  @mcp("What happened in the call")
   query(Staff, admin) History(callId Call.Id, pageReq PageRequest) page<CallEvent>
     return history(callId, pageReq)

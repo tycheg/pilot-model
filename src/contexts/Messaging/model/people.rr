@@ -63,6 +63,7 @@ aggregate Base
     return BaseNames(names: names)
 
   ## The bases to pick for an announcement
+  @mcp("The bases to pick for an announcement")
   query(Staff, admin) Find(text string?) list<BaseOption>
     return [Base]
       .where(archived == false)
@@ -98,6 +99,7 @@ actor Driver
 
   ## Get notifications on this device
   @title("Get notifications on this device")
+  @mcp("Get notifications on this device")
   command(self) RegisterDevice(token string, devicePlatform Platform?)
     if token.trim() == ""
       tokenRequired()
@@ -107,6 +109,7 @@ actor Driver
   ## No more notifications on the device
   @when(pushable: true)
   @title("Stop notifications")
+  @mcp("No more notifications on the device")
   command(self) ForgetDevice()
     deviceForgotten()
 
@@ -171,6 +174,7 @@ actor Driver
       .select(DriverRef(driverId: id))
 
   ## Whether my device gets notifications
+  @mcp("Whether my device gets notifications")
   query(Driver) MyDevice() DriverDevice
     let d = [me]
     if d == none || !d.pushable
@@ -197,14 +201,14 @@ value Alerts
 actor Rider
   id uuid
   name string
-  @personal phone string?
+  @sensitive phone string?
   deviceToken string
   platform Platform
   pushable bool
   deviceSince timestamp?
 
   ## Riders signed the rider up
-  command record(named string, @personal phoneNumber string?)
+  command record(named string, @sensitive phoneNumber string?)
     recorded(named: named, phoneNumber: phoneNumber)
 
   ## Riders forgot the rider: the phone and the device go
@@ -214,6 +218,7 @@ actor Rider
 
   ## Get notifications on this device
   @title("Get notifications on this device")
+  @mcp("Get notifications on this device")
   command(self) RegisterDevice(token string, devicePlatform Platform?)
     if token.trim() == ""
       tokenRequired()
@@ -223,6 +228,7 @@ actor Rider
   ## No more notifications on the device
   @when(pushable: true)
   @title("Stop notifications")
+  @mcp("No more notifications on the device")
   command(self) ForgetDevice()
     deviceForgotten()
 
@@ -243,7 +249,7 @@ actor Rider
       return
     Push.send(token: deviceToken, platform: platform, title: title, body: body, link: link)
 
-  event recorded(named string, @personal phoneNumber string?)
+  event recorded(named string, @sensitive phoneNumber string?)
     name = named
     phone = phoneNumber
 
@@ -264,6 +270,7 @@ actor Rider
   error tokenRequired
 
   ## Whether my device gets notifications
+  @mcp("Whether my device gets notifications")
   query(Rider) MyDevice() RiderDevice
     let r = [me]
     if r == none || !r.pushable

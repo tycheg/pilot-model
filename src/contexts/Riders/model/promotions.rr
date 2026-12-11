@@ -10,6 +10,7 @@ aggregate Promotions
 
   ## Create a promo code: a percent or an amount off a ride
   @title("Create the promo code {code}: {percentOff}% or {amountOff} off, {validFrom} to {validTo}")
+  @mcp("Create a promo code: a percent or an amount off a ride")
   command(Staff, admin) CreateCode(
     code string,
     percentOff int,
@@ -42,6 +43,7 @@ aggregate Promotions
 
   ## Issue a voucher with its number
   @title("Issue the voucher {voucherNumber}: {discount}% off for up to {maxRiders} riders")
+  @mcp("Issue a voucher with its number")
   command(Staff, admin) IssueVoucher(voucherNumber string, discount int, maxRiders int)
     if id != Promotions.Id("promotions")
       notThePromotions()

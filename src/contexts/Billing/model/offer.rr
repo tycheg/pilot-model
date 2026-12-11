@@ -39,6 +39,7 @@ aggregate PassOffer(Archivable<Staff>)
   ## Offer a work pass
   @create
   @title("Offer the work pass {offerName}")
+  @mcp("Offer a work pass")
   command(Staff, admin) Add(offerName string, offerHours int, offerPrice decimal, offerPercent decimal)
     validate(offerName: offerName, offerHours: offerHours, offerPrice: offerPrice, offerPercent: offerPercent)
     if hasErrors
@@ -47,6 +48,7 @@ aggregate PassOffer(Archivable<Staff>)
 
   ## Change the work pass
   @title("Change the work pass {offerName}")
+  @mcp("Change the work pass")
   command(Staff, admin) Change(offerName string, offerHours int, offerPrice decimal, offerPercent decimal)
     if ![id]
       notFound()
@@ -83,6 +85,7 @@ aggregate PassOffer(Archivable<Staff>)
   error badPercent(percent decimal)
 
   ## The work passes for sale
+  @mcp("The work passes for sale")
   query(Staff, admin) Offers(showArchived bool?, pageReq PageRequest) page<OfferRow>
     return [PassOffer]
       .filter(archived: showArchived)
@@ -91,6 +94,7 @@ aggregate PassOffer(Archivable<Staff>)
       .select(OfferRow(offerId: id, name: name, hours: hours, price: price, percent: percent, archived: archived))
 
   ## A work pass
+  @mcp("A work pass")
   query(Staff, admin) Details(offerId PassOffer.Id) OfferDetails
     let o = [offerId]
     if o == none
@@ -106,6 +110,7 @@ aggregate PassOffer(Archivable<Staff>)
     )
 
   ## The passes a driver may take
+  @mcp("The passes a driver may take")
   query(Account, Staff, admin) Find(text string?) list<OfferRow>
     return [PassOffer]
       .where(archived == false)

@@ -46,6 +46,7 @@ aggregate PhoneLine(Archivable<Staff>)
   ## Add a line
   @create
   @title("Add the line {lineName}, {lineNumber}")
+  @mcp("Add a line")
   command(Staff, admin) Add(lineName string, lineNumber string, lineGreeting string, callsBack bool?)
     validate(lineName: lineName, lineNumber: lineNumber, lineGreeting: lineGreeting)
     if hasErrors
@@ -59,6 +60,7 @@ aggregate PhoneLine(Archivable<Staff>)
 
   ## Change the line's name, number, greeting or callbacks
   @title("Change the line to {lineName}, {lineNumber}")
+  @mcp("Change the line's name, number, greeting or callbacks")
   command(Staff, admin) Change(lineName string, lineNumber string, lineGreeting string, callsBack bool?)
     if ![id]
       notFound()
@@ -106,6 +108,7 @@ aggregate PhoneLine(Archivable<Staff>)
 
   ## The lines, by name
   @sorts(name: [name], nameDesc: [desc(name)])
+  @mcp("The lines, by name")
   query(Staff, admin) Lines(showArchived bool?, order PhoneLineLinesSort?, pageReq PageRequest) page<LineRow>
     return [PhoneLine]
       .filter(archived: showArchived)
@@ -114,6 +117,7 @@ aggregate PhoneLine(Archivable<Staff>)
       .select(LineRow(lineId: id, name: name, number: number, callBack: callBack, archived: archived))
 
   ## A line
+  @mcp("A line")
   query(Staff, admin) Details(lineId PhoneLine.Id) LineDetails
     let l = [lineId]
     if l == none
@@ -129,6 +133,7 @@ aggregate PhoneLine(Archivable<Staff>)
     )
 
   ## The lines a queue may take calls of
+  @mcp("The lines a queue may take calls of")
   query(Staff, admin) Find(text string?) list<LineOption>
     return [PhoneLine]
       .where(archived == false)

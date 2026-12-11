@@ -221,6 +221,7 @@ aggregate CallCenter
     return false
 
   ## The calls waiting and the agents free
+  @mcp("The calls waiting and the agents free")
   query(Agent, Staff, admin) Now() QueueNow
     return CallCenter.waitingNow()
 

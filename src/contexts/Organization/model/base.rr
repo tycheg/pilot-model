@@ -40,6 +40,7 @@ aggregate Base(Archivable<Employee>)
   ## at its address's place
   @create
   @title("Open the base {baseName} at {baseAddress}")
+  @mcp("Open a base in a city; without a point chosen on the map, the base is at its address's place")
   command(Employee, admin) Open(baseName string, baseCity string, baseAddress string, basePoint GeoPoint?)
     prepare
       let c CityRef = cityOf(code: baseCity)
@@ -59,6 +60,7 @@ aggregate Base(Archivable<Employee>)
 
   ## Change the base's name, city, address or point
   @title("Change the base to {baseName} at {baseAddress}")
+  @mcp("Change the base's name, city, address or point")
   command(Employee, admin) Change(baseName string, baseCity string, baseAddress string, basePoint GeoPoint?)
     prepare
       let c CityRef = cityOf(code: baseCity)
@@ -102,6 +104,7 @@ aggregate Base(Archivable<Employee>)
 
   ## The bases, by name
   @sorts(name: [name], nameDesc: [desc(name)], address: [address], addressDesc: [desc(address)])
+  @mcp("The bases, by name")
   query(Employee, admin) Bases(
     search string?,
     inCity string?,
@@ -124,6 +127,7 @@ aggregate Base(Archivable<Employee>)
       ))
 
   ## A base
+  @mcp("A base")
   query(Employee, admin) Details(baseId Base.Id) BaseDetails
     let b = [baseId]
     if b == none
@@ -141,14 +145,17 @@ aggregate Base(Archivable<Employee>)
     )
 
   ## Cities for a base: the ones in use, by name
+  @mcp("Cities for a base: the ones in use, by name")
   query(Employee, admin) Cities(text string?) list<CityOption>
     return cities(text: text)
 
   ## Addresses for a base, from the map
+  @mcp("Addresses for a base, from the map")
   query(Employee, admin) Places(text string?) list<Place>
     return places(text: text ?? "")
 
   ## Bases for a picker: the ones in use
+  @mcp("Bases for a picker: the ones in use")
   query(Employee, admin) Find(text string?) list<BaseRow>
     return [Base]
       .where(byWords.matches(text))

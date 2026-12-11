@@ -45,6 +45,7 @@ aggregate LedgerCategory(Archivable<Staff>)
   ## Add a category
   @create
   @title("Add the category {categoryName}")
+  @mcp("Add a category")
   command(Staff, admin) Add(categoryName string, isCash bool?, credits bool?, debits bool?)
     validate(categoryName: categoryName, credits: credits ?? false, debits: debits ?? false)
     if hasErrors
@@ -53,6 +54,7 @@ aggregate LedgerCategory(Archivable<Staff>)
 
   ## Change the category
   @title("Change the category {categoryName}")
+  @mcp("Change the category")
   command(Staff, admin) Change(categoryName string, isCash bool?, credits bool?, debits bool?)
     if ![id]
       notFound()
@@ -84,6 +86,7 @@ aggregate LedgerCategory(Archivable<Staff>)
 
   ## The categories, by name
   @sorts(name: [name], nameDesc: [desc(name)])
+  @mcp("The categories, by name")
   query(Staff, admin) Categories(
     showArchived bool?,
     order LedgerCategoryCategoriesSort?,
@@ -96,6 +99,7 @@ aggregate LedgerCategory(Archivable<Staff>)
       .select(CategoryRow(categoryId: id, name: name, cash: cash, credit: credit, debit: debit, archived: archived))
 
   ## A category
+  @mcp("A category")
   query(Staff, admin) Details(categoryId LedgerCategory.Id) CategoryDetails
     let c = [categoryId]
     if c == none
@@ -111,6 +115,7 @@ aggregate LedgerCategory(Archivable<Staff>)
     )
 
   ## The categories an entry may be put in
+  @mcp("The categories an entry may be put in")
   query(Staff, admin) Find(text string?) list<CategoryOption>
     return [LedgerCategory]
       .where(archived == false)

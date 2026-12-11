@@ -36,6 +36,7 @@ aggregate Region(Archivable<Staff>)
   ## Add a region
   @create
   @title("Add the region {regionName}, {regionCountry}, {regionZone}")
+  @mcp("Add a region")
   command(Staff, admin) Add(regionName string, regionCountry string, regionZone zone)
     validate(regionName: regionName, regionCountry: regionCountry)
     if hasErrors
@@ -44,6 +45,7 @@ aggregate Region(Archivable<Staff>)
 
   ## Change the region's name, country or time zone
   @title("Change the region to {regionName}, {regionCountry}, {regionZone}")
+  @mcp("Change the region's name, country or time zone")
   command(Staff, admin) Change(regionName string, regionCountry string, regionZone zone)
     if ![id]
       notFound()
@@ -78,6 +80,7 @@ aggregate Region(Archivable<Staff>)
 
   ## The regions, by name or by country
   @sorts(name: [name], nameDesc: [desc(name)], country: [country, name], countryDesc: [desc(country), desc(name)])
+  @mcp("The regions, by name or by country")
   query(Staff, admin) Regions(showArchived bool?, order RegionRegionsSort?, pageReq PageRequest) page<RegionRow>
     return [Region]
       .filter(archived: showArchived)
@@ -86,6 +89,7 @@ aggregate Region(Archivable<Staff>)
       .select(RegionRow(regionId: id, name: name, country: country, timeZone: timeZone, archived: archived))
 
   ## A region
+  @mcp("A region")
   query(Staff, admin) Details(regionId Region.Id) RegionDetails
     let r = [regionId]
     if r == none
@@ -100,6 +104,7 @@ aggregate Region(Archivable<Staff>)
     )
 
   ## Regions for a picker: the ones in use
+  @mcp("Regions for a picker: the ones in use")
   query(Staff, admin) Find(text string?) list<RegionRow>
     return [Region]
       .filter(archived: false)

@@ -53,6 +53,7 @@ aggregate BusinessAccount
     return AccountName(name: [accountId]?.name ?? "")
 
   ## The business accounts to pick for a report
+  @mcp("The business accounts to pick for a report")
   query(Staff, admin) Find(text string?) list<AccountOption>
     return [BusinessAccount]
       .sort(name)
@@ -242,6 +243,7 @@ projection RideReport
   ## The rides booked between two days, the last first (the last 30 days by
   ## default): of an outcome, a class, a base, a business account, a
   ## payment method
+  @mcp("The rides booked between two days, the last first (the last 30 days by default): of an outcome, a class, a base, a business account, a payment method")
   query(Staff, admin) Rides(
     fromDay date?,
     toDay date?,

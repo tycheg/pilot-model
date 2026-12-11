@@ -23,6 +23,7 @@ actor Driver
   id uuid
 
   ## The drivers an agent may call, by name or call sign
+  @mcp("The drivers an agent may call, by name or call sign")
   query(Agent, Staff, admin) Find(text string?) list<DriverOption>
     return findDrivers(text: text ?? "")
 

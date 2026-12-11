@@ -83,6 +83,7 @@ aggregate PromoCode(Archivable<Staff>)
   error usedUp
 
   ## The promo codes, newest first
+  @mcp("The promo codes, newest first")
   query(Staff, admin) Codes(showArchived bool?, pageReq PageRequest) page<PromoRow>
     return [PromoCode]
       .filter(archived: showArchived)

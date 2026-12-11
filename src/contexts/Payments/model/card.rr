@@ -48,6 +48,7 @@ aggregate Card
   ## Save a card made by the card form
   @create
   @title("Add a card")
+  @mcp("Save a card made by the card form")
   command(Rider) Add(paymentMethod string)
     prepare
       let w Wallet = Rider.walletOf(riderId: me)
@@ -60,6 +61,7 @@ aggregate Card
   ## Save a driver's card made by the card form
   @create
   @title("Add a card")
+  @mcp("Save a driver's card made by the card form")
   command(Driver) AddDriverCard(paymentMethod string)
     prepare
       let w Wallet = Driver.walletOf(driverId: me)
@@ -96,6 +98,7 @@ aggregate Card
   ## Remove the card: it pays no more rides
   @when(active)
   @title("Remove the card")
+  @mcp("Remove the card: it pays no more rides")
   command(rider, driver) Remove()
     removed()
     [rider]?.cardGone(cardId: id)
@@ -117,6 +120,7 @@ aggregate Card
   ## Pay the rides by this card
   @when(active)
   @title("Pay by this card")
+  @mcp("Pay the rides by this card")
   command(rider) Prefer()
     [rider]?.preferCard(cardId: id)
 
@@ -159,6 +163,7 @@ aggregate Card
   error unusable
 
   ## The rider's cards, newest first
+  @mcp("The rider's cards, newest first")
   query(Rider) MyCards() list<CardRow>
     let preferred = Rider.walletOf(riderId: me).card
     let cards = [Card]
@@ -189,6 +194,7 @@ aggregate Card
     return out
 
   ## The driver's cards, newest first
+  @mcp("The driver's cards, newest first")
   query(Driver) MyDriverCards() list<CardRow>
     let preferred = Driver.walletOf(driverId: me).card
     let cards = [Card]

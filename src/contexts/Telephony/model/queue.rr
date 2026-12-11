@@ -41,6 +41,7 @@ aggregate CallQueue(Archivable<Staff>)
   ## Add a queue
   @create
   @title("Add the queue {queueName}")
+  @mcp("Add a queue")
   command(Staff, admin) Add(queueName string, queueLines list<LineRule>, takeDrivers bool?, answerAutomatically bool?)
     if queueName.trim() == ""
       nameRequired()
@@ -55,6 +56,7 @@ aggregate CallQueue(Archivable<Staff>)
 
   ## Change the queue's name, lines or drivers
   @title("Change the queue {queueName}")
+  @mcp("Change the queue's name, lines or drivers")
   command(Staff, admin) Change(
     queueName string,
     queueLines list<LineRule>,
@@ -96,6 +98,7 @@ aggregate CallQueue(Archivable<Staff>)
 
   ## The queues, by name
   @sorts(name: [name], nameDesc: [desc(name)])
+  @mcp("The queues, by name")
   query(Staff, admin) Queues(showArchived bool?, order CallQueueQueuesSort?, pageReq PageRequest) page<QueueRow>
     return [CallQueue]
       .filter(archived: showArchived)
@@ -111,6 +114,7 @@ aggregate CallQueue(Archivable<Staff>)
       ))
 
   ## A queue
+  @mcp("A queue")
   query(Staff, admin) Details(queueId CallQueue.Id) QueueDetails
     let q = [queueId]
     if q == none
@@ -126,6 +130,7 @@ aggregate CallQueue(Archivable<Staff>)
     )
 
   ## The queues an agent may be put in
+  @mcp("The queues an agent may be put in")
   query(Staff, admin, Agent) Find(text string?) list<QueueOption>
     return [CallQueue]
       .where(archived == false)

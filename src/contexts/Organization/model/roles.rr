@@ -36,6 +36,7 @@ aggregate Role(std.Role<admin>)
 
   ## Choose the bases the role's scopes by base see
   @title("Let the role reach the bases {roleBases}")
+  @mcp("Choose the bases the role's scopes by base see")
   command(admin) Reach(roleBases set<Base.Id>)
     if ![id]
       notFound()
@@ -47,6 +48,7 @@ aggregate Role(std.Role<admin>)
 
   ## The roles, by name
   @sorts(name: [name], nameDesc: [desc(name)])
+  @mcp("The roles, by name")
   query(Employee, admin) Roles(order RoleRolesSort?, pageReq PageRequest) page<RoleRow>
     return [Role]
       .sort(order)
@@ -54,6 +56,7 @@ aggregate Role(std.Role<admin>)
       .select(RoleRow(roleId: id, name: name))
 
   ## A role
+  @mcp("A role")
   query(Employee, admin) Details(roleId Role.Id) RoleDetails
     let r = [roleId]
     if r == none
@@ -85,6 +88,7 @@ aggregate Role(std.Role<admin>)
     return RoleReach(bases: [roleId]?.bases ?? [])
 
   ## Roles for a picker
+  @mcp("Roles for a picker")
   query(Employee, admin) Find(text string?) list<RoleRow>
     return [Role]
       .sort(name)

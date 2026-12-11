@@ -27,6 +27,7 @@ aggregate ClassGroup(Archivable<Staff>)
   ## Add a group of classes
   @create
   @title("Add the class group {groupName}")
+  @mcp("Add a group of classes")
   command(Staff, admin) Add(groupName string)
     if groupName.trim() == ""
       nameRequired()
@@ -35,6 +36,7 @@ aggregate ClassGroup(Archivable<Staff>)
 
   ## Rename the group
   @title("Rename the class group to {groupName}")
+  @mcp("Rename the group")
   command(Staff, admin) Rename(groupName string)
     if ![id]
       notFound()
@@ -57,6 +59,7 @@ aggregate ClassGroup(Archivable<Staff>)
 
   ## The groups, by name
   @sorts(name: [name], nameDesc: [desc(name)])
+  @mcp("The groups, by name")
   query(Staff, admin) Groups(showArchived bool?, order ClassGroupGroupsSort?, pageReq PageRequest) page<ClassGroupRow>
     return [ClassGroup]
       .filter(archived: showArchived)
@@ -65,6 +68,7 @@ aggregate ClassGroup(Archivable<Staff>)
       .select(ClassGroupRow(groupId: id, name: name, archived: archived))
 
   ## A group
+  @mcp("A group")
   query(Staff, admin) Details(groupId ClassGroup.Id) ClassGroupDetails
     let g = [groupId]
     if g == none
@@ -73,6 +77,7 @@ aggregate ClassGroup(Archivable<Staff>)
     return ClassGroupDetails(groupId: groupId, groupName: g.name, archived: g.archived)
 
   ## Groups for a picker: the ones in use
+  @mcp("Groups for a picker: the ones in use")
   query(Staff, admin) Find(text string?) list<ClassGroupRow>
     return [ClassGroup]
       .filter(archived: false)
@@ -133,6 +138,7 @@ aggregate VehicleClass(Archivable<Staff>)
   ## Add a class
   @create
   @title("Add the class {className} ({classCode}) at {atPosition}")
+  @mcp("Add a class")
   command(Staff, admin) Add(classCode string, className string, inGroup ClassGroup.Id?, atPosition int)
     prepare
       let g GroupState = VehicleClass.groupStateOf(groupId: inGroup)
@@ -145,6 +151,7 @@ aggregate VehicleClass(Archivable<Staff>)
 
   ## Change the class's name, group or position
   @title("Change the class to {className} at {atPosition}")
+  @mcp("Change the class's name, group or position")
   command(Staff, admin) Change(className string, inGroup ClassGroup.Id?, atPosition int)
     prepare
       let g GroupState = VehicleClass.groupStateOf(groupId: inGroup)
@@ -158,6 +165,7 @@ aggregate VehicleClass(Archivable<Staff>)
 
   ## Set the classes whose rides this class's vehicles also take
   @title("Let the class take the rides of {accepted}")
+  @mcp("Set the classes whose rides this class's vehicles also take")
   command(Staff, admin) Accept(accepted set<VehicleClass.Id>)
     if ![id]
       notFound()
@@ -211,6 +219,7 @@ aggregate VehicleClass(Archivable<Staff>)
   error unknownClass
 
   ## The classes, in the order the apps list them
+  @mcp("The classes, in the order the apps list them")
   query(Staff, admin) Classes(inGroup ClassGroup.Id?, showArchived bool?, pageReq PageRequest) page<ClassRow>
     return [VehicleClass]
       .filter(group: inGroup, archived: showArchived)
@@ -227,6 +236,7 @@ aggregate VehicleClass(Archivable<Staff>)
       ))
 
   ## A class
+  @mcp("A class")
   query(Staff, admin) Details(classId VehicleClass.Id) ClassDetails
     let c = [classId]
     if c == none
@@ -280,6 +290,7 @@ aggregate VehicleClass(Archivable<Staff>)
       ))
 
   ## Classes for a picker: the ones in use
+  @mcp("Classes for a picker: the ones in use")
   query(Staff, admin) Find(text string?) list<ClassRow>
     return [VehicleClass]
       .filter(archived: false)

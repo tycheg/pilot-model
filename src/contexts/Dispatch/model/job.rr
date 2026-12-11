@@ -288,6 +288,7 @@ aggregate Job
   ## The driver takes the offer: the job is theirs, confirmed
   @when(offered)
   @title("Take the job")
+  @mcp("The driver takes the offer: the job is theirs, confirmed")
   command(Unit) Accept()
     let o = [offer]
     if o == none || o.unit != me
@@ -303,6 +304,7 @@ aggregate Job
   ## The driver lets the offer go: the robot looks for another unit
   @when(offered)
   @title("Decline the job")
+  @mcp("The driver lets the offer go: the robot looks for another unit")
   command(Unit) Decline()
     let o = [offer]
     if o == none || o.unit != me
@@ -336,6 +338,7 @@ aggregate Job
   ## with a reminder 5 minutes earlier.
   @when(scheduled, searching, offered)
   @title("Assign the job to {unitId}")
+  @mcp("A dispatcher assigns a unit; its driver confirms. A ride for now is confirmed in 31 seconds; one ahead by 10 minutes before the pickup, with a reminder 5 minutes earlier.")
   command(Staff, admin) Assign(unitId Unit.Id)
     prepare
       let u UnitLabel = Unit.labelOf(unitId: unitId)
@@ -368,6 +371,7 @@ aggregate Job
   ## The driver confirms the job assigned to them
   @when(assigned)
   @title("Confirm the job")
+  @mcp("The driver confirms the job assigned to them")
   command(unit) Confirm()
     if unit == none
       return
@@ -391,12 +395,14 @@ aggregate Job
   ## The driver is at the pickup
   @when(confirmed)
   @title("Arrive at the pickup")
+  @mcp("The driver is at the pickup")
   command(unit) Arrive()
     arrived()
 
   ## The rider is on board
   @when(arrived)
   @title("Pick up the rider")
+  @mcp("The rider is on board")
   command(unit) PickUp()
     pickedUp()
 
@@ -404,6 +410,7 @@ aggregate Job
   ## third and a kilometer goes to the office's review
   @when(onBoard)
   @title("Complete the job")
+  @mcp("The ride is over: a driven distance over the route's by more than a third and a kilometer goes to the office's review")
   command(unit) Complete()
     [unit]?.release()
     completed()
@@ -432,6 +439,7 @@ aggregate Job
   ## The office looked into a detour
   @when(completed)
   @title("Mark the detour reviewed")
+  @mcp("The office looked into a detour")
   command(Staff, admin) ReviewDetour()
     if !detour
       noDetour()
@@ -582,6 +590,7 @@ aggregate Job
 
   ## The dispatch board: the jobs, newest first, with their counts by status
   @sorts(bookedAtDesc: [desc(bookedAt)], bookedAt: [bookedAt], classCode: [classCode, desc(bookedAt)], classCodeDesc: [desc(classCode), bookedAt], fare: [fare], fareDesc: [desc(fare)], status: [status, desc(bookedAt)], statusDesc: [desc(status), bookedAt], pickupAt: [pickupAt], pickupAtDesc: [desc(pickupAt)])
+  @mcp("The dispatch board: the jobs, newest first, with their counts by status")
   query(Staff, admin) Board(withStatus JobStatus?, order JobBoardSort?, pageReq PageRequest) page<JobRow>
     return [Job]
       .filter(status: withStatus)
@@ -602,6 +611,7 @@ aggregate Job
       ))
 
   ## A job
+  @mcp("A job")
   query(Staff, admin) Details(jobId Job.Id) JobDetails
     let j = [jobId]
     if j == none
@@ -621,6 +631,7 @@ aggregate Job
     )
 
   ## The rides with a detour the office has yet to review, newest first
+  @mcp("The rides with a detour the office has yet to review, newest first")
   query(Staff, admin) Detours(pageReq PageRequest) page<DetourRow>
     return [Job]
       .where(detour == true && detourReviewed == false)
@@ -673,5 +684,6 @@ aggregate Job
     )
 
   ## What happened to the job, newest first
+  @mcp("What happened to the job, newest first")
   query(Staff, admin) History(jobId Job.Id, pageReq PageRequest) page<JobEvent>
     return history(jobId, pageReq)

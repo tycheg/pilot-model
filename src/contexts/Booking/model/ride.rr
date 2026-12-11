@@ -76,7 +76,7 @@ value RideEvent
 aggregate Ride
   id uuid
   rider string
-  @personal phone string?
+  @sensitive phone string?
   pickup Place
   dropoff Place
   classCode string
@@ -135,6 +135,7 @@ aggregate Ride
   ## driver
   @create
   @title("Book a {vehicleClass} ride for {riderName} from {pickupAddress} to {dropoffAddress}")
+  @mcp("Book a ride, now or for a time: the addresses are found on the map, the route and the price of the class are prepared; the rider pays the driver")
   command(Staff, admin) Book(
     riderName string,
     riderPhone string,
@@ -207,6 +208,7 @@ aggregate Ride
   ## Cancel the ride, saying why
   @when(booked, assigned, arrived)
   @title("Cancel the ride: {cancelReason}")
+  @mcp("Cancel the ride, saying why")
   command(Staff, admin) Cancel(cancelReason string)
     if cancelReason.trim() == ""
       reasonRequired()
@@ -216,6 +218,7 @@ aggregate Ride
   ## Cancel my ride before the driver arrives
   @when(booked, assigned)
   @title("Cancel my ride")
+  @mcp("Cancel my ride before the driver arrives")
   command(customer, member) Withdraw()
     close(why: "The rider cancelled")
     closedByRider()
@@ -451,6 +454,7 @@ aggregate Ride
 
   ## The rides, newest first, with their counts by status
   @sorts(bookedAtDesc: [desc(bookedAt)], bookedAt: [bookedAt], riderName: [rider], riderNameDesc: [desc(rider)], classCode: [classCode, desc(bookedAt)], classCodeDesc: [desc(classCode), bookedAt], fare: [fare], fareDesc: [desc(fare)], status: [status, desc(bookedAt)], statusDesc: [desc(status), bookedAt])
+  @mcp("The rides, newest first, with their counts by status")
   query(Staff, admin) Rides(withStatus RideStatus?, order RideRidesSort?, pageReq PageRequest) page<RideRow>
     return [Ride]
       .filter(status: withStatus)
@@ -473,6 +477,7 @@ aggregate Ride
       ))
 
   ## A ride
+  @mcp("A ride")
   query(Staff, admin) Details(rideId Ride.Id) RideDetails
     if ![rideId]
       notFound()
@@ -544,6 +549,7 @@ aggregate Ride
     )
 
   ## What happened to the ride, newest first
+  @mcp("What happened to the ride, newest first")
   query(Staff, admin) History(rideId Ride.Id, pageReq PageRequest) page<RideEvent>
     return history(rideId, pageReq)
 
@@ -561,9 +567,11 @@ aggregate Ride
     return PhoneRide(riderName: "")
 
   ## The places whose address matches the text
+  @mcp("The places whose address matches the text")
   query(Staff, admin, Rider, Member) Places(text string?) list<Place>
     return places(text: text ?? "")
 
   ## The vehicle classes a ride may be booked in
+  @mcp("The vehicle classes a ride may be booked in")
   query(Staff, admin, Rider, Member) Classes(text string?) list<ClassOption>
     return classOptions()

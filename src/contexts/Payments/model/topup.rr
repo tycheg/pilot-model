@@ -36,6 +36,7 @@ aggregate TopUp
   ## Top my balance up by my card
   @create
   @title("Top up {topUpAmount} by card")
+  @mcp("Top my balance up by my card")
   command(Driver) Charge(topUpAmount decimal)
     prepare
       let w Wallet = Driver.walletOf(driverId: me)
@@ -98,6 +99,7 @@ aggregate TopUp
   error noCard
 
   ## My top-ups, newest first
+  @mcp("My top-ups, newest first")
   query(Driver) MyTopUps() list<TopUpRow>
     return [TopUp]
       .where(driver == me)

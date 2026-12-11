@@ -43,6 +43,7 @@ aggregate Base
     archived = flag
 
   ## Bases for a picker: the ones in use
+  @mcp("Bases for a picker: the ones in use")
   query(Staff, admin) Find(text string?) list<BaseOption>
     return [Base]
       .where(byWords.matches(text))

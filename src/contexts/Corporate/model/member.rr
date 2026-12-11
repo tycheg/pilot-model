@@ -44,7 +44,7 @@ actor Member
   id uuid
   account BusinessAccount.Id?
   name string
-  @personal phone string?
+  @sensitive phone string?
   limit decimal
   spent decimal
   month date
@@ -84,6 +84,7 @@ actor Member
   ## account
   @when(active)
   @title("Set the limit to {monthlyLimit} a month; a manager: {asManager}")
+  @mcp("Set a member's monthly limit (0 — none) and whether they manage the account")
   command(Member) SetLimit(monthlyLimit decimal, asManager bool)
     prepare
       let asker MemberDetails = Member.detailsOf(memberId: me)
@@ -98,6 +99,7 @@ actor Member
   ## Remove a member from the account
   @when(active)
   @title("Remove the member")
+  @mcp("Remove a member from the account")
   command(Member) Remove()
     prepare
       let asker MemberDetails = Member.detailsOf(memberId: me)
@@ -179,10 +181,12 @@ actor Member
   error overLimit(available decimal)
 
   ## The signed-in user as a member
+  @mcp("The signed-in user as a member")
   query(Member) Me() MemberDetails
     return Member.detailsOf(memberId: me)
 
   ## The members of the manager's account
+  @mcp("The members of the manager's account")
   query(Member) Members(pageReq PageRequest) page<MemberRow>
     let asker = Member.detailsOf(memberId: me)
     if !asker.manager
@@ -204,6 +208,7 @@ actor Member
       ))
 
   ## The members of an account
+  @mcp("The members of an account")
   query(Staff, admin) AccountMembers(accountId BusinessAccount.Id, pageReq PageRequest) page<MemberRow>
     return [Member]
       .where(account == accountId)
@@ -221,6 +226,7 @@ actor Member
       ))
 
   ## A member, as the office sees them
+  @mcp("A member, as the office sees them")
   query(Staff, admin) Details(memberId Member.Id) MemberDetails
     if [memberId] == none
       notFound()
@@ -228,6 +234,7 @@ actor Member
     return Member.detailsOf(memberId: memberId)
 
   ## The manager's account
+  @mcp("The manager's account")
   query(Member) MyAccount() AccountDetails
     let asker = Member.detailsOf(memberId: me)
     if !asker.manager || asker.accountId == none
