@@ -398,11 +398,9 @@ actor Unit
   ## The units on duty of a class within some grid steps of a cell, whose
   ## position is fresh (5 minutes), for the robot
   query(matching) Candidates(around H3.Cell, rings int, inClass string) list<Candidate>
+    let near = H3.ring(origin: around, k: min(rings, 20))
     return [Unit]
-      .where(locatedAt >= now - 5m && state == UnitState.available && vehicleClass == inClass && cell in H3.ring(
-        origin: around,
-        k: min(rings, 20),
-      ))
+      .where(state == UnitState.available && vehicleClass == inClass && cell in near && locatedAt >= now - 5m)
       .limit(20)
       .select(Candidate(unitId: id, lat: lat, lon: lon, freeSince: freeSince, upcomingAt: upcomingAt))
 
@@ -418,11 +416,9 @@ actor Unit
   ## two minutes); not found within 20 steps or with a stale position
   query minutesAway(inClass string, atLat float, atLon float) UnitsAway
     let around = H3.cell(lat: atLat, lon: atLon, res: 9)
+    let ring = H3.ring(origin: around, k: 20)
     let near = [Unit]
-      .where(locatedAt >= now - 5m && state == UnitState.available && vehicleClass == inClass && cell in H3.ring(
-        origin: around,
-        k: 20,
-      ))
+      .where(state == UnitState.available && vehicleClass == inClass && cell in ring && locatedAt >= now - 5m)
       .limit(20)
       .select(Candidate(unitId: id, lat: lat, lon: lon, freeSince: freeSince, upcomingAt: upcomingAt))
     if near.isEmpty
