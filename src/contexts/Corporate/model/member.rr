@@ -189,7 +189,7 @@ actor Member
   @mcp("The members of the manager's account")
   query(Member) Members(pageReq PageRequest) page<MemberRow>
     let asker = Member.detailsOf(memberId: me)
-    if !asker.manager
+    if !asker.manager || asker.accountId == none
       notManager()
       return
     return [Member]

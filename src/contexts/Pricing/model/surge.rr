@@ -131,7 +131,7 @@ aggregate ScheduledSurge(Archivable<Staff>)
   @mcp("The scheduled surges, by name")
   query(Staff, admin) Surges(showArchived bool?, order ScheduledSurgeSurgesSort?, pageReq PageRequest) page<SurgeRow>
     return [ScheduledSurge]
-      .filter(archived: showArchived)
+      .where(archived == showArchived?)
       .sort(order)
       .page(pageReq)
       .select(SurgeRow(surgeId: id, name: name, multiplier: multiplier, forBusiness: business, archived: archived))
@@ -157,7 +157,7 @@ aggregate ScheduledSurge(Archivable<Staff>)
   ## that applies, or 1
   query multiplierAt(classCode string, at timestamp, z zone, forBusiness bool) Amount
     let terms = [ScheduledSurge]
-      .filter(archived: false)
+      .where(archived == false)
       .sort(name)
       .limit(100)
       .select(SurgeTerms(multiplier: multiplier, classes: classes, hours: hours, business: business))

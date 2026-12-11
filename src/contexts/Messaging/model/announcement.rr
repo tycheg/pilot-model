@@ -149,7 +149,7 @@ aggregate Announcement
   @mcp("The announcements, newest first")
   query(Staff, admin) Announcements(showWithdrawn bool?, pageReq PageRequest) page<AnnouncementRow>
     return [Announcement]
-      .filter(withdrawn: showWithdrawn)
+      .where(withdrawn == showWithdrawn?)
       .sort(desc(publishedAt))
       .page(pageReq)
       .select(AnnouncementRow(

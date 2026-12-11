@@ -90,7 +90,7 @@ aggregate Voucher(Archivable<Staff>)
   @mcp("The vouchers, newest first")
   query(Staff, admin) Vouchers(showArchived bool?, pageReq PageRequest) page<VoucherRow>
     return [Voucher]
-      .filter(archived: showArchived)
+      .where(archived == showArchived?)
       .sort(desc(issuedAt))
       .page(pageReq)
       .select(VoucherRow(

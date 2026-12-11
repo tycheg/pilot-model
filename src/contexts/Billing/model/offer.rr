@@ -88,7 +88,7 @@ aggregate PassOffer(Archivable<Staff>)
   @mcp("The work passes for sale")
   query(Staff, admin) Offers(showArchived bool?, pageReq PageRequest) page<OfferRow>
     return [PassOffer]
-      .filter(archived: showArchived)
+      .where(archived == showArchived?)
       .sort(name)
       .page(pageReq)
       .select(OfferRow(offerId: id, name: name, hours: hours, price: price, percent: percent, archived: archived))

@@ -358,8 +358,7 @@ actor Account
     if belowLimit != none
       funds = !belowLimit
     return [Account]
-      .where(enrolled == true)
-      .filter(desk: atDesk, funded: funds)
+      .where(enrolled == true && desk == atDesk? && funded == funds?)
       .sort(name)
       .page(pageReq)
       .select(AccountRow(

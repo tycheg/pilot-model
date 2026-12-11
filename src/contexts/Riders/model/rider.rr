@@ -366,8 +366,7 @@ actor Rider
     pageReq PageRequest,
   ) page<RiderRow>
     return [Rider]
-      .where(byWords.matches(term))
-      .filter(status: withStatus)
+      .where(byWords.matches(term) && status == withStatus?)
       .sort(order)
       .page(pageReq)
       .select(RiderRow(

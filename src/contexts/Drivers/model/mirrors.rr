@@ -46,8 +46,7 @@ aggregate Base
   @mcp("Bases for a picker: the ones in use")
   query(Staff, admin) Find(text string?) list<BaseOption>
     return [Base]
-      .where(byWords.matches(text))
-      .filter(archived: false)
+      .where(byWords.matches(text) && archived == false)
       .sort(name)
       .limit(50)
       .select(BaseOption(baseId: id, name: name))
@@ -104,8 +103,7 @@ aggregate Vehicle
   ## The approved vehicles in use whose plate or name matches the text
   query find(text string?) list<VehicleOption>
     return [Vehicle]
-      .where(byWords.matches(text))
-      .filter(approved: true, archived: false)
+      .where(byWords.matches(text) && approved == true && archived == false)
       .sort(plate)
       .limit(50)
       .select(VehicleOption(vehicleId: id, label: plate + " " + name))

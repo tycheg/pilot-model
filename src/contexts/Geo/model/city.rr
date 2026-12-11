@@ -119,8 +119,7 @@ aggregate City(Archivable<Staff>)
     pageReq PageRequest,
   ) page<CityRow>
     return [City]
-      .where(byWords.matches(search))
-      .filter(region: inRegion, archived: showArchived)
+      .where(byWords.matches(search) && region == inRegion? && archived == showArchived?)
       .sort(order)
       .page(pageReq)
       .select(CityRow(
@@ -157,8 +156,7 @@ aggregate City(Archivable<Staff>)
   ## Cities in use whose name matches the text, for other bounded contexts
   query findOf(text string?) list<CityRow>
     return [City]
-      .where(byWords.matches(text))
-      .filter(archived: false)
+      .where(byWords.matches(text) && archived == false)
       .sort(name)
       .limit(50)
       .select(CityRow(

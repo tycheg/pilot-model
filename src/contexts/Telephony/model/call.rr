@@ -614,7 +614,7 @@ aggregate Call
   @mcp("The calls, newest first")
   query(Staff, admin) Calls(withStatus CallStatus?, order CallCallsSort?, pageReq PageRequest) page<CallRow>
     return [Call]
-      .filter(status: withStatus)
+      .where(status == withStatus?)
       .sort(order)
       .page(pageReq)
       .totals(status)

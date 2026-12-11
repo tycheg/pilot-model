@@ -93,7 +93,7 @@ aggregate LedgerCategory(Archivable<Staff>)
     pageReq PageRequest,
   ) page<CategoryRow>
     return [LedgerCategory]
-      .filter(archived: showArchived)
+      .where(archived == showArchived?)
       .sort(order)
       .page(pageReq)
       .select(CategoryRow(categoryId: id, name: name, cash: cash, credit: credit, debit: debit, archived: archived))

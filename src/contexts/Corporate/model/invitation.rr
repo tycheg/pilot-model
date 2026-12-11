@@ -162,7 +162,7 @@ aggregate MemberInvitation
     pageReq PageRequest,
   ) page<InvitationRow>
     return [MemberInvitation]
-      .filter(account: accountId, status: withStatus)
+      .where(account == accountId? && status == withStatus?)
       .sort(desc(invitedAt))
       .page(pageReq)
       .select(InvitationRow(
@@ -179,7 +179,7 @@ aggregate MemberInvitation
   @mcp("The invitations of the manager's account, newest first")
   query(Member) MyInvitations(pageReq PageRequest) page<InvitationRow>
     let asker = Member.detailsOf(memberId: me)
-    if !asker.manager
+    if !asker.manager || asker.accountId == none
       notManager()
       return
     return [MemberInvitation]

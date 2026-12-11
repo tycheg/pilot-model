@@ -107,8 +107,7 @@ aggregate Entry
 
   query ledgerOf(accountId Account.Id, ofKind EntryKind?, pageReq PageRequest) page<EntryRow>
     return [Entry]
-      .where(account == accountId)
-      .filter(kind: ofKind)
+      .where(account == accountId && kind == ofKind?)
       .sort(desc(at))
       .page(pageReq)
       .totals(kind)

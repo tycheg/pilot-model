@@ -306,7 +306,7 @@ aggregate BusinessAccount
   @mcp("The accounts for a picker")
   query(Staff, admin) Find(text string?) list<AccountRow>
     return [BusinessAccount]
-      .filter(status: AccountStatus.active)
+      .where(status == AccountStatus.active)
       .sort(name)
       .limit(100)
       .select(AccountRow(

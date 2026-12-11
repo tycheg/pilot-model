@@ -192,8 +192,7 @@ actor Employee
     pageReq PageRequest,
   ) page<EmployeeRow>
     return [Employee]
-      .where(byWords.matches(search))
-      .filter(base: atBase, status: withStatus)
+      .where(byWords.matches(search) && base == atBase? && status == withStatus?)
       .sort(order)
       .page(pageReq)
       .select(EmployeeRow(
@@ -248,8 +247,7 @@ actor Employee
   @mcp("Employees for a picker")
   query(Employee, admin) Find(text string?) list<EmployeeRow>
     return [Employee]
-      .where(byWords.matches(text))
-      .filter(status: EmployeeStatus.active)
+      .where(byWords.matches(text) && status == EmployeeStatus.active)
       .sort(name)
       .limit(50)
       .select(EmployeeRow(

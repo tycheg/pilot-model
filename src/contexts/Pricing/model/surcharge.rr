@@ -110,7 +110,7 @@ aggregate Surcharge(Archivable<Staff>)
     pageReq PageRequest,
   ) page<SurchargeRow>
     return [Surcharge]
-      .filter(archived: showArchived)
+      .where(archived == showArchived?)
       .sort(order)
       .page(pageReq)
       .select(SurchargeRow(surchargeId: id, name: name, amount: amount, archived: archived))
@@ -135,7 +135,7 @@ aggregate Surcharge(Archivable<Staff>)
   ## applies, or zero
   query amountAt(classCode string, at timestamp, z zone) Amount
     let terms = [Surcharge]
-      .filter(archived: false)
+      .where(archived == false)
       .sort(name)
       .limit(100)
       .select(SurchargeTerms(amount: amount, classes: classes, hours: hours))

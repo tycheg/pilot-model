@@ -246,7 +246,7 @@ aggregate Payment
   @mcp("The card payments, newest first")
   query(Staff, admin) Payments(withStatus PaymentStatus?, pageReq PageRequest) page<PaymentRow>
     return [Payment]
-      .filter(status: withStatus)
+      .where(status == withStatus?)
       .sort(desc(createdAt))
       .page(pageReq)
       .totals(status)

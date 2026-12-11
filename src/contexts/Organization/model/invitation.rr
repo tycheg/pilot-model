@@ -103,7 +103,7 @@ aggregate Invitation
     pageReq PageRequest,
   ) page<InvitationRow>
     return [Invitation]
-      .filter(status: withStatus)
+      .where(status == withStatus?)
       .sort(order)
       .page(pageReq)
       .select(InvitationRow(invitationId: id, name: name, status: status, invitedAt: invitedAt))

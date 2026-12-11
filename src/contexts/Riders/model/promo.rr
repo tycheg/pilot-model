@@ -86,7 +86,7 @@ aggregate PromoCode(Archivable<Staff>)
   @mcp("The promo codes, newest first")
   query(Staff, admin) Codes(showArchived bool?, pageReq PageRequest) page<PromoRow>
     return [PromoCode]
-      .filter(archived: showArchived)
+      .where(archived == showArchived?)
       .sort(desc(createdAt))
       .page(pageReq)
       .select(PromoRow(

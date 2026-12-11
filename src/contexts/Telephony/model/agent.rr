@@ -669,8 +669,7 @@ actor Agent
   @mcp("The agents, by name")
   query(Staff, admin) Agents(withDesk DeskStatus?, pageReq PageRequest) page<AgentRow>
     return [Agent]
-      .where(employed == true)
-      .filter(desk: withDesk)
+      .where(employed == true && desk == withDesk?)
       .sort(name)
       .page(pageReq)
       .select(AgentRow(agentId: id, name: name, extension: extension, queueName: "", desk: desk, enlisted: enlisted))

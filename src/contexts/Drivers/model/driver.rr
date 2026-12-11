@@ -499,8 +499,7 @@ actor Driver
     pageReq PageRequest,
   ) page<DriverRow>
     return [Driver]
-      .where(byWords.matches(search))
-      .filter(status: withStatus, base: atBase)
+      .where(byWords.matches(search) && status == withStatus? && base == atBase?)
       .sort(order)
       .page(pageReq)
       .totals(status)
@@ -520,7 +519,7 @@ actor Driver
   @mcp("What the office has to decide on: applications and documents, oldest first")
   query(Staff, admin) Review(pageReq PageRequest) page<ReviewRow>
     return [Driver]
-      .filter(awaiting: true)
+      .where(awaiting == true)
       .sort(appliedAt)
       .page(pageReq)
       .select(ReviewRow(

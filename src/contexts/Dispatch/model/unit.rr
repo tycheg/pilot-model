@@ -353,7 +353,7 @@ actor Unit
     if near.cell != none
       cells = H3.ring(origin: near.cell, k: 5)
     return [Unit]
-      .filter(state: UnitState.available, cell: cells)
+      .where(state == UnitState.available && cell in cells?)
       .sort(callSign)
       .limit(50)
       .select(UnitOption(unitId: id, label: callSign + " " + name))
@@ -366,7 +366,7 @@ actor Unit
     if here == none
       return []
     return [Unit]
-      .filter(state: UnitState.available, cell: H3.ring(origin: here, k: 3))
+      .where(state == UnitState.available && cell in H3.ring(origin: here, k: 3))
       .limit(50)
       .select(NearbyUnit(unitId: id, label: callSign + " " + name, steps: H3.distance(from: here, to: cell ?? here)))
 
@@ -378,8 +378,7 @@ actor Unit
     if withState != none
       states = [withState]
     return [Unit]
-      .where(enlisted == true)
-      .filter(state: states)
+      .where(enlisted == true && state in states)
       .sort(callSign)
       .page(pageReq)
       .select(UnitSpot(unitId: id, label: callSign + " " + name, state: state, lat: lat, lon: lon, heading: heading))
@@ -389,8 +388,7 @@ actor Unit
   @mcp("The units, by call sign, with their counts by state")
   query(Staff, admin) Units(withState UnitState?, order UnitUnitsSort?, pageReq PageRequest) page<UnitRow>
     return [Unit]
-      .where(enlisted == true)
-      .filter(state: withState)
+      .where(enlisted == true && state == withState?)
       .sort(order)
       .page(pageReq)
       .totals(state)
@@ -401,8 +399,10 @@ actor Unit
   ## position is fresh (5 minutes), for the robot
   query(matching) Candidates(around H3.Cell, rings int, inClass string) list<Candidate>
     return [Unit]
-      .where(locatedAt >= now - 5m)
-      .filter(state: UnitState.available, vehicleClass: inClass, cell: H3.ring(origin: around, k: min(rings, 20)))
+      .where(locatedAt >= now - 5m && state == UnitState.available && vehicleClass == inClass && cell in H3.ring(
+        origin: around,
+        k: min(rings, 20),
+      ))
       .limit(20)
       .select(Candidate(unitId: id, lat: lat, lon: lon, freeSince: freeSince, upcomingAt: upcomingAt))
 
@@ -419,8 +419,10 @@ actor Unit
   query minutesAway(inClass string, atLat float, atLon float) UnitsAway
     let around = H3.cell(lat: atLat, lon: atLon, res: 9)
     let near = [Unit]
-      .where(locatedAt >= now - 5m)
-      .filter(state: UnitState.available, vehicleClass: inClass, cell: H3.ring(origin: around, k: 20))
+      .where(locatedAt >= now - 5m && state == UnitState.available && vehicleClass == inClass && cell in H3.ring(
+        origin: around,
+        k: 20,
+      ))
       .limit(20)
       .select(Candidate(unitId: id, lat: lat, lon: lon, freeSince: freeSince, upcomingAt: upcomingAt))
     if near.isEmpty

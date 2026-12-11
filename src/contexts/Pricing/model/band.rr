@@ -108,7 +108,7 @@ aggregate OutOfAreaBand(Archivable<Staff>)
   @mcp("The bands, by name")
   query(Staff, admin) Bands(showArchived bool?, order OutOfAreaBandBandsSort?, pageReq PageRequest) page<BandRow>
     return [OutOfAreaBand]
-      .filter(archived: showArchived)
+      .where(archived == showArchived?)
       .sort(order)
       .page(pageReq)
       .select(BandRow(
@@ -152,7 +152,7 @@ aggregate OutOfAreaBand(Archivable<Staff>)
   @mcp("The bands' areas on the map")
   query(Staff, admin) Areas() list<AreaRow>
     return [OutOfAreaBand]
-      .filter(archived: false)
+      .where(archived == false)
       .sort(name)
       .limit(100)
       .select(AreaRow(bandId: id, name: name, lats: area.lats, lons: area.lons))
@@ -160,7 +160,7 @@ aggregate OutOfAreaBand(Archivable<Staff>)
   ## What the bands add to a ride from one cell to another (resolution 7)
   query faresAt(pickupCell H3.Cell, dropoffCell H3.Cell) Amount
     let bands = [OutOfAreaBand]
-      .filter(archived: false)
+      .where(archived == false)
       .sort(name)
       .limit(100)
       .select(BandFare(cells: cells, pickupFare: pickup, dropoffFare: dropoff))

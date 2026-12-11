@@ -379,7 +379,7 @@ aggregate Ride
   @mcp("The member's rides, or the account's for a manager, newest first")
   query(Member) WorkRides(pageReq PageRequest) page<RideRow>
     let p = Member.profileOf(memberId: me)
-    if p.manager
+    if p.manager && p.account != none
       return [Ride]
         .where(account == p.account)
         .sort(desc(bookedAt))

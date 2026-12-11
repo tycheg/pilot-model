@@ -83,7 +83,7 @@ aggregate Region(Archivable<Staff>)
   @mcp("The regions, by name or by country")
   query(Staff, admin) Regions(showArchived bool?, order RegionRegionsSort?, pageReq PageRequest) page<RegionRow>
     return [Region]
-      .filter(archived: showArchived)
+      .where(archived == showArchived?)
       .sort(order)
       .page(pageReq)
       .select(RegionRow(regionId: id, name: name, country: country, timeZone: timeZone, archived: archived))
@@ -107,7 +107,7 @@ aggregate Region(Archivable<Staff>)
   @mcp("Regions for a picker: the ones in use")
   query(Staff, admin) Find(text string?) list<RegionRow>
     return [Region]
-      .filter(archived: false)
+      .where(archived == false)
       .sort(name)
       .limit(50)
       .select(RegionRow(regionId: id, name: name, country: country, timeZone: timeZone, archived: archived))

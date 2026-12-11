@@ -101,7 +101,7 @@ aggregate CallQueue(Archivable<Staff>)
   @mcp("The queues, by name")
   query(Staff, admin) Queues(showArchived bool?, order CallQueueQueuesSort?, pageReq PageRequest) page<QueueRow>
     return [CallQueue]
-      .filter(archived: showArchived)
+      .where(archived == showArchived?)
       .sort(order)
       .page(pageReq)
       .select(QueueRow(

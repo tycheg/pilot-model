@@ -62,7 +62,7 @@ aggregate ClassGroup(Archivable<Staff>)
   @mcp("The groups, by name")
   query(Staff, admin) Groups(showArchived bool?, order ClassGroupGroupsSort?, pageReq PageRequest) page<ClassGroupRow>
     return [ClassGroup]
-      .filter(archived: showArchived)
+      .where(archived == showArchived?)
       .sort(order)
       .page(pageReq)
       .select(ClassGroupRow(groupId: id, name: name, archived: archived))
@@ -80,7 +80,7 @@ aggregate ClassGroup(Archivable<Staff>)
   @mcp("Groups for a picker: the ones in use")
   query(Staff, admin) Find(text string?) list<ClassGroupRow>
     return [ClassGroup]
-      .filter(archived: false)
+      .where(archived == false)
       .sort(name)
       .limit(50)
       .select(ClassGroupRow(groupId: id, name: name, archived: archived))
@@ -222,7 +222,7 @@ aggregate VehicleClass(Archivable<Staff>)
   @mcp("The classes, in the order the apps list them")
   query(Staff, admin) Classes(inGroup ClassGroup.Id?, showArchived bool?, pageReq PageRequest) page<ClassRow>
     return [VehicleClass]
-      .filter(group: inGroup, archived: showArchived)
+      .where(group == inGroup? && archived == showArchived?)
       .sort(position)
       .page(pageReq)
       .select(ClassRow(
@@ -276,7 +276,7 @@ aggregate VehicleClass(Archivable<Staff>)
   ## book them
   query offered() list<ClassRow>
     return [VehicleClass]
-      .filter(archived: false)
+      .where(archived == false)
       .sort(position)
       .limit(50)
       .select(ClassRow(
@@ -293,7 +293,7 @@ aggregate VehicleClass(Archivable<Staff>)
   @mcp("Classes for a picker: the ones in use")
   query(Staff, admin) Find(text string?) list<ClassRow>
     return [VehicleClass]
-      .filter(archived: false)
+      .where(archived == false)
       .sort(position)
       .limit(50)
       .select(ClassRow(

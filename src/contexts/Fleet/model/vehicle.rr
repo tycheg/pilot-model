@@ -303,8 +303,9 @@ aggregate Vehicle(Archivable<Staff>)
     pageReq PageRequest,
   ) page<VehicleRow>
     return [Vehicle]
-      .where(byWords.matches(search))
-      .filter(vehicleClass: inClass, base: atBase, review: withReview, archived: showArchived)
+      .where(byWords.matches(
+        search,
+      ) && vehicleClass == inClass? && base == atBase? && review == withReview? && archived == showArchived?)
       .sort(order)
       .page(pageReq)
       .totals(review)

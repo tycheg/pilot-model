@@ -111,7 +111,7 @@ aggregate PhoneLine(Archivable<Staff>)
   @mcp("The lines, by name")
   query(Staff, admin) Lines(showArchived bool?, order PhoneLineLinesSort?, pageReq PageRequest) page<LineRow>
     return [PhoneLine]
-      .filter(archived: showArchived)
+      .where(archived == showArchived?)
       .sort(order)
       .page(pageReq)
       .select(LineRow(lineId: id, name: name, number: number, callBack: callBack, archived: archived))

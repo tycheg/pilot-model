@@ -32,8 +32,7 @@ aggregate Base
   @mcp("Bases for a picker: the ones in use")
   query(Staff, admin) Find(text string?) list<BaseOption>
     return [Base]
-      .where(byWords.matches(text))
-      .filter(archived: false)
+      .where(byWords.matches(text) && archived == false)
       .sort(name)
       .limit(50)
       .select(BaseOption(baseId: id, name: name))

@@ -457,7 +457,7 @@ aggregate Ride
   @mcp("The rides, newest first, with their counts by status")
   query(Staff, admin) Rides(withStatus RideStatus?, order RideRidesSort?, pageReq PageRequest) page<RideRow>
     return [Ride]
-      .filter(status: withStatus)
+      .where(status == withStatus?)
       .sort(order)
       .page(pageReq)
       .totals(status)

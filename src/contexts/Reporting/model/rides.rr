@@ -257,8 +257,7 @@ projection RideReport
     let first = (fromDay ?? today.addDays(-30)).at(time"00:00", zone"UTC")
     let last = (toDay ?? today).at(time"23:59", zone"UTC")
     return [RideReport]
-      .where(bookedAt >= first && bookedAt <= last)
-      .filter(outcome: withOutcome, classCode: inClass, base: atBase, account: ofAccount, pay: paidBy)
+      .where(bookedAt >= first && bookedAt <= last && outcome == withOutcome? && classCode == inClass? && base == atBase? && account == ofAccount? && pay == paidBy?)
       .sort(desc(bookedAt))
       .page(pageReq)
       .select(RideReportRow(

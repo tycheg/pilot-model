@@ -168,8 +168,7 @@ actor Driver
   ## The drivers of the bases (every base for none) an announcement is for
   query audience(bases set<Base.Id>?, pageReq PageRequest) page<DriverRef>
     return [Driver]
-      .where(enrolled == true)
-      .filter(base: bases)
+      .where(enrolled == true && base in bases?)
       .page(pageReq)
       .select(DriverRef(driverId: id))
 

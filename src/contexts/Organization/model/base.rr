@@ -113,8 +113,7 @@ aggregate Base(Archivable<Employee>)
     pageReq PageRequest,
   ) page<BaseRow>
     return [Base]
-      .where(byWords.matches(search))
-      .filter(city: inCity, archived: showArchived)
+      .where(byWords.matches(search) && city == inCity? && archived == showArchived?)
       .sort(order)
       .page(pageReq)
       .select(BaseRow(
@@ -158,8 +157,7 @@ aggregate Base(Archivable<Employee>)
   @mcp("Bases for a picker: the ones in use")
   query(Employee, admin) Find(text string?) list<BaseRow>
     return [Base]
-      .where(byWords.matches(text))
-      .filter(archived: false)
+      .where(byWords.matches(text) && archived == false)
       .sort(name)
       .limit(50)
       .select(BaseRow(

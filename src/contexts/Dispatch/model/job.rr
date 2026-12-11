@@ -593,7 +593,7 @@ aggregate Job
   @mcp("The dispatch board: the jobs, newest first, with their counts by status")
   query(Staff, admin) Board(withStatus JobStatus?, order JobBoardSort?, pageReq PageRequest) page<JobRow>
     return [Job]
-      .filter(status: withStatus)
+      .where(status == withStatus?)
       .sort(order)
       .page(pageReq)
       .totals(status)
@@ -652,7 +652,7 @@ aggregate Job
   ## the robot
   query(matching) Waiting(around H3.Cell, rings int) list<WaitingJob>
     return [Job]
-      .filter(status: JobStatus.searching, near: H3.ring(origin: around, k: min(rings, 20)))
+      .where(status == JobStatus.searching && near in H3.ring(origin: around, k: min(rings, 20)))
       .limit(20)
       .select(WaitingJob(
         jobId: id,
